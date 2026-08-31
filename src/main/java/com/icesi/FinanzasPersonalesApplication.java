@@ -1,4 +1,4 @@
-package co.edu.icesi.finanzas_personales;
+package com.icesi;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
