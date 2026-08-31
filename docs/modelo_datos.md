@@ -72,17 +72,18 @@ Este documento acompaña al archivo `finanzas_personales_modelo.sql` y explica l
 
 **Tabla:** `presupuesto`
 
-- **Diseño simplificado:** un solo presupuesto vigente por combinación `(cuenta_acceso_id, categoria_id)` — no se guarda histórico por mes/año. El tope persiste hasta que el usuario lo edite, y se reutiliza automáticamente cada mes.
-- El "consumido", "disponible" y "% de avance" (RF19) se calculan siempre contra el **mes en curso**, filtrando `movimiento` por fecha:
-  ```
-  consumido = SUM(monto de movimiento de esa categoría, del usuario, en el mes/año actual)
+- **Diseño con histórico:** un presupuesto por combinación `(cuenta_acceso_id, categoria_id, mes, anio)` — cada mes es independiente, así que cambiar el tope en un mes no afecta el registro de meses anteriores ni futuros.
+- El "consumido", "disponible" y "% de avance" (RF19) se calculan siempre contra el presupuesto del **mes en curso**, filtrando `movimiento` por fecha:
+```
+  consumido = SUM(monto de movimiento de esa categoría, del usuario, en el mes/año del presupuesto)
   disponible = monto_tope - consumido
-  ```
-  Como `movimiento.fecha` sí guarda la fecha real de cada registro, se puede calcular el consumo de cualquier mes (pasado o presente) sin problema — lo único que no tiene historial es el valor del *tope* en sí.
-
+```
+  Como `movimiento.fecha` guarda la fecha real de cada registro, y ahora `presupuesto` también guarda su propio mes/año, se puede reconstruir el estado de cualquier mes pasado sin ambigüedad.
+ 
 **Validaciones que quedan para la aplicación:**
 - Un presupuesto solo debe poder crearse sobre una categoría de tipo gasto ('G'), nunca ingreso (RF18). No se puede forzar con `CHECK` (requeriría subconsulta a `categoria`); se valida en el backend.
 - La alerta de "tope superado o por superarse" (RF19) es pura lógica de presentación al cargar el panel — no requiere ninguna columna ni tabla adicional.
+- Si se quiere que el presupuesto de un mes se sugiera o copie automáticamente a partir del mes anterior, esa copia es una operación de la aplicación (p. ej. al iniciar sesión o al consultar un mes sin presupuesto definido) — no algo que la base de datos haga por sí sola. Comportamiento sugerido: al detectar que el mes/año consultado no tiene ninguna fila en `presupuesto` para ese usuario, el backend consulta los presupuestos del mes anterior y se los presenta como **sugerencia editable** (no los inserta todavía); solo si el usuario confirma (aceptando todos, ajustando algunos, o descartando la sugerencia) se hace el `INSERT` real con el `mes`/`anio` actual. Así se evita crear presupuestos que el usuario no pidió explícitamente.
 
 ---
 
@@ -110,8 +111,14 @@ Este documento acompaña al archivo `finanzas_personales_modelo.sql` y explica l
 - `aporte_plan` apunta a `participante_plan`, **no directamente a `plan_ahorro`**. Esto hace estructuralmente imposible que alguien aporte a un plan sin antes haber sido invitado y haber aceptado (RF27) — la integridad referencial refuerza la regla de negocio, no depende solo de la validación en código.
 - `meta_individual` es nullable (RF31: la meta individual es opcional, la asigna el propietario).
 - El saldo de una cuenta financiera (Módulo 2) descuenta los aportes hechos desde ella — ver fórmula en el Módulo 2.
+- `aporte_plan.estado` ('A' activo / 'R' retirado): retirar un aporte (RF24) **no borra la fila**, la marca como retirado. Esto conserva el historial para auditoría y transparencia entre participantes de un plan compartido. Todos los cálculos de avance y de saldo de cuenta financiera deben filtrar `WHERE estado = 'A'`:
+```
+  monto_acumulado_plan = SUM(monto) FROM aporte_plan WHERE ... AND estado = 'A'
+  saldo_actual (cuenta financiera) = saldo_inicial + SUM(movimiento con signo) - SUM(aporte_plan.monto WHERE estado = 'A')
+```
 
 **Validaciones que quedan para la aplicación:**
+- Retirar un aporte es un `UPDATE ... SET estado = 'R'`, no un `DELETE` — la aplicación debe usar siempre esta operación en vez de eliminar la fila.
 - Un participante solo puede editar/eliminar sus **propios** aportes (RF29) — se valida comparando el usuario autenticado contra el dueño de la fila en `participante_plan`, no hay forma de expresarlo en la estructura relacional (la BD no sabe "quién pregunta").
 - Solo el propietario puede retirar participantes, cerrar o archivar el plan (RF30) — regla de autorización en el backend.
 - Visibilidad: quien no sea participante no debe poder ver el plan ni sus aportes (RF32) — se resuelve filtrando siempre por `participante_plan` en las consultas del backend; la base de datos no impone esto por sí sola.
