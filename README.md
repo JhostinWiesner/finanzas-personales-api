@@ -92,3 +92,16 @@ Tipos más comunes: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 | Daniel Nastul | [@usuario](https://github.com/XxcassianxX) |
 | Juan José Aponza | [@usuario](https://github.com/JuanJoe-18) |
 | Jhostin Wiesner | [@usuario](https://github.com/JhostinWiesner) |
+
+
+## Consideraciones del profe:
+
+- Mantener escritura del modelo e implementación e inglés.
+- La url de foto con varchar 255 puede que se les quede corto.
+- La tabla perfil_usuario se empezaría a repetir el mismo programa académico muchas veces, normalizar la tabla, pueden cambiar el nombre de la tabla a configuración_usuario.
+- Tener cuidado en la tabla cuenta_financiera, en la columna saldo inicial, ya que a niveld de lógica, cada vez que haya una transacción tendremos que actualizar 2 tablas, no solo una, puede generar una sobrecarga.
+- El monto puede ser un valor negativo?. Puede tener decimales? Tomar decisión respecto a ello.
+- Cada movimiento tendría una imagen de soporte?.
+- Un movimiento recurrente también es un movimiento, tener cuidado como plantean la relacion de un movimiento y movimiento_recurrente ya que puede generaar inconsistencias sobre cuánto es el saldo del usuario. Un monto actualizado en una tabla podría reflejar una relidad  distinta.
+- Me preocupa la nomenclatura UF, representa que en la columna categoría id, la categoría sería unica? Y si una categoría como  "Movilidad" se comparte entre diferentes usuarios?.
+- Especificar con más claridad por qué en la tabla plan_ahorro se requiere el id de la cuenta de acceso id, poner un nombre más claro.
