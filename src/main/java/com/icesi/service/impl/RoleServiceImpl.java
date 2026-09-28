@@ -1,0 +1,97 @@
+package com.icesi.service.impl;
+
+import com.icesi.model.Permission;
+import com.icesi.model.Role;
+import com.icesi.repository.IPermissionRepository;
+import com.icesi.repository.IRoleRepository;
+import com.icesi.service.IRoleService;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+public class RoleServiceImpl implements IRoleService {
+
+    private final IRoleRepository roleRepository;
+    private final IPermissionRepository permissionRepository;
+
+    @Override
+    public Role create(String name, Set<Long> permissionIds) {
+        String normalizedName = normalizeName(name);
+        ensureUniqueName(normalizedName, null);
+
+        Role role = Role.builder()
+                .name(normalizedName)
+                .permissions(resolvePermissions(permissionIds))
+                .build();
+
+        return roleRepository.save(role);
+    }
+
+    @Override
+    public Role getById(Long id) {
+        return roleRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Role not found with id: " + id));
+    }
+
+    @Override
+    public Role getByName(String name) {
+        String normalizedName = normalizeName(name);
+        return roleRepository.findByName(normalizedName)
+                .orElseThrow(() -> new NoSuchElementException("Role not found with name: " + normalizedName));
+    }
+
+    @Override
+    public List<Role> findAll() {
+        return roleRepository.findAll();
+    }
+
+    @Override
+    public Role update(Long id, String name, Set<Long> permissionIds) {
+        Role role = getById(id);
+        String normalizedName = normalizeName(name);
+        ensureUniqueName(normalizedName, id);
+
+        role.setName(normalizedName);
+        role.setPermissions(resolvePermissions(permissionIds));
+        return roleRepository.save(role);
+    }
+
+    @Override
+    public void delete(Long id) {
+        Role role = getById(id);
+        roleRepository.delete(role);
+    }
+
+    private String normalizeName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Role name is required");
+        }
+        return name.trim();
+    }
+
+    private void ensureUniqueName(String name, Long currentRoleId) {
+        Optional<Role> existingRole = roleRepository.findByName(name);
+        if (existingRole.isPresent()
+                && !Objects.equals(existingRole.get().getId(), currentRoleId)) {
+            throw new IllegalArgumentException("A role with that name already exists");
+        }
+    }
+
+    private Set<Permission> resolvePermissions(Set<Long> permissionIds) {
+        if (permissionIds == null || permissionIds.isEmpty()) {
+            throw new IllegalArgumentException("A role must have at least one permission");
+        }
+
+        List<Permission> permissions = permissionRepository.findAllById(permissionIds);
+        if (permissions.size() != permissionIds.size()) {
+            throw new IllegalArgumentException("One or more permissions do not exist");
+        }
+
+        return new HashSet<>(permissions);
+    }
+}
