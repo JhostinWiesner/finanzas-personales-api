@@ -165,6 +165,23 @@ class UserProfileServiceImplTest {
 
             assertThrows(ValidationException.class, () -> service.createOrUpdateProfile(10L, "Sistemas", "VERYLONGCURRENCY"));
         }
+
+        @Test
+        @DisplayName("Falla si la cuenta solo tiene roles con nombre nulo")
+        void testFailAccountWithNullNamedRole() {
+            Role nullNamedRole = Role.builder().id(99L).name(null).build();
+            AccessAccount accountWithNullRole = AccessAccount.builder()
+                    .id(30L)
+                    .email("nulo@u.icesi.edu.co")
+                    .fullName("Nulo")
+                    .roles(new HashSet<>(Set.of(nullNamedRole)))
+                    .build();
+            when(accessAccountRepository.findById(30L)).thenReturn(Optional.of(accountWithNullRole));
+
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> service.createOrUpdateProfile(30L, "Sistemas", "COP"));
+            assertTrue(ex.getMessage().contains("Solo las cuentas con rol 'Usuario'"));
+        }
     }
 
     @Nested
