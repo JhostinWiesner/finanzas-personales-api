@@ -1,10 +1,11 @@
 package com.icesi.service;
 
 import com.icesi.model.Permission;
+import com.icesi.model.Role;
 import com.icesi.repository.IPermissionRepository;
 import com.icesi.service.impl.PermissionServiceImpl;
 
-import org.apache.coyote.BadRequestException;
+import com.icesi.exception.BadRequestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -98,14 +100,22 @@ class PermissionServiceTest {
     }
 
     @Test
-    void testDeletePermission() {
-        when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
-        doNothing().when(permissionRepository).delete(permission);
-
-        permissionService.deletePermission(1L);
-
-        verify(permissionRepository, times(1)).delete(permission);
-    }
+void testDeletePermissionWithRolesSuccess() {
+    Role role = Role.builder()
+            .id(10L)
+            .name("ADMIN")
+            .permissions(new HashSet<>())
+            .build();
+            
+    role.getPermissions().add(permission);
+    permission.getRoles().add(role);
+    when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
+    doNothing().when(permissionRepository).delete(permission);
+    permissionService.deletePermission(1L);
+    assertFalse(role.getPermissions().contains(permission));
+    assertTrue(permission.getRoles().isEmpty());        
+    verify(permissionRepository, times(1)).delete(permission);
+}
 
     @Test
     void testGetPermissionByIdNotFound() {
