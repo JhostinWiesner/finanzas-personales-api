@@ -3,8 +3,12 @@ package com.icesi.service.impl;
 import com.icesi.model.Permission;
 import com.icesi.repository.IPermissionRepository;
 import com.icesi.service.IPermissionService;
+import com.icesi.model.Role;
+
+import com.icesi.exception.BadRequestException;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 
 @Service
@@ -17,7 +21,14 @@ public class PermissionServiceImpl implements IPermissionService {
     }
 
     @Override
-    public Permission createPermission(Permission permission) {
+    public Permission createPermission(String name, String description) {
+        if (permissionRepository.existsByName(name)) {
+            throw new BadRequestException("Permission with name " + name + " already exists.");
+        }
+        Permission permission = Permission.builder()
+                .name(name)
+                .description(description)
+                .build();
         return permissionRepository.save(permission);
     }
 
@@ -43,6 +54,11 @@ public class PermissionServiceImpl implements IPermissionService {
     @Override
     public void deletePermission(Long id) {
         Permission permission = getPermissionById(id);
+        for (Role role : new HashSet<>(permission.getRoles())) {
+            role.getPermissions().remove(permission);
+        }
+        permission.getRoles().clear();
+
         permissionRepository.delete(permission);
     }
 }

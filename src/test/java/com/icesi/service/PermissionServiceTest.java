@@ -3,6 +3,8 @@ package com.icesi.service;
 import com.icesi.model.Permission;
 import com.icesi.repository.IPermissionRepository;
 import com.icesi.service.impl.PermissionServiceImpl;
+
+import org.apache.coyote.BadRequestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,13 +41,21 @@ class PermissionServiceTest {
 
     @Test
     void testCreatePermission() {
-        when(permissionRepository.save(permission)).thenReturn(permission);
-
-        Permission created = permissionService.createPermission(permission);
-
+        when(permissionRepository.existsByName("CREATE_USER")).thenReturn(false);
+        when(permissionRepository.save(any(Permission.class))).thenReturn(permission);
+        Permission created = permissionService.createPermission("CREATE_USER", "Permiso para crear usuarios");
         assertNotNull(created);
         assertEquals("CREATE_USER", created.getName());
-        verify(permissionRepository, times(1)).save(permission);
+        verify(permissionRepository, times(1)).save(any(Permission.class));
+    }
+
+    @Test
+    void testCreatePermissionDuplicateThrowsException() {
+        when(permissionRepository.existsByName("CREATE_USER")).thenReturn(true);
+
+        assertThrows(BadRequestException.class,
+                () -> permissionService.createPermission("CREATE_USER", "Permiso para crear usuarios"));
+        verify(permissionRepository, never()).save(any(Permission.class));
     }
 
     @Test
