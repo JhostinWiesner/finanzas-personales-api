@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -94,5 +95,12 @@ class PermissionServiceTest {
         permissionService.deletePermission(1L);
 
         verify(permissionRepository, times(1)).delete(permission);
+    }
+
+    @Test
+    void testGetPermissionByIdNotFound() {
+        when(permissionRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(RuntimeException.class, () -> permissionService.getPermissionById(99L));
+        verify(permissionRepository, times(1)).findById(99L);
     }
 }
