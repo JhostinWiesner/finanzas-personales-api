@@ -90,6 +90,14 @@
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>0.8.15</version>
+				<configuration>
+					<excludes>
+						<exclude>com/icesi/model/**/*</exclude>
+						<exclude>com/icesi/model/*</exclude>
+						<exclude>**/FinanzasPersonalesApplication*</exclude>
+						<exclude>com/icesi/FinanzasPersonalesApplication*</exclude>
+					</excludes>
+				</configuration>
 				<executions>
 					<execution>
 						<goals>

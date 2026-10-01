@@ -24,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -209,6 +210,30 @@ class AccessAccountServiceImplTest {
                     () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "MONEDA_MUY_LARGA_123"));
             assertTrue(ex.getMessage().contains("no puede superar 10 caracteres"));
         }
+
+        @Test
+        @DisplayName("Registro exitoso con moneda vacía y programa académico nulo usa COP por defecto")
+        void testRegisterSuccessEmptyCurrencyAndNullProgram() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("nuevo@u.icesi.edu.co")
+                    .fullName("Nuevo Estudiante")
+                    .build();
+
+            when(accessAccountRepository.existsByEmail("nuevo@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
+                AccessAccount a = invocation.getArgument(0);
+                a.setId(30L);
+                return a;
+            });
+            when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", null, "   ");
+
+            assertNotNull(result);
+            assertEquals("COP", result.getUserProfile().getCurrency());
+            assertNull(result.getUserProfile().getAcademicProgram());
+        }
     }
 
     @Nested
@@ -377,6 +402,15 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
+        @DisplayName("findByStatus retorna lista con estado inactivo 'I'")
+        void testFindByStatusInactive() {
+            when(accessAccountRepository.findByStatus('I')).thenReturn(List.of(baseAccount));
+
+            List<AccessAccount> inactive = service.findByStatus('I');
+            assertEquals(1, inactive.size());
+        }
+
+        @Test
         @DisplayName("findByStatus lanza ValidationException con estado inválido")
         void testFindByStatusInvalid() {
             assertThrows(ValidationException.class, () -> service.findByStatus(null));
@@ -443,6 +477,42 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
+        @DisplayName("updateAccount con mismo correo omite validación de duplicado")
+        void testUpdateAccountSameEmail() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount details = AccessAccount.builder()
+                    .email("juan.aponza@u.icesi.edu.co")
+                    .fullName("Juan Actualizado")
+                    .build();
+
+            AccessAccount updated = service.updateAccount(100L, details);
+
+            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            assertEquals("Juan Actualizado", updated.getFullName());
+            verify(accessAccountRepository, never()).existsByEmail(any());
+        }
+
+        @Test
+        @DisplayName("updateAccount ignora correo y nombre nulos")
+        void testUpdateAccountNullEmailAndFullName() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount details = AccessAccount.builder()
+                    .email(null)
+                    .fullName(null)
+                    .photo(null)
+                    .build();
+
+            AccessAccount updated = service.updateAccount(100L, details);
+
+            assertEquals("Juan Jose Aponza", updated.getFullName());
+            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+        }
+
+        @Test
         @DisplayName("updateAccount lanza ValidationException si los datos son nulos")
         void testUpdateAccountNullDetails() {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
@@ -482,6 +552,16 @@ class AccessAccountServiceImplTest {
 
             assertThrows(ValidationException.class, () -> service.changePassword(100L, null, "NewPass1!"));
             assertThrows(ValidationException.class, () -> service.changePassword(100L, "WrongOld1!", "NewPass1!"));
+        }
+
+        @Test
+        @DisplayName("changePassword falla si la contraseña actual es vacía o en blanco")
+        void testChangePasswordEmptyOld() {
+            baseAccount.setPasswordHash(PasswordHasher.hash("OldPassword123!"));
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.changePassword(100L, "", "NewPass1!"));
+            assertThrows(ValidationException.class, () -> service.changePassword(100L, "   ", "NewPass1!"));
         }
 
         @Test
@@ -650,6 +730,21 @@ class AccessAccountServiceImplTest {
             assertThrows(ValidationException.class, () -> service.enforceAtLeastOneRole(AccessAccount.builder().roles(null).build()));
             assertThrows(ValidationException.class, () -> service.enforceAtLeastOneRole(AccessAccount.builder().roles(new HashSet<>()).build()));
             assertDoesNotThrow(() -> service.enforceAtLeastOneRole(AccessAccount.builder().roles(new HashSet<>(List.of(usuarioRole))).build()));
+        }
+
+        @Test
+        @DisplayName("removeRole ignora roles con nombre nulo al buscar coincidencia")
+        void testRemoveRoleIgnoresNullNamedRoles() {
+            Role nullNamedRole = Role.builder().id(99L).name(null).build();
+            baseAccount.setRoles(new LinkedHashSet<>(List.of(usuarioRole, nullNamedRole, adminRole)));
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.removeRole(100L, "Administrador");
+
+            assertEquals(2, result.getRoles().size());
+            assertTrue(result.getRoles().contains(nullNamedRole));
+            assertTrue(result.getRoles().contains(usuarioRole));
         }
 
         @Test

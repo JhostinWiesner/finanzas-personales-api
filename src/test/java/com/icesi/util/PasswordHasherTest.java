@@ -6,8 +6,12 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mockStatic;
 
 @DisplayName("Tests para PasswordHasher")
 class PasswordHasherTest {
@@ -74,5 +78,18 @@ class PasswordHasherTest {
         assertThrows(ValidationException.class, () -> PasswordHasher.validatePasswordStrength("UPPERCASE123"));
         // Sin número
         assertThrows(ValidationException.class, () -> PasswordHasher.validatePasswordStrength("NoDigitsHere"));
+    }
+
+    @Test
+    @DisplayName("Hash lanza IllegalStateException si el algoritmo no está disponible")
+    void testHashNoSuchAlgorithm() {
+        try (var mocked = mockStatic(MessageDigest.class)) {
+            mocked.when(() -> MessageDigest.getInstance(anyString()))
+                    .thenThrow(new NoSuchAlgorithmException("Algoritmo no disponible"));
+
+            IllegalStateException ex = assertThrows(IllegalStateException.class,
+                    () -> PasswordHasher.hash("Password123!"));
+            assertTrue(ex.getMessage().contains("Error al calcular el hash"));
+        }
     }
 }
