@@ -13,7 +13,7 @@ public interface IRoleService {
 
     Role getByName(String name);
 
-    List<Role> findAll();
+    List<Role> getAll();
 
     Role update(Long id, String name, Set<Long> permissionIds);
 

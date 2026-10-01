@@ -47,7 +47,7 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     @Override
-    public List<Role> findAll() {
+    public List<Role> getAll() {
         return roleRepository.findAll();
     }
 

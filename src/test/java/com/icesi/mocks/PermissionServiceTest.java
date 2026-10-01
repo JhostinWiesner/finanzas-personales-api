@@ -1,4 +1,4 @@
-package com.icesi.service;
+package com.icesi.mocks;
 
 import com.icesi.model.Permission;
 import com.icesi.repository.IPermissionRepository;
@@ -38,10 +38,10 @@ class PermissionServiceTest {
     }
 
     @Test
-    void testCreatePermission() {
+    void testcreate() {
         when(permissionRepository.save(permission)).thenReturn(permission);
 
-        Permission created = permissionService.createPermission(permission);
+        Permission created = permissionService.create(permission);
 
         assertNotNull(created);
         assertEquals("CREATE_USER", created.getName());
@@ -49,10 +49,10 @@ class PermissionServiceTest {
     }
 
     @Test
-    void testGetPermissionById() {
+    void testgetById() {
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
 
-        Permission found = permissionService.getPermissionById(1L);
+        Permission found = permissionService.getById(1L);
 
         assertNotNull(found);
         assertEquals(1L, found.getId());
@@ -60,10 +60,10 @@ class PermissionServiceTest {
     }
 
     @Test
-    void testGetAllPermissions() {
+    void testgetAll() {
         when(permissionRepository.findAll()).thenReturn(List.of(permission));
 
-        List<Permission> permissions = permissionService.getAllPermissions();
+        List<Permission> permissions = permissionService.getAll();
 
         assertFalse(permissions.isEmpty());
         assertEquals(1, permissions.size());
@@ -71,7 +71,7 @@ class PermissionServiceTest {
     }
 
     @Test
-    void testUpdatePermission() {
+    void testupdate() {
         Permission updatedDetails = Permission.builder()
                 .name("UPDATE_USER")
                 .description("Permiso para actualizar usuarios")
@@ -80,7 +80,7 @@ class PermissionServiceTest {
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
         when(permissionRepository.save(any(Permission.class))).thenReturn(permission);
 
-        Permission updated = permissionService.updatePermission(1L, updatedDetails);
+        Permission updated = permissionService.update(1L, updatedDetails);
 
         assertNotNull(updated);
         assertEquals("UPDATE_USER", updated.getName());
@@ -88,19 +88,19 @@ class PermissionServiceTest {
     }
 
     @Test
-    void testDeletePermission() {
+    void testdelete() {
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
         doNothing().when(permissionRepository).delete(permission);
 
-        permissionService.deletePermission(1L);
+        permissionService.delete(1L);
 
         verify(permissionRepository, times(1)).delete(permission);
     }
 
     @Test
-    void testGetPermissionByIdNotFound() {
+    void testgetByIdNotFound() {
         when(permissionRepository.findById(99L)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> permissionService.getPermissionById(99L));
+        assertThrows(RuntimeException.class, () -> permissionService.getById(99L));
         verify(permissionRepository, times(1)).findById(99L);
     }
 }

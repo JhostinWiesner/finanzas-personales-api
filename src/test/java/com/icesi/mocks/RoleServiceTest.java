@@ -66,7 +66,7 @@ public class RoleServiceTest {
         when(roleRepository.findAll()).thenReturn(roles);
 
         // Act
-        List<Role> foundRoles = roleServiceImpl.findAll();
+        List<Role> foundRoles = roleServiceImpl.getAll();
 
         // Assert
         assertNotNull(foundRoles);

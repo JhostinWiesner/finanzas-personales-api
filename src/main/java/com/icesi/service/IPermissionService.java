@@ -4,9 +4,14 @@ import com.icesi.model.Permission;
 import java.util.List;
 
 public interface IPermissionService {
-    Permission createPermission(Permission permission);
-    Permission getPermissionById(Long id);
-    List<Permission> getAllPermissions();
-    Permission updatePermission(Long id, Permission permissionDetails);
-    void deletePermission(Long id);
+
+    Permission create(Permission permission);
+    
+    Permission getById(Long id);
+    
+    List<Permission> getAll();
+    
+    Permission update(Long id, Permission permissionDetails);
+    
+    void delete(Long id);
 }
