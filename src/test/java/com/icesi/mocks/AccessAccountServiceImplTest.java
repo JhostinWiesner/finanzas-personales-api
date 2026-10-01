@@ -1,0 +1,799 @@
+package com.icesi.mocks;
+
+import com.icesi.exception.EntityNotFoundException;
+import com.icesi.exception.ValidationException;
+import com.icesi.model.AccessAccount;
+import com.icesi.model.Role;
+import com.icesi.model.UserProfile;
+import com.icesi.repository.IAccessAccountRepository;
+import com.icesi.repository.IRoleRepository;
+import com.icesi.repository.IUserProfileRepository;
+import com.icesi.service.impl.AccessAccountServiceImpl;
+import com.icesi.util.PasswordHasher;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("Tests para AccessAccountServiceImpl")
+class AccessAccountServiceImplTest {
+
+    @Mock
+    private IAccessAccountRepository accessAccountRepository;
+
+    @Mock
+    private IRoleRepository roleRepository;
+
+    @Mock
+    private IUserProfileRepository userProfileRepository;
+
+    @InjectMocks
+    private AccessAccountServiceImpl service;
+
+    private AccessAccount baseAccount;
+    private Role usuarioRole;
+    private Role adminRole;
+
+    @BeforeEach
+    void setUp() {
+        usuarioRole = Role.builder().id(1L).name("Usuario").build();
+        adminRole = Role.builder().id(2L).name("Administrador").build();
+
+        baseAccount = AccessAccount.builder()
+                .id(100L)
+                .email("juan.aponza@u.icesi.edu.co")
+                .fullName("Juan Jose Aponza")
+                .status('A')
+                .registrationDate(LocalDate.now())
+                .roles(new HashSet<>())
+                .build();
+    }
+
+    @Nested
+    @DisplayName("Registro de Estudiantes y Colaboradores")
+    class RegisterStudentOrStaffTests {
+
+        @Test
+        @DisplayName("Registro exitoso con valores completos y moneda por defecto COP")
+        void testRegisterSuccessDefaultCurrency() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("estudiante@u.icesi.edu.co")
+                    .fullName("Estudiante Icesi")
+                    .build();
+
+            when(accessAccountRepository.existsByEmail("estudiante@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
+                AccessAccount a = invocation.getArgument(0);
+                a.setId(10L);
+                return a;
+            });
+            when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", "Ingeniería de Sistemas", null);
+
+            assertNotNull(result);
+            assertEquals(10L, result.getId());
+            assertEquals('A', result.getStatus());
+            assertTrue(result.getRoles().contains(usuarioRole));
+            assertNotNull(result.getUserProfile());
+            assertEquals("COP", result.getUserProfile().getCurrency());
+            assertEquals("Ingeniería de Sistemas", result.getUserProfile().getAcademicProgram());
+            verify(accessAccountRepository).save(input);
+            verify(userProfileRepository).save(any(UserProfile.class));
+        }
+
+        @Test
+        @DisplayName("Registro exitoso con dominio @icesi.edu.co, fecha predefinida y roles nulos")
+        void testRegisterSuccessCustomCurrencyAndPredefinedDate() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("profesor@icesi.edu.co")
+                    .fullName("Profesor Icesi")
+                    .registrationDate(LocalDate.of(2025, 2, 1))
+                    .roles(null)
+                    .build();
+
+            when(accessAccountRepository.existsByEmail("profesor@icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
+                AccessAccount a = invocation.getArgument(0);
+                a.setId(20L);
+                return a;
+            });
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Docente2026!", "Departamento TIC", "usd");
+
+            assertNotNull(result);
+            assertEquals("USD", result.getUserProfile().getCurrency());
+            assertEquals(LocalDate.of(2025, 2, 1), result.getRegistrationDate());
+        }
+
+        @Test
+        @DisplayName("Falla si la cuenta es nula")
+        void testRegisterNullAccount() {
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> service.registerStudentOrStaff(null, "Password123!", "Sistemas", "COP"));
+            assertEquals("La cuenta de acceso no puede ser nula.", ex.getMessage());
+        }
+
+        @Test
+        @DisplayName("Falla si el correo no pertenece al dominio institucional de Icesi")
+        void testRegisterInvalidEmailDomain() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("usuario@gmail.com")
+                    .fullName("Juan Perez")
+                    .build();
+
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+            assertTrue(ex.getMessage().contains("dominio @u.icesi.edu.co o @icesi.edu.co"));
+        }
+
+        @Test
+        @DisplayName("Falla si el correo es nulo o vacío")
+        void testRegisterEmptyEmail() {
+            AccessAccount input1 = AccessAccount.builder().email(null).fullName("Juan").build();
+            AccessAccount input2 = AccessAccount.builder().email("   ").fullName("Juan").build();
+
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input1, "Password123!", null, "COP"));
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input2, "Password123!", null, "COP"));
+        }
+
+        @Test
+        @DisplayName("Falla si el correo ya existe")
+        void testRegisterEmailAlreadyExists() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("existente@u.icesi.edu.co")
+                    .fullName("Existente")
+                    .build();
+            when(accessAccountRepository.existsByEmail("existente@u.icesi.edu.co")).thenReturn(true);
+
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+            assertTrue(ex.getMessage().contains("ya se encuentra registrado"));
+        }
+
+        @Test
+        @DisplayName("Falla si el nombre completo es nulo o vacío")
+        void testRegisterEmptyFullName() {
+            AccessAccount input1 = AccessAccount.builder().email("test@u.icesi.edu.co").fullName(null).build();
+            AccessAccount input2 = AccessAccount.builder().email("test@u.icesi.edu.co").fullName("   ").build();
+
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input1, "Password123!", null, "COP"));
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input2, "Password123!", null, "COP"));
+        }
+
+        @Test
+        @DisplayName("Falla si el rol 'Usuario' no existe en el sistema")
+        void testRegisterRoleNotFound() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("test@u.icesi.edu.co")
+                    .fullName("Juan Jose")
+                    .build();
+            when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Usuario")).thenReturn(Optional.empty());
+
+            assertThrows(EntityNotFoundException.class,
+                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+        }
+
+        @Test
+        @DisplayName("Falla si la moneda supera 10 caracteres")
+        void testRegisterCurrencyTooLong() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("test@u.icesi.edu.co")
+                    .fullName("Juan Jose")
+                    .build();
+            when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenReturn(input);
+
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "MONEDA_MUY_LARGA_123"));
+            assertTrue(ex.getMessage().contains("no puede superar 10 caracteres"));
+        }
+
+        @Test
+        @DisplayName("Registro exitoso con moneda vacía y programa académico nulo usa COP por defecto")
+        void testRegisterSuccessEmptyCurrencyAndNullProgram() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("nuevo@u.icesi.edu.co")
+                    .fullName("Nuevo Estudiante")
+                    .build();
+
+            when(accessAccountRepository.existsByEmail("nuevo@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
+                AccessAccount a = invocation.getArgument(0);
+                a.setId(30L);
+                return a;
+            });
+            when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", null, "   ");
+
+            assertNotNull(result);
+            assertEquals("COP", result.getUserProfile().getCurrency());
+            assertNull(result.getUserProfile().getAcademicProgram());
+        }
+    }
+
+    @Nested
+    @DisplayName("Creación de Cuentas Administrador")
+    class CreateAdminAccountTests {
+
+        @Test
+        @DisplayName("Creación exitosa de cuenta administrador sin UserProfile")
+        void testCreateAdminSuccess() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("admin@icesi.edu.co")
+                    .fullName("Admin General")
+                    .build();
+
+            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Administrador")).thenReturn(Optional.of(adminRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            AccessAccount result = service.createAdminAccount(input, "AdminPass2026!");
+
+            assertNotNull(result);
+            assertTrue(result.getRoles().contains(adminRole));
+            assertNull(result.getUserProfile());
+            assertEquals('A', result.getStatus());
+            verify(accessAccountRepository).save(input);
+            verifyNoInteractions(userProfileRepository);
+        }
+
+        @Test
+        @DisplayName("Creación exitosa de admin con fecha preestablecida y roles nulos")
+        void testCreateAdminSuccessWithPreexistingDateAndNullRoles() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("admin2@icesi.edu.co")
+                    .fullName("Admin Secundario")
+                    .registrationDate(LocalDate.of(2025, 1, 15))
+                    .roles(null)
+                    .build();
+
+            when(accessAccountRepository.existsByEmail("admin2@icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Administrador")).thenReturn(Optional.of(adminRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.createAdminAccount(input, "AdminPass2026!");
+
+            assertNotNull(result);
+            assertEquals(LocalDate.of(2025, 1, 15), result.getRegistrationDate());
+            assertTrue(result.getRoles().contains(adminRole));
+        }
+
+        @Test
+        @DisplayName("Falla si la cuenta admin es nula")
+        void testCreateAdminNullAccount() {
+            assertThrows(ValidationException.class, () -> service.createAdminAccount(null, "Admin123!"));
+        }
+
+        @Test
+        @DisplayName("Falla si el correo del admin ya existe")
+        void testCreateAdminEmailAlreadyExists() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("admin@icesi.edu.co")
+                    .fullName("Admin")
+                    .build();
+            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(true);
+
+            assertThrows(ValidationException.class, () -> service.createAdminAccount(input, "Admin123!"));
+        }
+
+        @Test
+        @DisplayName("Falla si el nombre del admin es nulo o vacío")
+        void testCreateAdminEmptyFullName() {
+            AccessAccount input1 = AccessAccount.builder().email("admin@icesi.edu.co").fullName(null).build();
+            AccessAccount input2 = AccessAccount.builder().email("admin@icesi.edu.co").fullName("   ").build();
+            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
+
+            assertThrows(ValidationException.class, () -> service.createAdminAccount(input1, "Admin123!"));
+            assertThrows(ValidationException.class, () -> service.createAdminAccount(input2, "Admin123!"));
+        }
+
+        @Test
+        @DisplayName("Falla si el rol Administrador no existe")
+        void testCreateAdminRoleNotFound() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("admin@icesi.edu.co")
+                    .fullName("Admin")
+                    .build();
+            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("Administrador")).thenReturn(Optional.empty());
+
+            assertThrows(EntityNotFoundException.class, () -> service.createAdminAccount(input, "Admin123!"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Consultas de Cuentas")
+    class QueryTests {
+
+        @Test
+        @DisplayName("findById retorna cuenta si existe")
+        void testFindByIdSuccess() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            AccessAccount found = service.findById(100L);
+            assertEquals(100L, found.getId());
+            assertEquals("juan.aponza@u.icesi.edu.co", found.getEmail());
+        }
+
+        @Test
+        @DisplayName("findById lanza EntityNotFoundException si no existe")
+        void testFindByIdNotFound() {
+            when(accessAccountRepository.findById(999L)).thenReturn(Optional.empty());
+
+            EntityNotFoundException ex = assertThrows(EntityNotFoundException.class, () -> service.findById(999L));
+            assertTrue(ex.getMessage().contains("999"));
+        }
+
+        @Test
+        @DisplayName("findById lanza ValidationException si id es nulo")
+        void testFindByIdNull() {
+            assertThrows(ValidationException.class, () -> service.findById(null));
+        }
+
+        @Test
+        @DisplayName("findByEmail retorna cuenta con correo normalizado")
+        void testFindByEmailSuccess() {
+            when(accessAccountRepository.findByEmail("juan.aponza@u.icesi.edu.co")).thenReturn(Optional.of(baseAccount));
+
+            AccessAccount found = service.findByEmail("  JUAN.APONZA@U.ICESI.EDU.CO  ");
+            assertEquals("juan.aponza@u.icesi.edu.co", found.getEmail());
+        }
+
+        @Test
+        @DisplayName("findByEmail lanza EntityNotFoundException si no existe")
+        void testFindByEmailNotFound() {
+            when(accessAccountRepository.findByEmail("noexiste@u.icesi.edu.co")).thenReturn(Optional.empty());
+
+            assertThrows(EntityNotFoundException.class, () -> service.findByEmail("noexiste@u.icesi.edu.co"));
+        }
+
+        @Test
+        @DisplayName("findByEmail lanza ValidationException si email es nulo o vacío")
+        void testFindByEmailNullOrEmpty() {
+            assertThrows(ValidationException.class, () -> service.findByEmail(null));
+            assertThrows(ValidationException.class, () -> service.findByEmail("   "));
+        }
+
+        @Test
+        @DisplayName("findAll retorna página correctamente con pageable y sin pageable")
+        void testFindAll() {
+            Page<AccessAccount> page = new PageImpl<>(List.of(baseAccount));
+            when(accessAccountRepository.findAll(any(Pageable.class))).thenReturn(page);
+
+            Page<AccessAccount> result1 = service.findAll(PageRequest.of(0, 5));
+            assertEquals(1, result1.getTotalElements());
+
+            Page<AccessAccount> result2 = service.findAll(null);
+            assertEquals(1, result2.getTotalElements());
+        }
+
+        @Test
+        @DisplayName("findByStatus retorna lista con 'A' o 'I'")
+        void testFindByStatusSuccess() {
+            when(accessAccountRepository.findByStatus('A')).thenReturn(List.of(baseAccount));
+
+            List<AccessAccount> active = service.findByStatus('A');
+            assertEquals(1, active.size());
+        }
+
+        @Test
+        @DisplayName("findByStatus retorna lista con estado inactivo 'I'")
+        void testFindByStatusInactive() {
+            when(accessAccountRepository.findByStatus('I')).thenReturn(List.of(baseAccount));
+
+            List<AccessAccount> inactive = service.findByStatus('I');
+            assertEquals(1, inactive.size());
+        }
+
+        @Test
+        @DisplayName("findByStatus lanza ValidationException con estado inválido")
+        void testFindByStatusInvalid() {
+            assertThrows(ValidationException.class, () -> service.findByStatus(null));
+            assertThrows(ValidationException.class, () -> service.findByStatus('X'));
+        }
+
+        @Test
+        @DisplayName("findByRoleName retorna cuentas por rol")
+        void testFindByRoleNameSuccess() {
+            when(accessAccountRepository.findByRoles_Name("Usuario")).thenReturn(List.of(baseAccount));
+
+            List<AccessAccount> list = service.findByRoleName("Usuario");
+            assertEquals(1, list.size());
+        }
+
+        @Test
+        @DisplayName("findByRoleName lanza ValidationException si nombre es nulo o vacío")
+        void testFindByRoleNameInvalid() {
+            assertThrows(ValidationException.class, () -> service.findByRoleName(null));
+            assertThrows(ValidationException.class, () -> service.findByRoleName("   "));
+        }
+    }
+
+    @Nested
+    @DisplayName("Actualización y Gestión de Cuentas")
+    class UpdateAndManagementTests {
+
+        @Test
+        @DisplayName("updateAccount actualiza nombre, foto y correo válido")
+        void testUpdateAccountSuccess() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.existsByEmail("nuevo.correo@u.icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount details = AccessAccount.builder()
+                    .fullName("Juan Jose Aponza Actualizado")
+                    .email("nuevo.correo@u.icesi.edu.co")
+                    .photo("http://cdn.icesi.edu.co/foto.png")
+                    .build();
+
+            AccessAccount updated = service.updateAccount(100L, details);
+
+            assertEquals("Juan Jose Aponza Actualizado", updated.getFullName());
+            assertEquals("nuevo.correo@u.icesi.edu.co", updated.getEmail());
+            assertEquals("http://cdn.icesi.edu.co/foto.png", updated.getPhoto());
+        }
+
+        @Test
+        @DisplayName("updateAccount ignora correo vacío, nombre vacío y foto nula")
+        void testUpdateAccountEmptyFieldsIgnored() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount details = AccessAccount.builder()
+                    .email("   ")
+                    .fullName("   ")
+                    .photo(null)
+                    .build();
+
+            AccessAccount updated = service.updateAccount(100L, details);
+
+            assertEquals("Juan Jose Aponza", updated.getFullName());
+            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+        }
+
+        @Test
+        @DisplayName("updateAccount con mismo correo omite validación de duplicado")
+        void testUpdateAccountSameEmail() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount details = AccessAccount.builder()
+                    .email("juan.aponza@u.icesi.edu.co")
+                    .fullName("Juan Actualizado")
+                    .build();
+
+            AccessAccount updated = service.updateAccount(100L, details);
+
+            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            assertEquals("Juan Actualizado", updated.getFullName());
+            verify(accessAccountRepository, never()).existsByEmail(any());
+        }
+
+        @Test
+        @DisplayName("updateAccount ignora correo y nombre nulos")
+        void testUpdateAccountNullEmailAndFullName() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount details = AccessAccount.builder()
+                    .email(null)
+                    .fullName(null)
+                    .photo(null)
+                    .build();
+
+            AccessAccount updated = service.updateAccount(100L, details);
+
+            assertEquals("Juan Jose Aponza", updated.getFullName());
+            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+        }
+
+        @Test
+        @DisplayName("updateAccount lanza ValidationException si los datos son nulos")
+        void testUpdateAccountNullDetails() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            assertThrows(ValidationException.class, () -> service.updateAccount(100L, null));
+        }
+
+        @Test
+        @DisplayName("updateAccount lanza ValidationException si el nuevo correo ya existe")
+        void testUpdateAccountEmailInUse() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.existsByEmail("otro@u.icesi.edu.co")).thenReturn(true);
+
+            AccessAccount details = AccessAccount.builder().email("otro@u.icesi.edu.co").build();
+
+            ValidationException ex = assertThrows(ValidationException.class, () -> service.updateAccount(100L, details));
+            assertTrue(ex.getMessage().contains("ya se encuentra en uso"));
+        }
+
+        @Test
+        @DisplayName("changePassword actualiza correctamente la contraseña")
+        void testChangePasswordSuccess() {
+            String oldPass = "OldPassword123!";
+            baseAccount.setPasswordHash(PasswordHasher.hash(oldPass));
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            service.changePassword(100L, oldPass, "NewSecurePassword456!");
+
+            assertTrue(PasswordHasher.matches("NewSecurePassword456!", baseAccount.getPasswordHash()));
+            verify(accessAccountRepository).save(baseAccount);
+        }
+
+        @Test
+        @DisplayName("changePassword falla con contraseña actual incorrecta o vacía")
+        void testChangePasswordWrongOld() {
+            baseAccount.setPasswordHash(PasswordHasher.hash("OldPassword123!"));
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.changePassword(100L, null, "NewPass1!"));
+            assertThrows(ValidationException.class, () -> service.changePassword(100L, "WrongOld1!", "NewPass1!"));
+        }
+
+        @Test
+        @DisplayName("changePassword falla si la contraseña actual es vacía o en blanco")
+        void testChangePasswordEmptyOld() {
+            baseAccount.setPasswordHash(PasswordHasher.hash("OldPassword123!"));
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.changePassword(100L, "", "NewPass1!"));
+            assertThrows(ValidationException.class, () -> service.changePassword(100L, "   ", "NewPass1!"));
+        }
+
+        @Test
+        @DisplayName("changePassword falla si la nueva contraseña es igual a la actual")
+        void testChangePasswordSamePassword() {
+            String oldPass = "Password123!";
+            baseAccount.setPasswordHash(PasswordHasher.hash(oldPass));
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> service.changePassword(100L, oldPass, oldPass));
+            assertTrue(ex.getMessage().contains("debe ser diferente"));
+        }
+
+        @Test
+        @DisplayName("activateAccount y deactivateAccount cambian el estado")
+        void testActivateAndDeactivate() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            service.deactivateAccount(100L);
+            assertEquals('I', baseAccount.getStatus());
+
+            service.activateAccount(100L);
+            assertEquals('A', baseAccount.getStatus());
+
+            verify(accessAccountRepository, times(2)).save(baseAccount);
+        }
+
+        @Test
+        @DisplayName("deleteAccount elimina la cuenta")
+        void testDeleteAccount() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            service.deleteAccount(100L);
+            verify(accessAccountRepository).delete(baseAccount);
+        }
+    }
+
+    @Nested
+    @DisplayName("Gestión de Roles y Regla de Negocio: Evite usuarios sin Rol")
+    class RoleManagementTests {
+
+        @Test
+        @DisplayName("assignRole agrega rol si existe")
+        void testAssignRoleSuccess() {
+            baseAccount.getRoles().add(usuarioRole);
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(roleRepository.findByName("Administrador")).thenReturn(Optional.of(adminRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.assignRole(100L, "Administrador");
+
+            assertEquals(2, result.getRoles().size());
+            assertTrue(result.getRoles().contains(adminRole));
+        }
+
+        @Test
+        @DisplayName("assignRole inicializa conjunto de roles si es nulo")
+        void testAssignRoleWhenRolesNull() {
+            baseAccount.setRoles(null);
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.assignRole(100L, "Usuario");
+
+            assertNotNull(result.getRoles());
+            assertEquals(1, result.getRoles().size());
+        }
+
+        @Test
+        @DisplayName("assignRole falla si rol no existe o nombre vacío")
+        void testAssignRoleFailures() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(roleRepository.findByName("Inexistente")).thenReturn(Optional.empty());
+
+            assertThrows(ValidationException.class, () -> service.assignRole(100L, null));
+            assertThrows(ValidationException.class, () -> service.assignRole(100L, "  "));
+            assertThrows(EntityNotFoundException.class, () -> service.assignRole(100L, "Inexistente"));
+        }
+
+        @Test
+        @DisplayName("removeRole elimina rol secundario exitosamente")
+        void testRemoveRoleSuccess() {
+            baseAccount.getRoles().add(usuarioRole);
+            baseAccount.getRoles().add(adminRole);
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.removeRole(100L, "Administrador");
+
+            assertEquals(1, result.getRoles().size());
+            assertTrue(result.getRoles().contains(usuarioRole));
+            assertFalse(result.getRoles().contains(adminRole));
+        }
+
+        @Test
+        @DisplayName("removeRole para rol Usuario elimina UserProfile asociado")
+        void testRemoveUsuarioRoleCascadesProfileRemoval() {
+            baseAccount.getRoles().add(usuarioRole);
+            baseAccount.getRoles().add(adminRole);
+            UserProfile profile = UserProfile.builder()
+                    .accessAccountId(100L)
+                    .accessAccount(baseAccount)
+                    .currency("COP")
+                    .build();
+            baseAccount.setUserProfile(profile);
+
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.removeRole(100L, "Usuario");
+
+            assertNull(result.getUserProfile());
+            verify(userProfileRepository).delete(profile);
+            assertTrue(result.getRoles().contains(adminRole));
+        }
+
+        @Test
+        @DisplayName("removeRole para rol Usuario cuando profile es nulo no causa error")
+        void testRemoveUsuarioRoleWhenProfileNull() {
+            baseAccount.getRoles().add(usuarioRole);
+            baseAccount.getRoles().add(adminRole);
+            baseAccount.setUserProfile(null);
+
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.removeRole(100L, "Usuario");
+
+            assertNull(result.getUserProfile());
+            verifyNoInteractions(userProfileRepository);
+            assertTrue(result.getRoles().contains(adminRole));
+        }
+
+        @Test
+        @DisplayName("Regla de negocio: Evite usuarios sin Rol impide eliminar el último rol")
+        void testEnforceAtLeastOneRoleOnRemove() {
+            baseAccount.getRoles().add(usuarioRole);
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> service.removeRole(100L, "Usuario"));
+
+            assertEquals("Evite usuarios sin Rol: un usuario debe tener al menos un rol asignado.", ex.getMessage());
+            verify(accessAccountRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("removeRole falla si roles es nulo o rol no asignado")
+        void testRemoveRoleFailures() {
+            baseAccount.setRoles(null);
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.removeRole(100L, null));
+            assertThrows(ValidationException.class, () -> service.removeRole(100L, ""));
+            assertThrows(ValidationException.class, () -> service.removeRole(100L, "Usuario"));
+
+            baseAccount.setRoles(new HashSet<>(List.of(usuarioRole, adminRole)));
+            assertThrows(ValidationException.class, () -> service.removeRole(100L, "Profesor"));
+        }
+
+        @Test
+        @DisplayName("enforceAtLeastOneRole rechaza roles nulos")
+        void shouldRejectNullRoles() throws Exception {
+            // Arrange
+            Method enforceMethod = AccessAccountServiceImpl.class
+                .getDeclaredMethod("enforceAtLeastOneRole", AccessAccount.class);
+            enforceMethod.setAccessible(true);
+
+            AccessAccount accountWithoutRoles = AccessAccount.builder()
+                .roles(null)
+                .build();
+
+            // Act
+            InvocationTargetException exception = assertThrows(
+                InvocationTargetException.class,
+                () -> enforceMethod.invoke(service, accountWithoutRoles));
+
+            // Assert
+            assertInstanceOf(ValidationException.class, exception.getCause());
+        }
+
+        @Test
+        @DisplayName("enforceAtLeastOneRole rechaza roles vacíos")
+        void shouldRejectEmptyRoles() throws Exception {
+            // Arrange
+            Method enforceMethod = AccessAccountServiceImpl.class
+                .getDeclaredMethod("enforceAtLeastOneRole", AccessAccount.class);
+            enforceMethod.setAccessible(true);
+
+            AccessAccount accountWithEmptyRoles = AccessAccount.builder()
+                .roles(new HashSet<>())
+                .build();
+
+            // Act
+            InvocationTargetException exception = assertThrows(
+                InvocationTargetException.class,
+                () -> enforceMethod.invoke(service, accountWithEmptyRoles));
+
+            // Assert
+            assertInstanceOf(ValidationException.class, exception.getCause());
+        }
+
+        @Test
+        @DisplayName("removeRole ignora roles con nombre nulo al buscar coincidencia")
+        void testRemoveRoleIgnoresNullNamedRoles() {
+            Role nullNamedRole = Role.builder().id(99L).name(null).build();
+            baseAccount.setRoles(new LinkedHashSet<>(List.of(usuarioRole, nullNamedRole, adminRole)));
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount result = service.removeRole(100L, "Administrador");
+
+            assertEquals(2, result.getRoles().size());
+            assertTrue(result.getRoles().contains(nullNamedRole));
+            assertTrue(result.getRoles().contains(usuarioRole));
+        }
+
+        @Test
+        @DisplayName("validateEmail lanza ValidationException si no contiene arroba")
+        void testValidateEmailNoAtSymbol() {
+            AccessAccount input = AccessAccount.builder()
+                .email("usuarioSinArroba")
+                .fullName("Usuario")
+                .build();
+
+            assertThrows(ValidationException.class,
+                () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+        }
+    }
+}

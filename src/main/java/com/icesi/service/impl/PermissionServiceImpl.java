@@ -1,12 +1,17 @@
 package com.icesi.service.impl;
 
+import com.icesi.exception.ConflictException;
+import com.icesi.exception.EntityNotFoundException;
+import com.icesi.exception.ValidationException;
 import com.icesi.model.Permission;
 import com.icesi.repository.IPermissionRepository;
 import com.icesi.service.IPermissionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +24,7 @@ public class PermissionServiceImpl implements IPermissionService {
         String normalizedName = normalizeName(name);
 
         if (permissionRepository.existsByName(normalizedName)) {
-            throw new IllegalArgumentException("Permission with name " + normalizedName + " already exists");
+            throw new ConflictException("Permission with name " + normalizedName + " already exists");
         }
 
         Permission permission = Permission.builder()
@@ -32,7 +37,7 @@ public class PermissionServiceImpl implements IPermissionService {
     @Override
     public Permission getById(Long id) {
         return permissionRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Permission not found with id: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Permission not found with id: " + id));
     }
 
     @Override
@@ -48,7 +53,7 @@ public class PermissionServiceImpl implements IPermissionService {
         Optional<Permission> existingPermission = permissionRepository.findByName(normalizedName);
         if (existingPermission.isPresent()
                 && !Objects.equals(existingPermission.get().getId(), permission.getId())) {
-            throw new IllegalArgumentException("Permission with name " + normalizedName + " already exists");
+            throw new ConflictException("Permission with name " + normalizedName + " already exists");
         }
 
         permission.setName(normalizedName);
@@ -60,7 +65,7 @@ public class PermissionServiceImpl implements IPermissionService {
     public void delete(Long id) {
         Permission permission = getById(id);
         if (!permission.getRoles().isEmpty()) {
-            throw new IllegalStateException("Permission cannot be deleted while assigned to a role");
+            throw new ConflictException("Permission cannot be deleted while assigned to a role");
         }
 
         permissionRepository.delete(permission);
@@ -68,7 +73,7 @@ public class PermissionServiceImpl implements IPermissionService {
 
     private String normalizeName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Permission name is required");
+            throw new ValidationException("Permission name is required");
         }
         return name.trim();
     }

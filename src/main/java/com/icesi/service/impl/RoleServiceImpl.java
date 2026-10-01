@@ -1,5 +1,8 @@
 package com.icesi.service.impl;
 
+import com.icesi.exception.ConflictException;
+import com.icesi.exception.EntityNotFoundException;
+import com.icesi.exception.ValidationException;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
 import com.icesi.repository.IPermissionRepository;
@@ -36,14 +39,14 @@ public class RoleServiceImpl implements IRoleService {
     @Override
     public Role getById(Long id) {
         return roleRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Role not found with id: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Role not found with id: " + id));
     }
 
     @Override
     public Role getByName(String name) {
         String normalizedName = normalizeName(name);
         return roleRepository.findByName(normalizedName)
-                .orElseThrow(() -> new NoSuchElementException("Role not found with name: " + normalizedName));
+                .orElseThrow(() -> new EntityNotFoundException("Role not found with name: " + normalizedName));
     }
 
     @Override
@@ -68,14 +71,14 @@ public class RoleServiceImpl implements IRoleService {
     public void delete(Long id) {
         Role role = getById(id);
         if (!role.getAccessAccounts().isEmpty()) {
-            throw new IllegalStateException("Cannot delete a role assigned to access accounts");
+            throw new ConflictException("Cannot delete a role assigned to access accounts");
         }
         roleRepository.delete(role);
     }
 
     private String normalizeName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Role name is required");
+            throw new ValidationException("Role name is required");
         }
         return name.trim();
     }
@@ -84,18 +87,18 @@ public class RoleServiceImpl implements IRoleService {
         Optional<Role> existingRole = roleRepository.findByName(name);
         if (existingRole.isPresent()
                 && !Objects.equals(existingRole.get().getId(), currentRoleId)) {
-            throw new IllegalArgumentException("A role with that name already exists");
+            throw new ConflictException("A role with that name already exists");
         }
     }
 
     private Set<Permission> resolvePermissions(Set<Long> permissionIds) {
         if (permissionIds == null || permissionIds.isEmpty()) {
-            throw new IllegalArgumentException("A role must have at least one permission");
+            throw new ValidationException("A role must have at least one permission");
         }
 
         List<Permission> permissions = permissionRepository.findAllById(permissionIds);
         if (permissions.size() != permissionIds.size()) {
-            throw new IllegalArgumentException("One or more permissions do not exist");
+            throw new EntityNotFoundException("One or more permissions do not exist");
         }
 
         return new HashSet<>(permissions);

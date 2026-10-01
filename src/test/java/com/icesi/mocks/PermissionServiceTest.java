@@ -1,5 +1,8 @@
 package com.icesi.mocks;
 
+import com.icesi.exception.ConflictException;
+import com.icesi.exception.EntityNotFoundException;
+import com.icesi.exception.ValidationException;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
 import com.icesi.repository.IPermissionRepository;
@@ -11,7 +14,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -72,7 +77,7 @@ public class PermissionServiceTest {
         when(permissionRepository.existsByName("CREATE_USER")).thenReturn(true);
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ConflictException.class,
                 () -> permissionServiceImpl.create("CREATE_USER", "Permiso para crear usuarios"));
         verify(permissionRepository, times(1)).existsByName("CREATE_USER");
         verify(permissionRepository, never()).save(any(Permission.class));
@@ -83,7 +88,7 @@ public class PermissionServiceTest {
         // Arrange
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> permissionServiceImpl.create(null, "Descripción"));
         verifyNoInteractions(permissionRepository);
     }
@@ -93,7 +98,7 @@ public class PermissionServiceTest {
         // Arrange
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> permissionServiceImpl.create("   ", "Descripción"));
         verifyNoInteractions(permissionRepository);
     }
@@ -117,7 +122,7 @@ public class PermissionServiceTest {
         when(permissionRepository.findById(99L)).thenReturn(Optional.empty());
 
         // Act and Assert
-        assertThrows(NoSuchElementException.class,
+        assertThrows(EntityNotFoundException.class,
                 () -> permissionServiceImpl.getById(99L));
         verify(permissionRepository, times(1)).findById(99L);
     }
@@ -185,7 +190,7 @@ public class PermissionServiceTest {
         when(permissionRepository.findByName("UPDATE_USER")).thenReturn(Optional.of(anotherPermission));
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ConflictException.class,
                 () -> permissionServiceImpl.update(1L, "UPDATE_USER", "Descripción"));
         verify(permissionRepository, never()).save(any(Permission.class));
     }
@@ -196,7 +201,7 @@ public class PermissionServiceTest {
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> permissionServiceImpl.update(1L, null, "Descripción"));
         verify(permissionRepository, never()).save(any(Permission.class));
     }
@@ -226,7 +231,7 @@ public class PermissionServiceTest {
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
 
         // Act and Assert
-        assertThrows(IllegalStateException.class,
+        assertThrows(ConflictException.class,
                 () -> permissionServiceImpl.delete(1L));
         verify(permissionRepository, never()).delete(any(Permission.class));
     }

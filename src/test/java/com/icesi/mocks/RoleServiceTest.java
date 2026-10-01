@@ -1,5 +1,8 @@
 package com.icesi.mocks;
 
+import com.icesi.exception.ConflictException;
+import com.icesi.exception.EntityNotFoundException;
+import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
@@ -14,7 +17,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 
@@ -99,7 +101,7 @@ public class RoleServiceTest {
         when(roleRepository.findByName("Admin")).thenReturn(Optional.empty());
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> roleServiceImpl.create("Admin", Set.of()));
         verify(roleRepository, times(1)).findByName("Admin");
         verifyNoInteractions(permissionRepository);
@@ -111,7 +113,7 @@ public class RoleServiceTest {
         when(roleRepository.findByName("Admin")).thenReturn(Optional.of(adminRole));
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ConflictException.class,
                 () -> roleServiceImpl.create("Admin", Set.of(1L)));
         verify(roleRepository, times(1)).findByName("Admin");
         verifyNoInteractions(permissionRepository);
@@ -136,7 +138,7 @@ public class RoleServiceTest {
         when(roleRepository.findById(99L)).thenReturn(Optional.empty());
 
         // Act and Assert
-        assertThrows(NoSuchElementException.class,
+        assertThrows(EntityNotFoundException.class,
                 () -> roleServiceImpl.getById(99L));
         verify(roleRepository, times(1)).findById(99L);
     }
@@ -160,7 +162,7 @@ public class RoleServiceTest {
         when(roleRepository.findByName("Unknown")).thenReturn(Optional.empty());
 
         // Act and Assert
-        assertThrows(NoSuchElementException.class,
+        assertThrows(EntityNotFoundException.class,
                 () -> roleServiceImpl.getByName("Unknown"));
         verify(roleRepository, times(1)).findByName("Unknown");
     }
@@ -170,7 +172,7 @@ public class RoleServiceTest {
         // Arrange
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> roleServiceImpl.create(null, Set.of(1L)));
         verifyNoInteractions(roleRepository, permissionRepository);
     }
@@ -180,7 +182,7 @@ public class RoleServiceTest {
         // Arrange
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> roleServiceImpl.create("   ", Set.of(1L)));
         verifyNoInteractions(roleRepository, permissionRepository);
     }
@@ -257,7 +259,7 @@ public class RoleServiceTest {
         when(roleRepository.findById(1L)).thenReturn(Optional.of(role));
 
         // Act and Assert
-        assertThrows(IllegalStateException.class, () -> roleServiceImpl.delete(1L));
+        assertThrows(ConflictException.class, () -> roleServiceImpl.delete(1L));
         verify(roleRepository, times(1)).findById(1L);
         verify(roleRepository, never()).delete(any());
     }
@@ -269,7 +271,7 @@ public class RoleServiceTest {
         when(permissionRepository.findAllById(Set.of(99L))).thenReturn(List.of());
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(EntityNotFoundException.class,
                 () -> roleServiceImpl.create("Admin", Set.of(99L)));
         verify(roleRepository, times(1)).findByName("Admin");
         verify(permissionRepository, times(1)).findAllById(Set.of(99L));
@@ -281,7 +283,7 @@ public class RoleServiceTest {
         when(roleRepository.findByName("Admin")).thenReturn(Optional.empty());
 
         // Act and Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> roleServiceImpl.create("Admin", null));
         verify(roleRepository, times(1)).findByName("Admin");
         verifyNoInteractions(permissionRepository);
