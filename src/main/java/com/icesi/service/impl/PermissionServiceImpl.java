@@ -3,28 +3,36 @@ package com.icesi.service.impl;
 import com.icesi.model.Permission;
 import com.icesi.repository.IPermissionRepository;
 import com.icesi.service.IPermissionService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.util.*;
 
 @Service
+@RequiredArgsConstructor
 public class PermissionServiceImpl implements IPermissionService {
 
     private final IPermissionRepository permissionRepository;
 
-    public PermissionServiceImpl(IPermissionRepository permissionRepository) {
-        this.permissionRepository = permissionRepository;
-    }
-
     @Override
-    public Permission create(Permission permission) {
+    public Permission create(String name, String description) {
+        String normalizedName = normalizeName(name);
+
+        if (permissionRepository.existsByName(normalizedName)) {
+            throw new IllegalArgumentException("Permission with name " + normalizedName + " already exists");
+        }
+
+        Permission permission = Permission.builder()
+                .name(normalizedName)
+                .description(description)
+                .build();
         return permissionRepository.save(permission);
     }
 
     @Override
     public Permission getById(Long id) {
         return permissionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Permission not found with id: " + id));
+                .orElseThrow(() -> new NoSuchElementException("Permission not found with id: " + id));
     }
 
     @Override
@@ -33,16 +41,35 @@ public class PermissionServiceImpl implements IPermissionService {
     }
 
     @Override
-    public Permission update(Long id, Permission permissionDetails) {
+    public Permission update(Long id, String name, String description) {
         Permission permission = getById(id);
-        permission.setName(permissionDetails.getName());
-        permission.setDescription(permissionDetails.getDescription());
+        String normalizedName = normalizeName(name);
+
+        Optional<Permission> existingPermission = permissionRepository.findByName(normalizedName);
+        if (existingPermission.isPresent()
+                && !Objects.equals(existingPermission.get().getId(), permission.getId())) {
+            throw new IllegalArgumentException("Permission with name " + normalizedName + " already exists");
+        }
+
+        permission.setName(normalizedName);
+        permission.setDescription(description);
         return permissionRepository.save(permission);
     }
 
     @Override
     public void delete(Long id) {
         Permission permission = getById(id);
+        if (!permission.getRoles().isEmpty()) {
+            throw new IllegalStateException("Permission cannot be deleted while assigned to a role");
+        }
+
         permissionRepository.delete(permission);
+    }
+
+    private String normalizeName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Permission name is required");
+        }
+        return name.trim();
     }
 }

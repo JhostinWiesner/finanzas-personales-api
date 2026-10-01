@@ -1,6 +1,7 @@
 package com.icesi.mocks;
 
 import com.icesi.model.Permission;
+import com.icesi.model.Role;
 import com.icesi.repository.IPermissionRepository;
 import com.icesi.service.impl.PermissionServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,21 +11,27 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class PermissionServiceTest {
+public class PermissionServiceTest {
 
     @Mock
     private IPermissionRepository permissionRepository;
 
     @InjectMocks
-    private PermissionServiceImpl permissionService;
+    private PermissionServiceImpl permissionServiceImpl;
 
     private Permission permission;
 
@@ -38,69 +45,189 @@ class PermissionServiceTest {
     }
 
     @Test
-    void testcreate() {
-        when(permissionRepository.save(permission)).thenReturn(permission);
+    void shouldCreatePermissionWhereAllDataIsValid() {
+        // Arrange
+        when(permissionRepository.existsByName("CREATE_USER")).thenReturn(false);
+        when(permissionRepository.save(any(Permission.class))).thenAnswer(invocation -> {
+            Permission savedPermission = invocation.getArgument(0);
+            savedPermission.setId(1L);
+            return savedPermission;
+        });
 
-        Permission created = permissionService.create(permission);
+        // Act
+        Permission createdPermission = permissionServiceImpl.create(
+                " CREATE_USER ", "Permiso para crear usuarios");
 
-        assertNotNull(created);
-        assertEquals("CREATE_USER", created.getName());
-        verify(permissionRepository, times(1)).save(permission);
+        // Assert
+        assertNotNull(createdPermission);
+        assertEquals("CREATE_USER", createdPermission.getName());
+        assertEquals("Permiso para crear usuarios", createdPermission.getDescription());
+        verify(permissionRepository, times(1)).existsByName("CREATE_USER");
+        verify(permissionRepository, times(1)).save(any(Permission.class));
     }
 
     @Test
-    void testgetById() {
+    void shouldNotCreatePermissionWithDuplicateName() {
+        // Arrange
+        when(permissionRepository.existsByName("CREATE_USER")).thenReturn(true);
+
+        // Act and Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> permissionServiceImpl.create("CREATE_USER", "Permiso para crear usuarios"));
+        verify(permissionRepository, times(1)).existsByName("CREATE_USER");
+        verify(permissionRepository, never()).save(any(Permission.class));
+    }
+
+    @Test
+    void shouldNotCreatePermissionWithNullName() {
+        // Arrange
+
+        // Act and Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> permissionServiceImpl.create(null, "Descripción"));
+        verifyNoInteractions(permissionRepository);
+    }
+
+    @Test
+    void shouldNotCreatePermissionWithBlankName() {
+        // Arrange
+
+        // Act and Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> permissionServiceImpl.create("   ", "Descripción"));
+        verifyNoInteractions(permissionRepository);
+    }
+
+    @Test
+    void shouldReturnPermissionById() {
+        // Arrange
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
 
-        Permission found = permissionService.getById(1L);
+        // Act
+        Permission foundPermission = permissionServiceImpl.getById(1L);
 
-        assertNotNull(found);
-        assertEquals(1L, found.getId());
+        // Assert
+        assertSame(permission, foundPermission);
         verify(permissionRepository, times(1)).findById(1L);
     }
 
     @Test
-    void testgetAll() {
+    void shouldThrowWhenPermissionIdDoesNotExist() {
+        // Arrange
+        when(permissionRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act and Assert
+        assertThrows(NoSuchElementException.class,
+                () -> permissionServiceImpl.getById(99L));
+        verify(permissionRepository, times(1)).findById(99L);
+    }
+
+    @Test
+    void shouldReturnAllPermissions() {
+        // Arrange
         when(permissionRepository.findAll()).thenReturn(List.of(permission));
 
-        List<Permission> permissions = permissionService.getAll();
+        // Act
+        List<Permission> foundPermissions = permissionServiceImpl.getAll();
 
-        assertFalse(permissions.isEmpty());
-        assertEquals(1, permissions.size());
+        // Assert
+        assertNotNull(foundPermissions);
+        assertEquals(List.of(permission), foundPermissions);
         verify(permissionRepository, times(1)).findAll();
     }
 
     @Test
-    void testupdate() {
-        Permission updatedDetails = Permission.builder()
-                .name("UPDATE_USER")
-                .description("Permiso para actualizar usuarios")
-                .build();
-
+    void shouldUpdatePermissionWhereAllDataIsValid() {
+        // Arrange
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
-        when(permissionRepository.save(any(Permission.class))).thenReturn(permission);
+        when(permissionRepository.findByName("UPDATE_USER")).thenReturn(Optional.empty());
+        when(permissionRepository.save(permission)).thenReturn(permission);
 
-        Permission updated = permissionService.update(1L, updatedDetails);
+        // Act
+        Permission updatedPermission = permissionServiceImpl.update(
+                1L, " UPDATE_USER ", "Permiso para actualizar usuarios");
 
-        assertNotNull(updated);
-        assertEquals("UPDATE_USER", updated.getName());
+        // Assert
+        assertSame(permission, updatedPermission);
+        assertEquals("UPDATE_USER", updatedPermission.getName());
+        assertEquals("Permiso para actualizar usuarios", updatedPermission.getDescription());
+        verify(permissionRepository, times(1)).findById(1L);
+        verify(permissionRepository, times(1)).findByName("UPDATE_USER");
         verify(permissionRepository, times(1)).save(permission);
     }
 
     @Test
-    void testdelete() {
+    void shouldAllowUpdatingPermissionWithItsCurrentName() {
+        // Arrange
         when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
-        doNothing().when(permissionRepository).delete(permission);
+        when(permissionRepository.findByName("CREATE_USER")).thenReturn(Optional.of(permission));
+        when(permissionRepository.save(permission)).thenReturn(permission);
 
-        permissionService.delete(1L);
+        // Act
+        Permission updatedPermission = permissionServiceImpl.update(
+                1L, "CREATE_USER", "Descripción actualizada");
 
+        // Assert
+        assertSame(permission, updatedPermission);
+        assertEquals("Descripción actualizada", updatedPermission.getDescription());
+        verify(permissionRepository, times(1)).findByName("CREATE_USER");
+        verify(permissionRepository, times(1)).save(permission);
+    }
+
+    @Test
+    void shouldNotUpdatePermissionWithDuplicateName() {
+        // Arrange
+        Permission anotherPermission = Permission.builder()
+                .id(2L)
+                .name("UPDATE_USER")
+                .build();
+        when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
+        when(permissionRepository.findByName("UPDATE_USER")).thenReturn(Optional.of(anotherPermission));
+
+        // Act and Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> permissionServiceImpl.update(1L, "UPDATE_USER", "Descripción"));
+        verify(permissionRepository, never()).save(any(Permission.class));
+    }
+
+    @Test
+    void shouldNotUpdatePermissionWithNullName() {
+        // Arrange
+        when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
+
+        // Act and Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> permissionServiceImpl.update(1L, null, "Descripción"));
+        verify(permissionRepository, never()).save(any(Permission.class));
+    }
+
+    @Test
+    void shouldDeletePermissionWithoutAssignedRoles() {
+        // Arrange
+        when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
+
+        // Act
+        permissionServiceImpl.delete(1L);
+
+        // Assert
+        verify(permissionRepository, times(1)).findById(1L);
         verify(permissionRepository, times(1)).delete(permission);
     }
 
     @Test
-    void testgetByIdNotFound() {
-        when(permissionRepository.findById(99L)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> permissionService.getById(99L));
-        verify(permissionRepository, times(1)).findById(99L);
+    void shouldNotDeletePermissionWithAssignedRoles() {
+        // Arrange
+        Role role = Role.builder()
+                .id(10L)
+                .name("ADMIN")
+                .permissions(Set.of(permission))
+                .build();
+        permission.setRoles(Set.of(role));
+        when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
+
+        // Act and Assert
+        assertThrows(IllegalStateException.class,
+                () -> permissionServiceImpl.delete(1L));
+        verify(permissionRepository, never()).delete(any(Permission.class));
     }
 }
