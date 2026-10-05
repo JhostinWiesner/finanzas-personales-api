@@ -65,7 +65,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         String effectiveCurrency = (currency == null || currency.trim().isEmpty()) ? "COP" : currency.trim().toUpperCase();
         if (effectiveCurrency.length() > 10) {
-            throw new ValidationException("El c\u00f3digo de la moneda no puede superar 10 caracteres.");
+            throw new ValidationException("El codigo de la moneda no puede superar 10 caracteres.");
         }
 
         UserProfile profile = UserProfile.builder()
@@ -129,7 +129,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     @Transactional(readOnly = true)
     public AccessAccount findByEmail(String email) {
         if (email == null || email.trim().isEmpty()) {
-            throw new ValidationException("El correo no puede estar vac\u00edo.");
+            throw new ValidationException("El correo no puede estar vacio.");
         }
         return accessAccountRepository.findByEmail(email.trim().toLowerCase())
                 .orElseThrow(() -> new EntityNotFoundException("Cuenta de acceso con correo " + email + " no encontrada."));
@@ -155,7 +155,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     @Transactional(readOnly = true)
     public List<AccessAccount> findByRoleName(String roleName) {
         if (roleName == null || roleName.trim().isEmpty()) {
-            throw new ValidationException("El nombre del rol no puede estar vac\u00edo.");
+            throw new ValidationException("El nombre del rol no puede estar vacio.");
         }
         return accessAccountRepository.findByRoles_Name(roleName.trim());
     }
@@ -164,7 +164,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     public AccessAccount updateAccount(Long id, AccessAccount accountDetails) {
         AccessAccount existing = findById(id);
         if (accountDetails == null) {
-            throw new ValidationException("Los datos de actualizaci\u00f3n no pueden ser nulos.");
+            throw new ValidationException("Los datos de actualizacion no pueden ser nulos.");
         }
 
         if (accountDetails.getEmail() != null && !accountDetails.getEmail().trim().isEmpty()) {
@@ -193,14 +193,14 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     public void changePassword(Long id, String oldPassword, String newPassword) {
         AccessAccount account = findById(id);
         if (oldPassword == null || oldPassword.trim().isEmpty()) {
-            throw new ValidationException("La contrase\u00f1a actual no puede estar vac\u00eda.");
+            throw new ValidationException("La contrasena actual no puede estar vacia.");
         }
         if (!PasswordHasher.matches(oldPassword, account.getPasswordHash())) {
-            throw new ValidationException("La contrase\u00f1a actual es incorrecta.");
+            throw new ValidationException("La contrasena actual es incorrecta.");
         }
         PasswordHasher.validatePasswordStrength(newPassword);
         if (PasswordHasher.matches(newPassword, account.getPasswordHash())) {
-            throw new ValidationException("La nueva contrase\u00f1a debe ser diferente a la anterior.");
+            throw new ValidationException("La nueva contrasena debe ser diferente a la anterior.");
         }
 
         account.setPasswordHash(PasswordHasher.hash(newPassword));
@@ -225,7 +225,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     public AccessAccount assignRole(Long accountId, String roleName) {
         AccessAccount account = findById(accountId);
         if (roleName == null || roleName.trim().isEmpty()) {
-            throw new ValidationException("El nombre del rol no puede estar vac\u00edo.");
+            throw new ValidationException("El nombre del rol no puede estar vacio.");
         }
 
         Role role = roleRepository.findByName(roleName.trim())
@@ -243,7 +243,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     public AccessAccount removeRole(Long accountId, String roleName) {
         AccessAccount account = findById(accountId);
         if (roleName == null || roleName.trim().isEmpty()) {
-            throw new ValidationException("El nombre del rol no puede estar vac\u00edo.");
+            throw new ValidationException("El nombre del rol no puede estar vacio.");
         }
 
         if (account.getRoles() == null || account.getRoles().size() <= 1) {
@@ -275,7 +275,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
     void validateEmail(String email) {
         if (email == null || email.trim().isEmpty()) {
-            throw new ValidationException("El correo electr\u00f3nico es obligatorio.");
+            throw new ValidationException("El correo electronico es obligatorio.");
         }
         String lower = email.trim().toLowerCase();
         if (!lower.contains("@") || !(lower.endsWith("@u.icesi.edu.co") || lower.endsWith("@icesi.edu.co"))) {
