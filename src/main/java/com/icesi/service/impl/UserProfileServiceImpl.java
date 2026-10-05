@@ -45,7 +45,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
         }
         String cleanCurrency = currency.trim().toUpperCase();
         if (cleanCurrency.length() > 10) {
-            throw new ValidationException("El c\u00f3digo de la moneda no puede superar 10 caracteres.");
+            throw new ValidationException("El codigo de la moneda no puede superar 10 caracteres.");
         }
 
         String cleanProgram = (academicProgram != null && !academicProgram.trim().isEmpty())
@@ -92,7 +92,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     @Transactional(readOnly = true)
     public List<UserProfile> findByAcademicProgram(String academicProgram) {
         if (academicProgram == null || academicProgram.trim().isEmpty()) {
-            throw new ValidationException("El programa acad\u00e9mico no puede estar vac\u00edo.");
+            throw new ValidationException("El programa academico no puede estar vacio.");
         }
         return userProfileRepository.findByAcademicProgram(academicProgram.trim());
     }
@@ -101,7 +101,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     @Transactional(readOnly = true)
     public List<UserProfile> findByCurrency(String currency) {
         if (currency == null || currency.trim().isEmpty()) {
-            throw new ValidationException("La moneda no puede estar vac\u00eda.");
+            throw new ValidationException("La moneda no puede estar vacia.");
         }
         return userProfileRepository.findByCurrency(currency.trim().toUpperCase());
     }
@@ -110,7 +110,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     public UserProfile updateAcademicProgram(Long accountId, String newAcademicProgram) {
         UserProfile profile = findByAccountId(accountId);
         if (newAcademicProgram == null || newAcademicProgram.trim().isEmpty()) {
-            throw new ValidationException("El nuevo programa acad\u00e9mico no puede estar vac\u00edo.");
+            throw new ValidationException("El nuevo programa academico no puede estar vacio.");
         }
         profile.setAcademicProgram(newAcademicProgram.trim());
         return userProfileRepository.save(profile);
@@ -120,11 +120,11 @@ public class UserProfileServiceImpl implements IUserProfileService {
     public UserProfile updateCurrency(Long accountId, String newCurrency) {
         UserProfile profile = findByAccountId(accountId);
         if (newCurrency == null || newCurrency.trim().isEmpty()) {
-            throw new ValidationException("La nueva moneda no puede estar vac\u00eda.");
+            throw new ValidationException("La nueva moneda no puede estar vacia.");
         }
         String cleanCurrency = newCurrency.trim().toUpperCase();
         if (cleanCurrency.length() > 10) {
-            throw new ValidationException("El c\u00f3digo de la moneda no puede superar 10 caracteres.");
+            throw new ValidationException("El codigo de la moneda no puede superar 10 caracteres.");
         }
         profile.setCurrency(cleanCurrency);
         return userProfileRepository.save(profile);
