@@ -68,6 +68,24 @@ public class RoleServiceImpl implements IRoleService {
 
     @Override
     @Transactional
+    public Role assignPermission(Long roleId, Long permissionId) {
+        Role role = getById(roleId);
+        Permission permission = permissionRepository.findById(permissionId)
+                .orElseThrow(() -> new EntityNotFoundException("Permission not found with id: " + permissionId));
+        role.getPermissions().add(permission);
+        return roleRepository.save(role);
+    }
+
+    @Override
+    @Transactional
+    public Role removePermission(Long roleId, Long permissionId) {
+        Role role = getById(roleId);
+        role.getPermissions().removeIf(permission -> Objects.equals(permission.getId(), permissionId));
+        return roleRepository.save(role);
+    }
+
+    @Override
+    @Transactional
     public void delete(Long id) {
         Role role = getById(id);
         if (!role.getAccessAccounts().isEmpty()) {
