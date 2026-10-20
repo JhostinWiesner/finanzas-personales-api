@@ -288,4 +288,5 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
             throw new ValidationException("Evite usuarios sin Rol: un usuario debe tener al menos un rol asignado.");
         }
     }
+
 }

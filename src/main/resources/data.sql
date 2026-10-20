@@ -12,6 +12,10 @@ INSERT INTO permissions (name, description) VALUES ('USER_WRITE', 'Permiso para 
 INSERT INTO permissions (name, description) VALUES ('FINANCE_READ', 'Permiso para consultar cuentas financieras y movimientos');
 INSERT INTO permissions (name, description) VALUES ('FINANCE_WRITE', 'Permiso para crear y modificar finanzas');
 INSERT INTO permissions (name, description) VALUES ('SAVINGS_MANAGE', 'Permiso para gestionar planes de ahorro y aportes');
+INSERT INTO permissions (name, description) VALUES ('ROLE_READ', 'Permiso para consultar roles');
+INSERT INTO permissions (name, description) VALUES ('ROLE_WRITE', 'Permiso para gestionar roles');
+INSERT INTO permissions (name, description) VALUES ('PERMISSION_READ', 'Permiso para consultar permisos');
+INSERT INTO permissions (name, description) VALUES ('PERMISSION_WRITE', 'Permiso para gestionar permisos');
 
 -- =============================================
 -- ROLE_PERMISSIONS
@@ -33,6 +37,10 @@ INSERT INTO role_permissions (role_id, permission_id)
 VALUES (2, 4);
 INSERT INTO role_permissions (role_id, permission_id)
 VALUES (2, 5);
+
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
+WHERE r.name = 'ADMIN' AND p.name IN ('ROLE_READ', 'ROLE_WRITE', 'PERMISSION_READ', 'PERMISSION_WRITE');
 
 -- =============================================
 -- CUENTAS DE ACCESO
