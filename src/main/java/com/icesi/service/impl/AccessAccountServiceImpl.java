@@ -52,8 +52,8 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
             account.setRegistrationDate(LocalDate.now());
         }
 
-        Role userRole = roleRepository.findByName("Usuario")
-                .orElseThrow(() -> new EntityNotFoundException("Rol 'Usuario' no encontrado en el sistema."));
+        Role userRole = roleRepository.findByName("USER")
+                .orElseThrow(() -> new EntityNotFoundException("Rol 'USER' no encontrado en el sistema."));
 
         if (account.getRoles() == null) {
             account.setRoles(new HashSet<>());
@@ -103,8 +103,8 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
             account.setRegistrationDate(LocalDate.now());
         }
 
-        Role adminRole = roleRepository.findByName("Administrador")
-                .orElseThrow(() -> new EntityNotFoundException("Rol 'Administrador' no encontrado en el sistema."));
+        Role adminRole = roleRepository.findByName("ADMIN")
+                .orElseThrow(() -> new EntityNotFoundException("Rol 'ADMIN' no encontrado en el sistema."));
 
         if (account.getRoles() == null) {
             account.setRoles(new HashSet<>());
@@ -257,7 +257,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         account.getRoles().remove(roleToRemove);
 
-        if ("Usuario".equalsIgnoreCase(roleToRemove.getName()) && account.getUserProfile() != null) {
+        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserProfile() != null) {
             userProfileRepository.delete(account.getUserProfile());
             account.setUserProfile(null);
         }
