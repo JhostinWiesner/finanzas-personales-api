@@ -109,10 +109,10 @@ VALUES (3, 'Suscripciones Streaming', 'G');
 -- =============================================
 -- PRESUPUESTOS
 -- =============================================
-INSERT INTO budgets (access_account_id, category_id, month, year, cap_amount)
+INSERT INTO budgets (access_account_id, category_id, budget_month, budget_year, cap_amount)
 VALUES (2, 1, 10, 2026, 400000.00);
 
-INSERT INTO budgets (access_account_id, category_id, month, year, cap_amount)
+INSERT INTO budgets (access_account_id, category_id, budget_month, budget_year, cap_amount)
 VALUES (2, 4, 10, 2026, 120000.00);
 
 -- =============================================
