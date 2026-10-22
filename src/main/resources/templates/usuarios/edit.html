@@ -1,0 +1,41 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Detalle de usuario')}"></head>
+<body>
+<header th:replace="~{layout :: navbar}"></header>
+<main>
+<div th:replace="~{layout :: flash}"></div>
+<div class="card">
+    <h1>Detalle de usuario</h1>
+    <p><strong>Email:</strong> <span th:text="${usuario.email}"></span></p>
+    <p><strong>Nombre:</strong> <span th:text="${usuario.fullName}"></span></p>
+    <p><strong>Estado:</strong> <span th:text="${usuario.status?.toString() == 'A'} ? 'Activo' : 'Inactivo'"></span></p>
+    <a class="button" th:href="@{/usuarios}">Volver a la lista</a>
+</div>
+<div class="card">
+    <h2>Roles actuales</h2>
+    <p class="muted" th:if="${usuario.roles.empty}">Sin roles asignados</p>
+    <table th:unless="${usuario.roles.empty}">
+        <tr th:each="role : ${usuario.roles}">
+            <td th:text="${role.name}"></td>
+            <td>
+                <form sec:authorize="hasAuthority('USER_WRITE')"
+                      th:action="@{/usuarios/{id}/roles/{roleName}/remove(id=${usuario.id}, roleName=${role.name})}" method="post">
+                    <button class="danger" type="submit">Quitar</button>
+                </form>
+            </td>
+        </tr>
+    </table>
+</div>
+<div class="card" sec:authorize="hasAuthority('USER_WRITE')">
+    <h2>Asignar rol</h2>
+    <form th:action="@{/usuarios/{id}/roles(id=${usuario.id})}" method="post">
+        <select name="roleName" required>
+            <option th:each="role : ${roles}" th:value="${role.name}" th:text="${role.name}"></option>
+        </select>
+        <button type="submit">Asignar rol</button>
+    </form>
+</div>
+</main>
+</body>
+</html>

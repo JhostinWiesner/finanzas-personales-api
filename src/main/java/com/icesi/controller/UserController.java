@@ -65,8 +65,8 @@ public class UserController {
         return "redirect:/usuarios";
     }
 
-    @PostMapping("/{id}/delete")
-    @PreAuthorize("hasAuthority('USER_WRITE')")
+@PostMapping("/{id}/delete")
+    @    PreAuthorize("hasAuthority('USER_WRITE')")
     public String delete(@PathVariable Long id) {
         accessAccountService.deleteAccount(id);
         return "redirect:/usuarios";

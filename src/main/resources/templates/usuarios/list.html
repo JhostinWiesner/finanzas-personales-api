@@ -1,0 +1,48 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Usuarios')}"></head>
+<body>
+<header th:replace="~{layout :: navbar}"></header>
+<main>
+<div th:replace="~{layout :: flash}"></div>
+<div class="card">
+    <h1>Gestión de usuarios</h1>
+    <p class="muted" th:if="${usuarios.empty}">Sin usuarios</p>
+    <table th:unless="${usuarios.empty}">
+        <thead>
+        <tr><th>Email</th><th>Nombre</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="usuario : ${usuarios.content}">
+            <td th:text="${usuario.email}"></td>
+            <td th:text="${usuario.fullName}"></td>
+            <td><span th:each="role : ${usuario.roles}" th:text="${role.name + ' '}"></span></td>
+            <td th:text="${usuario.status?.toString() == 'A'} ? 'Activo' : 'Inactivo'"></td>
+            <td>
+                <a class="button" th:href="@{/usuarios/{id}(id=${usuario.id})}">Editar</a>
+                <form sec:authorize="hasAuthority('USER_WRITE')" th:if="${usuario.status?.toString() == 'I'}"
+                      th:action="@{/usuarios/{id}/activate(id=${usuario.id})}" method="post" style="display:inline">
+                    <button type="submit">Activar</button>
+                </form>
+                <form sec:authorize="hasAuthority('USER_WRITE')" th:if="${usuario.status?.toString() == 'A'}"
+                      th:action="@{/usuarios/{id}/deactivate(id=${usuario.id})}" method="post" style="display:inline">
+                    <button class="danger" type="submit">Desactivar</button>
+                </form>
+                <form sec:authorize="hasAuthority('USER_WRITE')"
+                      th:action="@{/usuarios/{id}/delete(id=${usuario.id})}" method="post" style="display:inline"
+                      onsubmit="return confirm('¿Seguro que deseas eliminar este usuario? Esta acción no se puede deshacer.');">
+                    <button class="danger" type="submit">Eliminar</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p th:unless="${usuarios.empty}">
+        <a class="button" th:if="${usuarios.hasPrevious()}" th:href="@{/usuarios(page=${usuarios.number - 1})}">Anterior</a>
+        <span class="muted" th:text="'Página ' + ${usuarios.number + 1} + ' de ' + ${usuarios.totalPages}"></span>
+        <a class="button" th:if="${usuarios.hasNext()}" th:href="@{/usuarios(page=${usuarios.number + 1})}">Siguiente</a>
+    </p>
+</div>
+</main>
+</body>
+</html>
