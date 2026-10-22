@@ -2,6 +2,7 @@ package com.icesi.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -11,15 +12,49 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableMethodSecurity
 public class WebSecurityConfig {
-    
+
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
-        return http.build();
+    @Order(2)
+    public SecurityFilterChain securityMVCFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/mvc/**")
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/mvc/auth/login", "/mvc/auth/register").permitAll()
+                        .requestMatchers("/mvc/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated())
+                .formLogin(form -> form
+                        .loginPage("/mvc/auth/login")
+                        .loginProcessingUrl("/mvc/auth/login")
+                        .defaultSuccessUrl("/mvc", true)
+                        .failureUrl("/mvc/auth/login?error=true")
+                        .usernameParameter("email")
+                        .passwordParameter("password")
+                        .permitAll())
+                .logout(logout -> logout
+                        .logoutUrl("/mvc/auth/logout")
+                        .logoutSuccessUrl("/mvc/auth/login?logout=true")
+                        .invalidateHttpSession(true)
+                        .deleteCookies("JSESSIONID")
+                        .permitAll())
+                .exceptionHandling(ex -> ex.accessDeniedPage("/mvc/auth/access-denied"))
+                .build();
     }
 
     @Bean
-    PasswordEncoder passwordEncoder() {
+    @Order(3)
+    public SecurityFilterChain fallbackFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/error", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/h2-console/**").permitAll()
+                        .anyRequest().denyAll())
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
+                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
+                .build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 }
