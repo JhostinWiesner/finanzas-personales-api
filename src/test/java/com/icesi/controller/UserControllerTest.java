@@ -1,6 +1,9 @@
 package com.icesi.controller;
 
 import com.icesi.config.WebSecurityConfig;
+import com.icesi.exception.ConflictException;
+import com.icesi.exception.EntityNotFoundException;
+import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
 import org.springframework.data.domain.PageImpl;
@@ -27,6 +30,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -35,6 +39,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -236,6 +241,85 @@ class UserControllerTest {
                 .andExpect(content().string(containsString("ana@icesi.edu.co")))
                 .andExpect(content().string(not(containsString("Quitar"))))
                 .andExpect(content().string(not(containsString("Asignar rol"))));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER_WRITE")
+    @DisplayName("ConflictException vuelve a la pagina anterior con el mensaje en flash")
+    void conflictExceptionRedirectsToPreviousPageWithFlash() throws Exception {
+        doThrow(new ConflictException("Ya existe")).when(accessAccountService).assignRole(1L, "ADMIN");
+
+        mockMvc.perform(post("/usuarios/1/roles").param("roleName", "ADMIN").with(csrf())
+                        .header("Referer", "http://localhost/usuarios/1"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/usuarios/1"))
+                .andExpect(flash().attribute("error", "Ya existe"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER_WRITE")
+    @DisplayName("ValidationException vuelve a la pagina anterior con el mensaje en flash")
+    void validationExceptionRedirectsToPreviousPageWithFlash() throws Exception {
+        doThrow(new ValidationException("Evite usuarios sin Rol")).when(accessAccountService).removeRole(1L, "ADMIN");
+
+        mockMvc.perform(post("/usuarios/1/roles/ADMIN/remove").with(csrf())
+                        .header("Referer", "http://localhost/usuarios/1"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/usuarios/1"))
+                .andExpect(flash().attribute("error", "Evite usuarios sin Rol"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER_READ")
+    @DisplayName("EntityNotFoundException muestra 'Recurso no encontrado' y usa /usuarios si no hay Referer")
+    void entityNotFoundRedirectsToDefaultPageWithFixedMessage() throws Exception {
+        when(accessAccountService.findById(999L)).thenThrow(new EntityNotFoundException("Cuenta 999 no existe"));
+
+        mockMvc.perform(get("/usuarios/999"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/usuarios"))
+                .andExpect(flash().attribute("error", "Recurso no encontrado"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER_READ")
+    @DisplayName("Un Referer de otro host se ignora y se usa /usuarios")
+    void externalRefererFallsBackToDefaultPage() throws Exception {
+        when(accessAccountService.findById(999L)).thenThrow(new EntityNotFoundException("no existe"));
+
+        mockMvc.perform(get("/usuarios/999").header("Referer", "http://evil.com/usuarios/1"))
+                .andExpect(redirectedUrl("/usuarios"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER_READ")
+    @DisplayName("Un Referer igual a la URL que fallo se ignora para evitar un bucle")
+    void sameUrlRefererFallsBackToDefaultPage() throws Exception {
+        when(accessAccountService.findById(999L)).thenThrow(new EntityNotFoundException("no existe"));
+
+        mockMvc.perform(get("/usuarios/999").header("Referer", "http://localhost/usuarios/999"))
+                .andExpect(redirectedUrl("/usuarios"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER_READ")
+    @DisplayName("Un Referer que empieza con // se ignora para evitar una redireccion externa")
+    void protocolRelativeRefererFallsBackToDefaultPage() throws Exception {
+        when(accessAccountService.findById(999L)).thenThrow(new EntityNotFoundException("no existe"));
+
+        mockMvc.perform(get("/usuarios/999").header("Referer", "http://localhost//evil.com/x"))
+                .andExpect(redirectedUrl("/usuarios"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER_READ")
+    @DisplayName("Un Referer mal formado se ignora y se usa /usuarios")
+    void malformedRefererFallsBackToDefaultPage() throws Exception {
+        when(accessAccountService.findById(999L)).thenThrow(new EntityNotFoundException("no existe"));
+
+        mockMvc.perform(get("/usuarios/999").header("Referer", "http://localhost/usuarios/ 1"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/usuarios"));
     }
 
     @Test
