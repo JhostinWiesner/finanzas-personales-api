@@ -34,10 +34,10 @@ public class UserProfileServiceImpl implements IUserProfileService {
                 .orElseThrow(() -> new EntityNotFoundException("Cuenta de acceso con ID " + accountId + " no encontrada."));
 
         boolean hasUsuarioRole = account.getRoles() != null && account.getRoles().stream()
-                .anyMatch(r -> r.getName() != null && "Usuario".equalsIgnoreCase(r.getName()));
+                .anyMatch(r -> r.getName() != null && "USER".equalsIgnoreCase(r.getName()));
 
         if (!hasUsuarioRole) {
-            throw new ValidationException("Solo las cuentas con rol 'Usuario' pueden tener un perfil de usuario.");
+            throw new ValidationException("Solo las cuentas con rol 'USER' pueden tener un perfil de usuario.");
         }
 
         if (currency == null || currency.trim().isEmpty()) {

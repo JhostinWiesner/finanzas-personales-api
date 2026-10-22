@@ -12,10 +12,9 @@ INSERT INTO permissions (name, description) VALUES ('USER_WRITE', 'Permiso para 
 INSERT INTO permissions (name, description) VALUES ('FINANCE_READ', 'Permiso para consultar cuentas financieras y movimientos');
 INSERT INTO permissions (name, description) VALUES ('FINANCE_WRITE', 'Permiso para crear y modificar finanzas');
 INSERT INTO permissions (name, description) VALUES ('SAVINGS_MANAGE', 'Permiso para gestionar planes de ahorro y aportes');
-INSERT INTO permissions (name, description) VALUES ('ROLE_READ', 'Permiso para consultar roles');
-INSERT INTO permissions (name, description) VALUES ('ROLE_WRITE', 'Permiso para gestionar roles');
-INSERT INTO permissions (name, description) VALUES ('PERMISSION_READ', 'Permiso para consultar permisos');
-INSERT INTO permissions (name, description) VALUES ('PERMISSION_WRITE', 'Permiso para gestionar permisos');
+INSERT INTO permissions (name, description) VALUES ('ROLES_READ', 'Permiso para consultar roles y permisos');
+INSERT INTO permissions (name, description) VALUES ('ROLES_WRITE', 'Permiso para crear, editar y eliminar roles y asignarlos a usuarios');
+INSERT INTO permissions (name, description) VALUES ('PERMISSIONS_WRITE', 'Permiso para crear, editar y eliminar permisos');
 
 -- =============================================
 -- ROLE_PERMISSIONS
@@ -39,8 +38,8 @@ INSERT INTO role_permissions (role_id, permission_id)
 VALUES (2, 5);
 
 INSERT INTO role_permissions (role_id, permission_id)
-SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
-WHERE r.name = 'ADMIN' AND p.name IN ('ROLE_READ', 'ROLE_WRITE', 'PERMISSION_READ', 'PERMISSION_WRITE');
+SELECT r.id, p.id FROM roles r, permissions p
+WHERE r.name = 'ADMIN' AND p.name IN ('ROLES_READ', 'ROLES_WRITE', 'PERMISSIONS_WRITE');
 
 -- =============================================
 -- CUENTAS DE ACCESO
@@ -110,10 +109,10 @@ VALUES (3, 'Suscripciones Streaming', 'G');
 -- =============================================
 -- PRESUPUESTOS
 -- =============================================
-INSERT INTO budgets (access_account_id, category_id, month, year, cap_amount)
+INSERT INTO budgets (access_account_id, category_id, budget_month, budget_year, cap_amount)
 VALUES (2, 1, 10, 2026, 400000.00);
 
-INSERT INTO budgets (access_account_id, category_id, month, year, cap_amount)
+INSERT INTO budgets (access_account_id, category_id, budget_month, budget_year, cap_amount)
 VALUES (2, 4, 10, 2026, 120000.00);
 
 -- =============================================
