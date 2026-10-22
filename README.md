@@ -51,6 +51,19 @@ La carpeta [`docs/`](./docs) contiene:
    ```
    (o `mvn spring-boot:run` si no se agrega el Maven Wrapper al repo).
 
+## Taller 3 — Parte C: roles y permisos
+
+Esta rama contiene únicamente la asignación de roles y permisos: CRUD de ambos recursos, asociación/retiro de permisos a roles y autorización mediante `@PreAuthorize`. La autenticación, registro y gestión de usuarios pertenecen a las demás partes del equipo y se integran como dependencias compartidas.
+
+- `/mvc/admin/roles`: listar, crear, actualizar, eliminar y asociar/quitar permisos.
+- `/mvc/admin/permissions`: listar, crear, actualizar y eliminar permisos.
+
+Los formularios usan `th:action` para conservar la protección CSRF de Spring Security.
+
+### Pruebas y empaquetado
+
+Ejecutar las pruebas con `./mvnw test` (o `mvn test`) y generar el WAR con `./mvnw package`. El archivo resultante en `target/` se puede desplegar en Apache Tomcat.
+
 ## Convenciones del equipo
 
 ### Ramas
