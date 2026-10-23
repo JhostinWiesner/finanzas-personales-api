@@ -1,4 +1,4 @@
-package com.icesi.controller;
+package com.icesi.controller.mvc;
 
 import com.icesi.service.IAccessAccountService;
 import com.icesi.service.IRoleService;
@@ -12,12 +12,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/usuarios")
+@RequestMapping("/mvc/admin/users")
 @RequiredArgsConstructor
 public class UserController {
     private static final int PAGE_SIZE = 10;
+    private static final String FLASH_SUCCESS = "successMessage";
 
     private final IAccessAccountService accessAccountService;
     private final IRoleService roleService;
@@ -39,36 +41,43 @@ public class UserController {
 
     @PostMapping("/{id}/roles")
     @PreAuthorize("hasAuthority('USER_WRITE')")
-    public String assignRole(@PathVariable Long id, @RequestParam String roleName) {
+    public String assignRole(@PathVariable Long id, @RequestParam String roleName,
+                             RedirectAttributes redirectAttributes) {
         accessAccountService.assignRole(id, roleName);
-        return "redirect:/usuarios/" + id;
+        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Rol " + roleName + " asignado");
+        return "redirect:/mvc/admin/users/" + id;
     }
 
     @PostMapping("/{id}/roles/{roleName}/remove")
     @PreAuthorize("hasAuthority('USER_WRITE')")
-    public String removeRole(@PathVariable Long id, @PathVariable String roleName) {
+    public String removeRole(@PathVariable Long id, @PathVariable String roleName,
+                             RedirectAttributes redirectAttributes) {
         accessAccountService.removeRole(id, roleName);
-        return "redirect:/usuarios/" + id;
+        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Rol " + roleName + " quitado");
+        return "redirect:/mvc/admin/users/" + id;
     }
 
     @PostMapping("/{id}/activate")
     @PreAuthorize("hasAuthority('USER_WRITE')")
-    public String activate(@PathVariable Long id) {
+    public String activate(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         accessAccountService.activateAccount(id);
-        return "redirect:/usuarios";
+        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Usuario activado");
+        return "redirect:/mvc/admin/users";
     }
 
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasAuthority('USER_WRITE')")
-    public String deactivate(@PathVariable Long id) {
+    public String deactivate(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         accessAccountService.deactivateAccount(id);
-        return "redirect:/usuarios";
+        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Usuario desactivado");
+        return "redirect:/mvc/admin/users";
     }
 
     @PostMapping("/{id}/delete")
     @PreAuthorize("hasAuthority('USER_WRITE')")
-    public String delete(@PathVariable Long id) {
+    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         accessAccountService.deleteAccount(id);
-        return "redirect:/usuarios";
+        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Usuario eliminado");
+        return "redirect:/mvc/admin/users";
     }
 }

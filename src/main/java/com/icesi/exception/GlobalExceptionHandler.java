@@ -9,8 +9,8 @@ import java.net.URI;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
-    private static final String FLASH_ERROR = "error";
-    private static final String DEFAULT_PAGE = "/usuarios";
+    private static final String FLASH_ERROR = "errorMessage";
+    private static final String DEFAULT_PAGE = "/mvc/admin/users";
 
     @ExceptionHandler(ValidationException.class)
     public String handleValidation(ValidationException ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Vuelve a la pagina desde la que se hizo la peticion (cabecera Referer). Usa /usuarios si no hay Referer,
+     * Vuelve a la pagina desde la que se hizo la peticion (cabecera Referer). Usa /mvc/admin/users si no hay Referer,
      * si apunta a otro host, si es la misma URL que fallo (evita un bucle) o si no es una ruta valida.
      */
     private String redirectToPreviousPage(HttpServletRequest request) {
