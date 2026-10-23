@@ -286,6 +286,15 @@ class UserControllerTest {
     // ---------- POST sin USER_WRITE ----------
 
     @Test
+    @DisplayName("POST sin token CSRF muestra la pagina de acceso denegado en vez de 405")
+    void postWithoutCsrfShowsAccessDeniedPage() throws Exception {
+        mockMvc.perform(post(BASE + "/1/activate").with(admin("USER_WRITE")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(accessAccountService);
+    }
+
+    @Test
     @DisplayName("POST roles sin USER_WRITE responde 403 y no llama al servicio")
     void assignRoleWithoutWriteAuthorityIsForbidden() throws Exception {
         mockMvc.perform(post(BASE + "/1/roles").param("roleName", "ADMIN").with(admin("USER_READ")).with(csrf()))

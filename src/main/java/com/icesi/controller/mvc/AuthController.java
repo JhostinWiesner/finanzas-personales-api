@@ -78,4 +78,10 @@ public class AuthController {
     public String showAccessDeniedPage() {
         return "auth/access-denied";
     }
+
+    // Spring Security reenvia aqui un POST denegado (p. ej. sin token CSRF); sin este metodo responderia 405.
+    @PostMapping("/access-denied")
+    public String showAccessDeniedPageForPost() {
+        return "auth/access-denied";
+    }
 }
