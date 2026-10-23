@@ -1,0 +1,11 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Permisos')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('permissions')}"></nav>
+<main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<div class="card"><h1>Gestión de permisos</h1><form th:action="@{/permissions}" method="post"><input name="name" placeholder="Nombre" required><textarea name="description" placeholder="Descripción"></textarea><button type="submit">Crear permiso</button></form></div><div class="card"><h2>Permisos existentes</h2><table><tr><th>Nombre</th><th>Descripción</th><th>Acciones</th></tr><tr th:each="permission : ${permissions}"><td colspan="3"><form th:action="@{'/permissions/' + ${permission.id}}" method="post"><input name="name" th:value="${permission.name}" required><input name="description" th:value="${permission.description}"><button type="submit">Actualizar</button></form><form th:action="@{'/permissions/' + ${permission.id} + '/delete'}" method="post"><button class="danger" type="submit">Eliminar</button></form></td></tr></table></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Roles')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('roles')}"></nav>
+<main>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<div class="card"><h1>Gestión de roles</h1><form th:action="@{/roles}" method="post"><input name="name" placeholder="Nombre del rol" required><select name="permissionIds" multiple><option th:each="permission : ${permissions}" th:value="${permission.id}" th:text="${permission.name}"></option></select><button type="submit">Crear rol</button></form></div><div class="card"><h2>Roles existentes</h2><div th:each="role : ${roles}"><form th:action="@{'/roles/' + ${role.id}}" method="post"><input name="name" th:value="${role.name}" required><select name="permissionIds" multiple><option th:each="permission : ${permissions}" th:value="${permission.id}" th:text="${permission.name}" th:selected="${role.permissions.contains(permission)}"></option></select><button type="submit">Actualizar rol</button></form><p>Permisos actuales: <span th:each="permission : ${role.permissions}" th:text="${permission.name + ' '}" class="muted"></span></p><form th:action="@{'/roles/' + ${role.id} + '/permissions'}" method="post"><select name="permissionId"><option th:each="permission : ${permissions}" th:value="${permission.id}" th:text="${permission.name}"></option></select><button type="submit">Asociar permiso</button></form><form th:action="@{'/roles/' + ${role.id} + '/permissions/remove'}" method="post"><input name="permissionId" type="number" placeholder="ID permiso" required><button class="danger" type="submit">Quitar permiso</button></form><form th:action="@{'/roles/' + ${role.id} + '/delete'}" method="post"><button class="danger" type="submit">Eliminar rol</button></form></div></div>
+</main>
+</body>
+</html>
