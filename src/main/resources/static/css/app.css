@@ -1,14 +1,92 @@
-:root { --ink:#16213e; --blue:#2563eb; --soft:#eef4ff; --danger:#b42318; }
-* { box-sizing:border-box; }
-body { margin:0; font-family:Inter,system-ui,sans-serif; color:var(--ink); background:#f7f9fc; }
-header { background:var(--ink); color:#fff; padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; }
-nav a, header button { color:#fff; margin-left:1rem; background:none; border:0; cursor:pointer; text-decoration:none; }
-main { width:min(1100px,92%); margin:2rem auto; }
-.card { background:#fff; border:1px solid #e1e7f0; border-radius:14px; padding:1.25rem; box-shadow:0 8px 24px #16213e0d; margin-bottom:1rem; }
-.narrow { max-width:480px; margin:5rem auto; }
-input, textarea, select { width:100%; padding:.7rem; margin:.35rem 0 1rem; border:1px solid #c9d3e2; border-radius:8px; }
-button, .button { background:var(--blue); color:#fff; border:0; border-radius:8px; padding:.7rem 1rem; cursor:pointer; text-decoration:none; }
-.danger { background:var(--danger); } table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:.75rem; border-bottom:1px solid #e6ebf2; }
-.error { color:var(--danger); background:#fff0ef; padding:.75rem; border-radius:8px; }
-.alert-success { color:#067647; background:#ecfdf3; padding:.75rem; border-radius:8px; margin-bottom:1rem; }
-.muted { color:#60708a; }
+/* Paleta del proyecto aplicada sobre Bootstrap */
+:root {
+    --app-ink: #16213e;
+    --app-blue: #2563eb;
+    --app-blue-hover: #1d4ed8;
+    --app-soft: #eef4ff;
+    --app-bg: #f7f9fc;
+    --app-border: #e1e7f0;
+    --app-muted: #60708a;
+
+    --bs-primary: var(--app-blue);
+    --bs-primary-rgb: 37, 99, 235;
+    --bs-link-color-rgb: 37, 99, 235;
+    --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bs-body-color: var(--app-ink);
+    --bs-body-bg: var(--app-bg);
+    --bs-border-color: var(--app-border);
+    --bs-border-radius: .5rem;
+    --bs-border-radius-lg: .875rem;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--app-blue);
+    --bs-btn-border-color: var(--app-blue);
+    --bs-btn-hover-bg: var(--app-blue-hover);
+    --bs-btn-hover-border-color: var(--app-blue-hover);
+    --bs-btn-active-bg: var(--app-blue-hover);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--app-blue);
+    box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .15);
+}
+
+/* Navbar */
+.app-navbar {
+    background-color: var(--app-ink);
+}
+
+/* Tarjetas */
+.app-card {
+    border: 1px solid var(--app-border);
+    border-radius: var(--bs-border-radius-lg);
+    box-shadow: 0 8px 24px rgba(22, 33, 62, .05);
+}
+
+/* Encabezado de cada página: título a la izquierda, acciones a la derecha */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* Tablas */
+.table thead th {
+    background-color: var(--app-soft);
+    color: var(--app-muted);
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+/* Pantallas de autenticación */
+.auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 440px;
+}
+
+.auth-brand {
+    font-weight: 700;
+    letter-spacing: -.02em;
+}

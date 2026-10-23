@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Inicio')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('home')}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1>Hola, <span th:text="${user.fullName}">usuario</span></h1>
+    </div>
+
+    <div class="row g-3 mb-4" sec:authorize="hasRole('ADMIN')">
+        <div class="col-md-4">
+            <a th:href="@{/mvc/admin/users}" class="card app-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <i class="bi bi-people fs-3 text-primary"></i>
+                    <h2 class="h6 fw-semibold mt-2 mb-1 text-body">Usuarios</h2>
+                    <p class="small text-body-secondary mb-0">Consulta cuentas y gestiona sus roles.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a th:href="@{/mvc/admin/roles}" class="card app-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <i class="bi bi-person-badge fs-3 text-primary"></i>
+                    <h2 class="h6 fw-semibold mt-2 mb-1 text-body">Roles</h2>
+                    <p class="small text-body-secondary mb-0">Crea roles y asígnales permisos.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a th:href="@{/mvc/admin/permissions}" class="card app-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <i class="bi bi-key fs-3 text-primary"></i>
+                    <h2 class="h6 fw-semibold mt-2 mb-1 text-body">Permisos</h2>
+                    <p class="small text-body-secondary mb-0">Administra el catálogo de permisos.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="card app-card">
+        <div class="card-body">
+            <h2 class="h6 fw-semibold mb-3">Tus roles y permisos</h2>
+            <span th:each="a : ${user.authorities}" class="badge text-bg-light border me-1 mb-1"
+                  th:text="${a.authority}"></span>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
