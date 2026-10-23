@@ -9,7 +9,7 @@ import com.icesi.repository.IPermissionRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.service.IRoleService;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
@@ -18,6 +18,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class RoleServiceImpl implements IRoleService {
 
     private final IRoleRepository roleRepository;
@@ -37,12 +38,14 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Role getById(Long id) {
         return roleRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Role not found with id: " + id));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Role getByName(String name) {
         String normalizedName = normalizeName(name);
         return roleRepository.findByName(normalizedName)
@@ -50,12 +53,12 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Role> getAll() {
         return roleRepository.findAll();
     }
 
     @Override
-    @Transactional
     public Role update(Long id, String name, Set<Long> permissionIds) {
         Role role = getById(id);
         String normalizedName = normalizeName(name);
@@ -67,7 +70,6 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     @Override
-    @Transactional
     public void delete(Long id) {
         Role role = getById(id);
         if (!role.getAccessAccounts().isEmpty()) {

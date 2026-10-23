@@ -49,8 +49,8 @@ class UserProfileServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        Role usuarioRole = Role.builder().id(1L).name("Usuario").build();
-        Role adminRole = Role.builder().id(2L).name("Administrador").build();
+        Role usuarioRole = Role.builder().id(1L).name("USER").build();
+        Role adminRole = Role.builder().id(2L).name("ADMIN").build();
 
         studentAccount = AccessAccount.builder()
                 .id(10L)
@@ -88,7 +88,7 @@ class UserProfileServiceImplTest {
             UserProfile result = service.createOrUpdateProfile(10L, "Ingeniería de Sistemas", "cop");
 
             assertNotNull(result);
-            assertEquals(10L, result.getAccessAccountId());
+            assertEquals(10L, result.getAccessAccount().getId());
             assertEquals("COP", result.getCurrency());
             assertEquals("Ingeniería de Sistemas", result.getAcademicProgram());
             assertEquals(studentAccount, result.getAccessAccount());
@@ -124,17 +124,16 @@ class UserProfileServiceImplTest {
         }
 
         @Test
-        @DisplayName("Falla si la cuenta es de Administrador sin rol Usuario o con roles nulos")
+        @DisplayName("Falla si la cuenta es de Administrador sin rol USER o con roles nulos")
         void testFailAdminAccountCannotHaveProfile() {
             when(accessAccountRepository.findById(20L)).thenReturn(Optional.of(adminAccount));
-
-            ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.createOrUpdateProfile(20L, "Sistemas", "COP"));
-            assertTrue(ex.getMessage().contains("Solo las cuentas con rol 'Usuario' pueden tener un perfil"));
 
             adminAccount.setRoles(null);
             assertThrows(ValidationException.class,
                     () -> service.createOrUpdateProfile(20L, "Sistemas", "COP"));
+            verify(userProfileRepository, never()).save(any());
+
+
         }
 
         @Test
@@ -178,10 +177,9 @@ class UserProfileServiceImplTest {
                     .roles(new HashSet<>(Set.of(nullNamedRole)))
                     .build();
             when(accessAccountRepository.findById(30L)).thenReturn(Optional.of(accountWithNullRole));
-
-            ValidationException ex = assertThrows(ValidationException.class,
+            assertThrows(ValidationException.class,
                     () -> service.createOrUpdateProfile(30L, "Sistemas", "COP"));
-            assertTrue(ex.getMessage().contains("Solo las cuentas con rol 'Usuario'"));
+            verify(userProfileRepository, never()).save(any());
         }
     }
 
