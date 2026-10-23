@@ -72,7 +72,6 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         UserProfile profile = UserProfile.builder()
                 .accessAccount(savedAccount)
-                .accessAccountId(savedAccount.getId())
                 .academicProgram(academicProgram != null ? academicProgram.trim() : null)
                 .currency(effectiveCurrency)
                 .build();

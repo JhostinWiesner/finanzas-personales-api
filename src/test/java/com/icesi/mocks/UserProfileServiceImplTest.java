@@ -88,7 +88,7 @@ class UserProfileServiceImplTest {
             UserProfile result = service.createOrUpdateProfile(10L, "Ingeniería de Sistemas", "cop");
 
             assertNotNull(result);
-            assertEquals(10L, result.getAccessAccountId());
+            assertEquals(10L, result.getAccessAccount().getId());
             assertEquals("COP", result.getCurrency());
             assertEquals("Ingeniería de Sistemas", result.getAcademicProgram());
             assertEquals(studentAccount, result.getAccessAccount());
