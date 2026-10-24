@@ -1,11 +1,63 @@
-<!doctype html>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Roles')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar('roles')}"></nav>
-<main>
-<div th:replace="~{fragments/layout :: flash}"></div>
-<div class="card"><h1>Gestión de roles</h1><form th:action="@{/roles}" method="post"><input name="name" placeholder="Nombre del rol" required><select name="permissionIds" multiple><option th:each="permission : ${permissions}" th:value="${permission.id}" th:text="${permission.name}"></option></select><button type="submit">Crear rol</button></form></div><div class="card"><h2>Roles existentes</h2><div th:each="role : ${roles}"><form th:action="@{'/roles/' + ${role.id}}" method="post"><input name="name" th:value="${role.name}" required><select name="permissionIds" multiple><option th:each="permission : ${permissions}" th:value="${permission.id}" th:text="${permission.name}" th:selected="${role.permissions.contains(permission)}"></option></select><button type="submit">Actualizar rol</button></form><p>Permisos actuales: <span th:each="permission : ${role.permissions}" th:text="${permission.name + ' '}" class="muted"></span></p><form th:action="@{'/roles/' + ${role.id} + '/permissions'}" method="post"><select name="permissionId"><option th:each="permission : ${permissions}" th:value="${permission.id}" th:text="${permission.name}"></option></select><button type="submit">Asociar permiso</button></form><form th:action="@{'/roles/' + ${role.id} + '/permissions/remove'}" method="post"><input name="permissionId" type="number" placeholder="ID permiso" required><button class="danger" type="submit">Quitar permiso</button></form><form th:action="@{'/roles/' + ${role.id} + '/delete'}" method="post"><button class="danger" type="submit">Eliminar rol</button></form></div></div>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1>Gestión de roles</h1>
+        <a sec:authorize="hasAuthority('ROLES_WRITE')" class="btn btn-primary btn-sm"
+           th:href="@{/mvc/admin/roles/new}"><i class="bi bi-plus-lg me-1"></i>Nuevo rol</a>
+    </div>
+
+    <div class="card app-card">
+        <div class="card-body">
+            <p class="text-body-secondary mb-0" th:if="${roles.empty}">Sin roles</p>
+
+            <div class="table-responsive" th:unless="${roles.empty}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Permisos</th>
+                        <th>Usuarios</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="role : ${roles}">
+                        <td class="fw-semibold" th:text="${role.name}"></td>
+                        <td>
+                            <span th:each="permission : ${role.permissions}" th:text="${permission.name}"
+                                  class="badge text-bg-light border me-1"></span>
+                        </td>
+                        <td th:text="${role.accessAccounts.size()}"></td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                   th:href="@{/mvc/admin/roles/{id}/permissions(id=${role.id})}">Permisos</a>
+                                <a sec:authorize="hasAuthority('ROLES_WRITE')" class="btn btn-outline-primary btn-sm"
+                                   th:href="@{/mvc/admin/roles/{id}/edit(id=${role.id})}">Editar</a>
+                                <form sec:authorize="hasAuthority('ROLES_WRITE')"
+                                      th:action="@{/mvc/admin/roles/{id}/delete(id=${role.id})}"
+                                      method="post" class="m-0"
+                                      onsubmit="return confirm('¿Seguro que deseas eliminar este rol? Esta acción no se puede deshacer.');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

@@ -50,11 +50,12 @@
     <div class="card app-card" sec:authorize="hasAuthority('USER_WRITE')">
         <div class="card-body">
             <h2 class="h6 fw-semibold mb-3">Asignar rol</h2>
+            <p class="text-body-secondary mb-0" th:if="${availableRoles.empty}">El usuario ya tiene todos los roles</p>
             <form th:action="@{/mvc/admin/users/{id}/roles(id=${usuario.id})}" method="post"
-                  class="row g-2 align-items-center">
+                  class="row g-2 align-items-center" th:unless="${availableRoles.empty}">
                 <div class="col-sm-8 col-md-6">
                     <select name="roleName" class="form-select" required>
-                        <option th:each="role : ${roles}" th:value="${role.name}" th:text="${role.name}"></option>
+                        <option th:each="role : ${availableRoles}" th:value="${role.name}" th:text="${role.name}"></option>
                     </select>
                 </div>
                 <div class="col-auto">

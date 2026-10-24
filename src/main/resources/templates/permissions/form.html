@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${permission} != null ? 'Editar permiso' : 'Nuevo permiso')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('permissions')}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1 th:text="${permission} != null ? 'Editar permiso' : 'Nuevo permiso'">Nuevo permiso</h1>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/permissions}">Volver a la lista</a>
+    </div>
+
+    <div class="card app-card">
+        <div class="card-body">
+            <form th:action="${permission} != null ? @{/mvc/admin/permissions/{id}(id=${permission.id})} : @{/mvc/admin/permissions}"
+                  method="post">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Nombre</label>
+                    <input type="text" id="name" name="name" class="form-control" maxlength="50" required
+                           th:value="${permission?.name}">
+                    <div class="form-text">Por convención en mayúsculas, por ejemplo <code>REPORTS_READ</code>.</div>
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Descripción</label>
+                    <textarea id="description" name="description" class="form-control" rows="3" maxlength="255"
+                              th:text="${permission?.description}"></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/mvc/admin/permissions}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

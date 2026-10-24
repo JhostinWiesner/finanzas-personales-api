@@ -1,11 +1,57 @@
-<!doctype html>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Permisos')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar('permissions')}"></nav>
-<main>
-<div th:replace="~{fragments/layout :: flash}"></div>
-<div class="card"><h1>Gestión de permisos</h1><form th:action="@{/permissions}" method="post"><input name="name" placeholder="Nombre" required><textarea name="description" placeholder="Descripción"></textarea><button type="submit">Crear permiso</button></form></div><div class="card"><h2>Permisos existentes</h2><table><tr><th>Nombre</th><th>Descripción</th><th>Acciones</th></tr><tr th:each="permission : ${permissions}"><td colspan="3"><form th:action="@{'/permissions/' + ${permission.id}}" method="post"><input name="name" th:value="${permission.name}" required><input name="description" th:value="${permission.description}"><button type="submit">Actualizar</button></form><form th:action="@{'/permissions/' + ${permission.id} + '/delete'}" method="post"><button class="danger" type="submit">Eliminar</button></form></td></tr></table></div>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1>Gestión de permisos</h1>
+        <a sec:authorize="hasAuthority('PERMISSIONS_WRITE')" class="btn btn-primary btn-sm"
+           th:href="@{/mvc/admin/permissions/new}"><i class="bi bi-plus-lg me-1"></i>Nuevo permiso</a>
+    </div>
+
+    <div class="card app-card">
+        <div class="card-body">
+            <p class="text-body-secondary mb-0" th:if="${permissions.empty}">Sin permisos</p>
+
+            <div class="table-responsive" th:unless="${permissions.empty}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Roles</th>
+                        <th class="text-end" sec:authorize="hasAuthority('PERMISSIONS_WRITE')">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="permission : ${permissions}">
+                        <td class="fw-semibold" th:text="${permission.name}"></td>
+                        <td th:text="${permission.description}"></td>
+                        <td th:text="${permission.roles.size()}"></td>
+                        <td class="text-end" sec:authorize="hasAuthority('PERMISSIONS_WRITE')">
+                            <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                <a class="btn btn-outline-primary btn-sm"
+                                   th:href="@{/mvc/admin/permissions/{id}/edit(id=${permission.id})}">Editar</a>
+                                <form th:action="@{/mvc/admin/permissions/{id}/delete(id=${permission.id})}"
+                                      method="post" class="m-0"
+                                      onsubmit="return confirm('¿Seguro que deseas eliminar este permiso? Esta acción no se puede deshacer.');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>
