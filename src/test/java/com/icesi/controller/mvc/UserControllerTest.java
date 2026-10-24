@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -182,12 +183,14 @@ class UserControllerTest {
     @DisplayName("GET /mvc/admin/users/{id} con USER_WRITE muestra detalles, roles y formulario de asignacion")
     void detailWithWriteAuthorityShowsRolesAndAssignForm() throws Exception {
         when(accessAccountService.findById(1L)).thenReturn(sampleAccount());
-        when(roleService.getAll()).thenReturn(List.of(Role.builder().id(1L).name("ADMIN").build()));
+        when(roleService.getAll()).thenReturn(List.of(
+                Role.builder().id(1L).name("ADMIN").build(),
+                Role.builder().id(2L).name("USER").build()));
 
         mockMvc.perform(get(BASE + "/1").with(admin("USER_READ", "USER_WRITE")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("usuarios/edit"))
-                .andExpect(model().attributeExists("usuario", "roles"))
+                .andExpect(model().attributeExists("usuario", "availableRoles"))
                 .andExpect(content().string(containsString("Ana Perez")))
                 .andExpect(content().string(containsString("Quitar")))
                 .andExpect(content().string(containsString("Asignar rol")));
@@ -400,5 +403,94 @@ class UserControllerTest {
                         .header("Referer", "http://localhost" + BASE + "/ 1"))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(BASE));
+    }
+
+    // ---------- Auto-proteccion del usuario logueado (id 10) ----------
+
+    @Test
+    @DisplayName("Desactivarse a si mismo no llama al servicio y avisa con flash de error")
+    void deactivateSelfIsRejected() throws Exception {
+        mockMvc.perform(post(BASE + "/10/deactivate").with(admin("USER_WRITE")).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(BASE))
+                .andExpect(flash().attribute("errorMessage", "No puedes desactivarte a ti mismo."));
+
+        verifyNoInteractions(accessAccountService);
+    }
+
+    @Test
+    @DisplayName("Eliminarse a si mismo no llama al servicio y avisa con flash de error")
+    void deleteSelfIsRejected() throws Exception {
+        mockMvc.perform(post(BASE + "/10/delete").with(admin("USER_WRITE")).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(BASE))
+                .andExpect(flash().attribute("errorMessage", "No puedes eliminarte a ti mismo."));
+
+        verifyNoInteractions(accessAccountService);
+    }
+
+    @Test
+    @DisplayName("Quitarse el rol ADMIN a si mismo no llama al servicio y avisa con flash de error")
+    void removeOwnAdminRoleIsRejected() throws Exception {
+        mockMvc.perform(post(BASE + "/10/roles/ADMIN/remove").with(admin("USER_WRITE")).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(BASE + "/10"))
+                .andExpect(flash().attribute("errorMessage", "No puedes quitarte el rol ADMIN a ti mismo."));
+
+        verifyNoInteractions(accessAccountService);
+    }
+
+    @Test
+    @DisplayName("Quitarse un rol distinto de ADMIN si llama al servicio")
+    void removeOwnNonAdminRoleIsAllowed() throws Exception {
+        mockMvc.perform(post(BASE + "/10/roles/USER/remove").with(admin("USER_WRITE")).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(BASE + "/10"))
+                .andExpect(flash().attribute("successMessage", "Rol USER quitado"));
+
+        verify(accessAccountService).removeRole(10L, "USER");
+    }
+
+    // ---------- Roles disponibles en el detalle ----------
+
+    @Test
+    @DisplayName("El detalle solo ofrece los roles que el usuario aun no tiene")
+    void detailOffersOnlyUnassignedRoles() throws Exception {
+        Role userRole = Role.builder().id(2L).name("USER").build();
+        when(accessAccountService.findById(1L)).thenReturn(sampleAccount());
+        when(roleService.getAll()).thenReturn(List.of(Role.builder().id(1L).name("ADMIN").build(), userRole));
+
+        mockMvc.perform(get(BASE + "/1").with(admin("USER_READ", "USER_WRITE")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("availableRoles", List.of(userRole)))
+                .andExpect(content().string(not(containsString("El usuario ya tiene todos los roles"))));
+    }
+
+    @Test
+    @DisplayName("Si el usuario ya tiene todos los roles se muestra un aviso en lugar del formulario")
+    void detailWithAllRolesAssignedShowsNotice() throws Exception {
+        when(accessAccountService.findById(1L)).thenReturn(sampleAccount());
+        when(roleService.getAll()).thenReturn(List.of(Role.builder().id(1L).name("ADMIN").build()));
+
+        mockMvc.perform(get(BASE + "/1").with(admin("USER_READ", "USER_WRITE")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("availableRoles", List.of()))
+                .andExpect(content().string(containsString("El usuario ya tiene todos los roles")))
+                .andExpect(content().string(not(containsString("name=\"roleName\""))));
+    }
+
+    // ---------- Errores de integridad ----------
+
+    @Test
+    @DisplayName("DataIntegrityViolationException al eliminar vuelve a la lista con el mensaje en flash de error")
+    void dataIntegrityViolationOnDeleteRedirectsWithFlash() throws Exception {
+        doThrow(new DataIntegrityViolationException("FK")).when(accessAccountService).deleteAccount(1L);
+
+        mockMvc.perform(post(BASE + "/1/delete").with(admin("USER_WRITE")).with(csrf())
+                        .header("Referer", "http://localhost" + BASE))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(BASE))
+                .andExpect(flash().attribute("errorMessage",
+                        "No se puede completar la operación porque el registro tiene información asociada."));
     }
 }

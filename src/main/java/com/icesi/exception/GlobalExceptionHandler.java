@@ -1,6 +1,7 @@
 package com.icesi.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -9,24 +10,30 @@ import java.net.URI;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
-    private static final String FLASH_ERROR = "errorMessage";
     private static final String DEFAULT_PAGE = "/mvc/admin/users";
 
     @ExceptionHandler(ValidationException.class)
     public String handleValidation(ValidationException ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute(FLASH_ERROR, ex.getMessage());
+        redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         return redirectToPreviousPage(request);
     }
 
     @ExceptionHandler(ConflictException.class)
     public String handleConflict(ConflictException ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute(FLASH_ERROR, ex.getMessage());
+        redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         return redirectToPreviousPage(request);
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
     public String handleNotFound(EntityNotFoundException ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute(FLASH_ERROR, "Recurso no encontrado");
+        redirectAttributes.addFlashAttribute("errorMessage", "Recurso no encontrado");
+        return redirectToPreviousPage(request);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public String handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("errorMessage",
+                "No se puede completar la operación porque el registro tiene información asociada.");
         return redirectToPreviousPage(request);
     }
 

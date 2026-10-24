@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Permisos del rol')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('roles')}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1>Permisos del rol <span th:text="${role.name}"></span></h1>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/roles}">Volver a la lista</a>
+    </div>
+
+    <div class="card app-card mb-3">
+        <div class="card-body">
+            <h2 class="h6 fw-semibold mb-3">Permisos del rol</h2>
+            <p class="text-body-secondary mb-0" th:if="${role.permissions.empty}">Sin permisos asignados</p>
+            <ul class="list-group list-group-flush" th:unless="${role.permissions.empty}">
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0"
+                    th:each="permission : ${role.permissions}">
+                    <div>
+                        <span class="fw-semibold" th:text="${permission.name}"></span>
+                        <div class="small text-body-secondary" th:text="${permission.description}"></div>
+                    </div>
+                    <form sec:authorize="hasAuthority('ROLES_WRITE')"
+                          th:action="@{/mvc/admin/roles/{id}/permissions/{permissionId}/remove(id=${role.id}, permissionId=${permission.id})}"
+                          method="post" class="m-0">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card app-card" sec:authorize="hasAuthority('ROLES_WRITE')">
+        <div class="card-body">
+            <h2 class="h6 fw-semibold mb-3">Asociar permiso</h2>
+            <p class="text-body-secondary mb-0" th:if="${availablePermissions.empty}">El rol ya tiene todos los permisos</p>
+            <form th:action="@{/mvc/admin/roles/{id}/permissions(id=${role.id})}" method="post"
+                  class="row g-2 align-items-center" th:unless="${availablePermissions.empty}">
+                <div class="col-sm-8 col-md-6">
+                    <select name="permissionId" class="form-select" required>
+                        <option th:each="permission : ${availablePermissions}" th:value="${permission.id}"
+                                th:text="${permission.name}"></option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Asociar permiso</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
