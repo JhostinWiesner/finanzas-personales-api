@@ -289,6 +289,116 @@ public class RoleServiceTest {
         verifyNoInteractions(permissionRepository);
     }
 
+    @Test
+    void shouldAssignPermissionToRole() {
+        // Arrange
+        Permission auditPermission = permission(3L, "AUDIT");
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(adminRole));
+        when(permissionRepository.findById(3L)).thenReturn(Optional.of(auditPermission));
+        when(roleRepository.save(adminRole)).thenReturn(adminRole);
+
+        // Act
+        Role updatedRole = roleServiceImpl.assignPermission(1L, 3L);
+
+        // Assert
+        assertEquals(Set.of(readPermission, writePermission, auditPermission), updatedRole.getPermissions());
+        verify(roleRepository, times(1)).save(adminRole);
+    }
+
+    @Test
+    void shouldNotAssignInexistentPermission() {
+        // Arrange
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(adminRole));
+        when(permissionRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act and Assert
+        assertThrows(EntityNotFoundException.class, () -> roleServiceImpl.assignPermission(1L, 99L));
+        verify(roleRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotAssignPermissionToInexistentRole() {
+        // Arrange
+        when(roleRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act and Assert
+        assertThrows(EntityNotFoundException.class, () -> roleServiceImpl.assignPermission(99L, 1L));
+        verifyNoInteractions(permissionRepository);
+        verify(roleRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRemovePermissionFromRole() {
+        // Arrange
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(adminRole));
+        when(roleRepository.save(adminRole)).thenReturn(adminRole);
+
+        // Act
+        Role updatedRole = roleServiceImpl.removePermission(1L, 2L);
+
+        // Assert
+        assertEquals(Set.of(readPermission), updatedRole.getPermissions());
+        verify(roleRepository, times(1)).save(adminRole);
+    }
+
+    @Test
+    void shouldNotRemoveLastPermissionOfRole() {
+        // Arrange
+        Role role = Role.builder()
+                .id(3L)
+                .name("Auditor")
+                .permissions(Set.of(readPermission))
+                .build();
+        when(roleRepository.findById(3L)).thenReturn(Optional.of(role));
+
+        // Act and Assert
+        assertThrows(ValidationException.class, () -> roleServiceImpl.removePermission(3L, 1L));
+        assertEquals(Set.of(readPermission), role.getPermissions());
+        verify(roleRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotRenameSystemRole() {
+        // Arrange
+        Role systemRole = Role.builder().id(1L).name("ADMIN").permissions(Set.of(readPermission)).build();
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(systemRole));
+
+        // Act and Assert
+        ValidationException ex = assertThrows(ValidationException.class,
+                () -> roleServiceImpl.update(1L, "SUPERADMIN", Set.of(1L)));
+        assertEquals("El rol del sistema ADMIN no se puede renombrar.", ex.getMessage());
+        verify(roleRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldAllowChangingPermissionsOfSystemRole() {
+        // Arrange
+        Role systemRole = Role.builder().id(1L).name("ADMIN").permissions(Set.of(readPermission)).build();
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(systemRole));
+        when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(systemRole));
+        when(permissionRepository.findAllById(Set.of(1L, 2L))).thenReturn(List.of(readPermission, writePermission));
+        when(roleRepository.save(systemRole)).thenReturn(systemRole);
+
+        // Act
+        Role updatedRole = roleServiceImpl.update(1L, "ADMIN", Set.of(1L, 2L));
+
+        // Assert
+        assertEquals("ADMIN", updatedRole.getName());
+        assertEquals(Set.of(readPermission, writePermission), updatedRole.getPermissions());
+    }
+
+    @Test
+    void shouldNotDeleteSystemRole() {
+        // Arrange
+        Role systemRole = Role.builder().id(2L).name("USER").build();
+        when(roleRepository.findById(2L)).thenReturn(Optional.of(systemRole));
+
+        // Act and Assert
+        ValidationException ex = assertThrows(ValidationException.class, () -> roleServiceImpl.delete(2L));
+        assertEquals("El rol del sistema USER no se puede eliminar.", ex.getMessage());
+        verify(roleRepository, never()).delete(any());
+    }
+
     private Permission permission(Long id, String name) {
         return Permission.builder()
                 .id(id)

@@ -9,11 +9,12 @@ import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.repository.IUserProfileRepository;
 import com.icesi.service.IAccessAccountService;
-import com.icesi.util.PasswordHasher;
+import com.icesi.util.PasswordPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     private final IAccessAccountRepository accessAccountRepository;
     private final IRoleRepository roleRepository;
     private final IUserProfileRepository userProfileRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, String academicProgram, String currency) {
@@ -42,18 +44,18 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         if (account.getFullName() == null || account.getFullName().trim().isEmpty()) {
             throw new ValidationException("El nombre completo es obligatorio.");
         }
-        PasswordHasher.validatePasswordStrength(rawPassword);
+        PasswordPolicy.validatePasswordStrength(rawPassword);
 
         account.setEmail(account.getEmail().trim().toLowerCase());
         account.setFullName(account.getFullName().trim());
-        account.setPasswordHash(PasswordHasher.hash(rawPassword));
+        account.setPasswordHash(passwordEncoder.encode(rawPassword));
         account.setStatus('A');
         if (account.getRegistrationDate() == null) {
             account.setRegistrationDate(LocalDate.now());
         }
 
-        Role userRole = roleRepository.findByName("Usuario")
-                .orElseThrow(() -> new EntityNotFoundException("Rol 'Usuario' no encontrado en el sistema."));
+        Role userRole = roleRepository.findByName("USER")
+                .orElseThrow(() -> new EntityNotFoundException("Rol 'USER' no encontrado en el sistema."));
 
         if (account.getRoles() == null) {
             account.setRoles(new HashSet<>());
@@ -70,7 +72,6 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         UserProfile profile = UserProfile.builder()
                 .accessAccount(savedAccount)
-                .accessAccountId(savedAccount.getId())
                 .academicProgram(academicProgram != null ? academicProgram.trim() : null)
                 .currency(effectiveCurrency)
                 .build();
@@ -93,18 +94,18 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         if (account.getFullName() == null || account.getFullName().trim().isEmpty()) {
             throw new ValidationException("El nombre completo es obligatorio.");
         }
-        PasswordHasher.validatePasswordStrength(rawPassword);
+        PasswordPolicy.validatePasswordStrength(rawPassword);
 
         account.setEmail(account.getEmail().trim().toLowerCase());
         account.setFullName(account.getFullName().trim());
-        account.setPasswordHash(PasswordHasher.hash(rawPassword));
+        account.setPasswordHash(passwordEncoder.encode(rawPassword));
         account.setStatus('A');
         if (account.getRegistrationDate() == null) {
             account.setRegistrationDate(LocalDate.now());
         }
 
-        Role adminRole = roleRepository.findByName("Administrador")
-                .orElseThrow(() -> new EntityNotFoundException("Rol 'Administrador' no encontrado en el sistema."));
+        Role adminRole = roleRepository.findByName("ADMIN")
+                .orElseThrow(() -> new EntityNotFoundException("Rol 'ADMIN' no encontrado en el sistema."));
 
         if (account.getRoles() == null) {
             account.setRoles(new HashSet<>());
@@ -195,15 +196,14 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         if (oldPassword == null || oldPassword.trim().isEmpty()) {
             throw new ValidationException("La contrasena actual no puede estar vacia.");
         }
-        if (!PasswordHasher.matches(oldPassword, account.getPasswordHash())) {
+        if (!passwordEncoder.matches(oldPassword, account.getPasswordHash())) {
             throw new ValidationException("La contrasena actual es incorrecta.");
         }
-        PasswordHasher.validatePasswordStrength(newPassword);
-        if (PasswordHasher.matches(newPassword, account.getPasswordHash())) {
+        PasswordPolicy.validatePasswordStrength(newPassword);
+        if (passwordEncoder.matches(newPassword, account.getPasswordHash())) {
             throw new ValidationException("La nueva contrasena debe ser diferente a la anterior.");
         }
-
-        account.setPasswordHash(PasswordHasher.hash(newPassword));
+        account.setPasswordHash(passwordEncoder.encode(newPassword));
         accessAccountRepository.save(account);
     }
 
@@ -257,7 +257,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         account.getRoles().remove(roleToRemove);
 
-        if ("Usuario".equalsIgnoreCase(roleToRemove.getName()) && account.getUserProfile() != null) {
+        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserProfile() != null) {
             userProfileRepository.delete(account.getUserProfile());
             account.setUserProfile(null);
         }
@@ -288,4 +288,5 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
             throw new ValidationException("Evite usuarios sin Rol: un usuario debe tener al menos un rol asignado.");
         }
     }
+
 }

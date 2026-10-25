@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${role} != null ? 'Editar rol' : 'Nuevo rol')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('roles')}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1 th:text="${role} != null ? 'Editar rol' : 'Nuevo rol'">Nuevo rol</h1>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/roles}">Volver a la lista</a>
+    </div>
+
+    <div class="card app-card">
+        <div class="card-body">
+            <form th:action="${role} != null ? @{/mvc/admin/roles/{id}(id=${role.id})} : @{/mvc/admin/roles}"
+                  method="post">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Nombre</label>
+                    <input type="text" id="name" name="name" class="form-control" maxlength="50" required
+                           th:value="${role?.name}">
+                </div>
+
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6">Permisos</legend>
+                    <div class="form-check" th:each="permission : ${permissions}">
+                        <input class="form-check-input" type="checkbox" name="permissionIds"
+                               th:id="'permission-' + ${permission.id}" th:value="${permission.id}"
+                               th:checked="${role != null and #sets.contains(role.permissions, permission)}">
+                        <label class="form-check-label" th:for="'permission-' + ${permission.id}">
+                            <span th:text="${permission.name}"></span>
+                            <small class="text-body-secondary" th:if="${permission.description}"
+                                   th:text="' — ' + ${permission.description}"></small>
+                        </label>
+                    </div>
+                    <div class="form-text">Se requiere al menos un permiso.</div>
+                </fieldset>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/mvc/admin/roles}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

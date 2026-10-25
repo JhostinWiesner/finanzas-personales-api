@@ -31,13 +31,14 @@ public class UserProfileServiceImpl implements IUserProfileService {
         }
 
         AccessAccount account = accessAccountRepository.findById(accountId)
-                .orElseThrow(() -> new EntityNotFoundException("Cuenta de acceso con ID " + accountId + " no encontrada."));
+                .orElseThrow(
+                        () -> new EntityNotFoundException("Cuenta de acceso con ID " + accountId + " no encontrada."));
 
         boolean hasUsuarioRole = account.getRoles() != null && account.getRoles().stream()
-                .anyMatch(r -> r.getName() != null && "Usuario".equalsIgnoreCase(r.getName()));
+                .anyMatch(r -> r.getName() != null && "USER".equalsIgnoreCase(r.getName()));
 
         if (!hasUsuarioRole) {
-            throw new ValidationException("Solo las cuentas con rol 'Usuario' pueden tener un perfil de usuario.");
+            throw new ValidationException("Solo las cuentas con rol 'USER' pueden tener un perfil de usuario.");
         }
 
         if (currency == null || currency.trim().isEmpty()) {
@@ -58,7 +59,6 @@ public class UserProfileServiceImpl implements IUserProfileService {
         if (profile == null) {
             profile = UserProfile.builder()
                     .accessAccount(account)
-                    .accessAccountId(account.getId())
                     .academicProgram(cleanProgram)
                     .currency(cleanCurrency)
                     .build();
@@ -78,7 +78,8 @@ public class UserProfileServiceImpl implements IUserProfileService {
             throw new ValidationException("El ID de la cuenta no puede ser nulo.");
         }
         return userProfileRepository.findById(accountId)
-                .orElseThrow(() -> new EntityNotFoundException("Perfil de usuario con ID de cuenta " + accountId + " no encontrado."));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Perfil de usuario con ID de cuenta " + accountId + " no encontrado."));
     }
 
     @Override

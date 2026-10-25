@@ -9,7 +9,6 @@ import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.repository.IUserProfileRepository;
 import com.icesi.service.impl.AccessAccountServiceImpl;
-import com.icesi.util.PasswordHasher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -22,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -48,6 +48,9 @@ class AccessAccountServiceImplTest {
     @Mock
     private IUserProfileRepository userProfileRepository;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private AccessAccountServiceImpl service;
 
@@ -57,8 +60,8 @@ class AccessAccountServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        usuarioRole = Role.builder().id(1L).name("Usuario").build();
-        adminRole = Role.builder().id(2L).name("Administrador").build();
+        usuarioRole = Role.builder().id(1L).name("USER").build();
+        adminRole = Role.builder().id(2L).name("ADMIN").build();
 
         baseAccount = AccessAccount.builder()
                 .id(100L)
@@ -83,15 +86,16 @@ class AccessAccountServiceImplTest {
                     .build();
 
             when(accessAccountRepository.existsByEmail("estudiante@u.icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
                 AccessAccount a = invocation.getArgument(0);
                 a.setId(10L);
                 return a;
             });
             when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", "Ingeniería de Sistemas", null);
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", "Ingeniería de Sistemas", null);
 
             assertNotNull(result);
             assertEquals(10L, result.getId());
@@ -100,6 +104,8 @@ class AccessAccountServiceImplTest {
             assertNotNull(result.getUserProfile());
             assertEquals("COP", result.getUserProfile().getCurrency());
             assertEquals("Ingeniería de Sistemas", result.getUserProfile().getAcademicProgram());
+            assertEquals("hash-bcrypt", result.getPasswordHash());
+            verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
             verify(userProfileRepository).save(any(UserProfile.class));
         }
@@ -115,18 +121,21 @@ class AccessAccountServiceImplTest {
                     .build();
 
             when(accessAccountRepository.existsByEmail("profesor@icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
                 AccessAccount a = invocation.getArgument(0);
                 a.setId(20L);
                 return a;
             });
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Docente2026!", "Departamento TIC", "usd");
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", "Departamento TIC", "usd");
 
             assertNotNull(result);
             assertEquals("USD", result.getUserProfile().getCurrency());
             assertEquals(LocalDate.of(2025, 2, 1), result.getRegistrationDate());
+            assertEquals("hash-bcrypt", result.getPasswordHash());
+            verify(passwordEncoder).encode("Password123");
         }
 
         @Test
@@ -192,7 +201,7 @@ class AccessAccountServiceImplTest {
                     .fullName("Juan Jose")
                     .build();
             when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Usuario")).thenReturn(Optional.empty());
+            when(roleRepository.findByName("USER")).thenReturn(Optional.empty());
 
             assertThrows(EntityNotFoundException.class,
                     () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
@@ -206,7 +215,7 @@ class AccessAccountServiceImplTest {
                     .fullName("Juan Jose")
                     .build();
             when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenReturn(input);
 
             ValidationException ex = assertThrows(ValidationException.class,
@@ -223,7 +232,7 @@ class AccessAccountServiceImplTest {
                     .build();
 
             when(accessAccountRepository.existsByEmail("nuevo@u.icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
                 AccessAccount a = invocation.getArgument(0);
                 a.setId(30L);
@@ -252,15 +261,18 @@ class AccessAccountServiceImplTest {
                     .build();
 
             when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Administrador")).thenReturn(Optional.of(adminRole));
+            when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
 
-            AccessAccount result = service.createAdminAccount(input, "AdminPass2026!");
+            AccessAccount result = service.createAdminAccount(input, "Password123");
 
             assertNotNull(result);
             assertTrue(result.getRoles().contains(adminRole));
             assertNull(result.getUserProfile());
             assertEquals('A', result.getStatus());
+            assertEquals("hash-bcrypt", result.getPasswordHash());
+            verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
             verifyNoInteractions(userProfileRepository);
         }
@@ -276,14 +288,17 @@ class AccessAccountServiceImplTest {
                     .build();
 
             when(accessAccountRepository.existsByEmail("admin2@icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Administrador")).thenReturn(Optional.of(adminRole));
+            when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
 
-            AccessAccount result = service.createAdminAccount(input, "AdminPass2026!");
+            AccessAccount result = service.createAdminAccount(input, "Password123");
 
             assertNotNull(result);
             assertEquals(LocalDate.of(2025, 1, 15), result.getRegistrationDate());
             assertTrue(result.getRoles().contains(adminRole));
+            assertEquals("hash-bcrypt", result.getPasswordHash());
+            verify(passwordEncoder).encode("Password123");
         }
 
         @Test
@@ -323,7 +338,7 @@ class AccessAccountServiceImplTest {
                     .fullName("Admin")
                     .build();
             when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("Administrador")).thenReturn(Optional.empty());
+            when(roleRepository.findByName("ADMIN")).thenReturn(Optional.empty());
 
             assertThrows(EntityNotFoundException.class, () -> service.createAdminAccount(input, "Admin123!"));
         }
@@ -423,9 +438,9 @@ class AccessAccountServiceImplTest {
         @Test
         @DisplayName("findByRoleName retorna cuentas por rol")
         void testFindByRoleNameSuccess() {
-            when(accessAccountRepository.findByRoles_Name("Usuario")).thenReturn(List.of(baseAccount));
+            when(accessAccountRepository.findByRoles_Name("USER")).thenReturn(List.of(baseAccount));
 
-            List<AccessAccount> list = service.findByRoleName("Usuario");
+            List<AccessAccount> list = service.findByRoleName("USER");
             assertEquals(1, list.size());
         }
 
@@ -537,30 +552,34 @@ class AccessAccountServiceImplTest {
         @Test
         @DisplayName("changePassword actualiza correctamente la contraseña")
         void testChangePasswordSuccess() {
-            String oldPass = "OldPassword123!";
-            baseAccount.setPasswordHash(PasswordHasher.hash(oldPass));
+            baseAccount.setPasswordHash("hash-old");
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.matches("OldPassword123!", "hash-old")).thenReturn(true);
+            when(passwordEncoder.matches("NewSecurePassword456!", "hash-old")).thenReturn(false);
+            when(passwordEncoder.encode("NewSecurePassword456!")).thenReturn("hash-new");
 
-            service.changePassword(100L, oldPass, "NewSecurePassword456!");
+            service.changePassword(100L, "OldPassword123!", "NewSecurePassword456!");
 
-            assertTrue(PasswordHasher.matches("NewSecurePassword456!", baseAccount.getPasswordHash()));
+            assertEquals("hash-new", baseAccount.getPasswordHash());
             verify(accessAccountRepository).save(baseAccount);
         }
 
         @Test
         @DisplayName("changePassword falla con contraseña actual incorrecta o vacía")
         void testChangePasswordWrongOld() {
-            baseAccount.setPasswordHash(PasswordHasher.hash("OldPassword123!"));
+            baseAccount.setPasswordHash("hash-old");
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.matches("WrongOld1!", "hash-old")).thenReturn(false);
 
             assertThrows(ValidationException.class, () -> service.changePassword(100L, null, "NewPass1!"));
             assertThrows(ValidationException.class, () -> service.changePassword(100L, "WrongOld1!", "NewPass1!"));
+            verify(passwordEncoder, never()).encode(any());
         }
 
         @Test
         @DisplayName("changePassword falla si la contraseña actual es vacía o en blanco")
         void testChangePasswordEmptyOld() {
-            baseAccount.setPasswordHash(PasswordHasher.hash("OldPassword123!"));
+            baseAccount.setPasswordHash("hash-old");
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
 
             assertThrows(ValidationException.class, () -> service.changePassword(100L, "", "NewPass1!"));
@@ -570,12 +589,12 @@ class AccessAccountServiceImplTest {
         @Test
         @DisplayName("changePassword falla si la nueva contraseña es igual a la actual")
         void testChangePasswordSamePassword() {
-            String oldPass = "Password123!";
-            baseAccount.setPasswordHash(PasswordHasher.hash(oldPass));
+            baseAccount.setPasswordHash("hash-old");
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.matches("Password123!", "hash-old")).thenReturn(true);
 
             ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.changePassword(100L, oldPass, oldPass));
+                    () -> service.changePassword(100L, "Password123!", "Password123!"));
             assertTrue(ex.getMessage().contains("debe ser diferente"));
         }
 
@@ -612,10 +631,10 @@ class AccessAccountServiceImplTest {
         void testAssignRoleSuccess() {
             baseAccount.getRoles().add(usuarioRole);
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
-            when(roleRepository.findByName("Administrador")).thenReturn(Optional.of(adminRole));
+            when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
-            AccessAccount result = service.assignRole(100L, "Administrador");
+            AccessAccount result = service.assignRole(100L, "ADMIN");
 
             assertEquals(2, result.getRoles().size());
             assertTrue(result.getRoles().contains(adminRole));
@@ -626,10 +645,10 @@ class AccessAccountServiceImplTest {
         void testAssignRoleWhenRolesNull() {
             baseAccount.setRoles(null);
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
-            when(roleRepository.findByName("Usuario")).thenReturn(Optional.of(usuarioRole));
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
-            AccessAccount result = service.assignRole(100L, "Usuario");
+            AccessAccount result = service.assignRole(100L, "USER");
 
             assertNotNull(result.getRoles());
             assertEquals(1, result.getRoles().size());
@@ -654,7 +673,7 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
-            AccessAccount result = service.removeRole(100L, "Administrador");
+            AccessAccount result = service.removeRole(100L, "ADMIN");
 
             assertEquals(1, result.getRoles().size());
             assertTrue(result.getRoles().contains(usuarioRole));
@@ -676,7 +695,7 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
-            AccessAccount result = service.removeRole(100L, "Usuario");
+            AccessAccount result = service.removeRole(100L, "USER");
 
             assertNull(result.getUserProfile());
             verify(userProfileRepository).delete(profile);
@@ -693,7 +712,7 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
-            AccessAccount result = service.removeRole(100L, "Usuario");
+            AccessAccount result = service.removeRole(100L, "USER");
 
             assertNull(result.getUserProfile());
             verifyNoInteractions(userProfileRepository);
@@ -707,7 +726,7 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
 
             ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.removeRole(100L, "Usuario"));
+                    () -> service.removeRole(100L, "USER"));
 
             assertEquals("Evite usuarios sin Rol: un usuario debe tener al menos un rol asignado.", ex.getMessage());
             verify(accessAccountRepository, never()).save(any());
@@ -721,7 +740,7 @@ class AccessAccountServiceImplTest {
 
             assertThrows(ValidationException.class, () -> service.removeRole(100L, null));
             assertThrows(ValidationException.class, () -> service.removeRole(100L, ""));
-            assertThrows(ValidationException.class, () -> service.removeRole(100L, "Usuario"));
+            assertThrows(ValidationException.class, () -> service.removeRole(100L, "USER"));
 
             baseAccount.setRoles(new HashSet<>(List.of(usuarioRole, adminRole)));
             assertThrows(ValidationException.class, () -> service.removeRole(100L, "Profesor"));
@@ -777,7 +796,7 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
-            AccessAccount result = service.removeRole(100L, "Administrador");
+            AccessAccount result = service.removeRole(100L, "ADMIN");
 
             assertEquals(2, result.getRoles().size());
             assertTrue(result.getRoles().contains(nullNamedRole));

@@ -24,7 +24,7 @@ public class PermissionServiceImpl implements IPermissionService {
         String normalizedName = normalizeName(name);
 
         if (permissionRepository.existsByName(normalizedName)) {
-            throw new ConflictException("Permission with name " + normalizedName + " already exists");
+            throw new ConflictException("Ya existe un permiso con el nombre " + normalizedName + ".");
         }
 
         Permission permission = Permission.builder()
@@ -37,7 +37,7 @@ public class PermissionServiceImpl implements IPermissionService {
     @Override
     public Permission getById(Long id) {
         return permissionRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Permission not found with id: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("No se encontró el permiso con id: " + id));
     }
 
     @Override
@@ -53,7 +53,7 @@ public class PermissionServiceImpl implements IPermissionService {
         Optional<Permission> existingPermission = permissionRepository.findByName(normalizedName);
         if (existingPermission.isPresent()
                 && !Objects.equals(existingPermission.get().getId(), permission.getId())) {
-            throw new ConflictException("Permission with name " + normalizedName + " already exists");
+            throw new ConflictException("Ya existe un permiso con el nombre " + normalizedName + ".");
         }
 
         permission.setName(normalizedName);
@@ -65,7 +65,7 @@ public class PermissionServiceImpl implements IPermissionService {
     public void delete(Long id) {
         Permission permission = getById(id);
         if (!permission.getRoles().isEmpty()) {
-            throw new ConflictException("Permission cannot be deleted while assigned to a role");
+            throw new ConflictException("No se puede eliminar un permiso asignado a un rol.");
         }
 
         permissionRepository.delete(permission);
@@ -73,7 +73,7 @@ public class PermissionServiceImpl implements IPermissionService {
 
     private String normalizeName(String name) {
         if (name == null || name.isBlank()) {
-            throw new ValidationException("Permission name is required");
+            throw new ValidationException("El nombre del permiso es obligatorio.");
         }
         return name.trim();
     }

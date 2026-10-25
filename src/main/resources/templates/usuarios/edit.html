@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Detalle de usuario')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('users')}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1>Detalle de usuario</h1>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/users}">Volver a la lista</a>
+    </div>
+
+    <div class="card app-card mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Email</dt>
+                <dd class="col-sm-9" th:text="${usuario.email}"></dd>
+                <dt class="col-sm-3">Nombre</dt>
+                <dd class="col-sm-9" th:text="${usuario.fullName}"></dd>
+                <dt class="col-sm-3">Estado</dt>
+                <dd class="col-sm-9 mb-0">
+                    <span th:if="${usuario.status?.toString() == 'A'}" class="badge text-bg-success">Activo</span>
+                    <span th:unless="${usuario.status?.toString() == 'A'}" class="badge text-bg-secondary">Inactivo</span>
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card app-card mb-3">
+        <div class="card-body">
+            <h2 class="h6 fw-semibold mb-3">Roles actuales</h2>
+            <p class="text-body-secondary mb-0" th:if="${usuario.roles.empty}">Sin roles asignados</p>
+            <ul class="list-group list-group-flush" th:unless="${usuario.roles.empty}">
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0"
+                    th:each="role : ${usuario.roles}">
+                    <span th:text="${role.name}"></span>
+                    <form sec:authorize="hasAuthority('USER_WRITE')"
+                          th:action="@{/mvc/admin/users/{id}/roles/{roleName}/remove(id=${usuario.id}, roleName=${role.name})}"
+                          method="post" class="m-0">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card app-card" sec:authorize="hasAuthority('USER_WRITE')">
+        <div class="card-body">
+            <h2 class="h6 fw-semibold mb-3">Asignar rol</h2>
+            <p class="text-body-secondary mb-0" th:if="${availableRoles.empty}">El usuario ya tiene todos los roles</p>
+            <form th:action="@{/mvc/admin/users/{id}/roles(id=${usuario.id})}" method="post"
+                  class="row g-2 align-items-center" th:unless="${availableRoles.empty}">
+                <div class="col-sm-8 col-md-6">
+                    <select name="roleName" class="form-select" required>
+                        <option th:each="role : ${availableRoles}" th:value="${role.name}" th:text="${role.name}"></option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Asignar rol</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
