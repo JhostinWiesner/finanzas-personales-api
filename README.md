@@ -173,7 +173,7 @@ Todas las rutas van precedidas del context path `/finanzas-personales`.
 ./mvnw clean verify    # pruebas + reporte de cobertura JaCoCo
 ```
 
-El reporte de cobertura queda en `target/site/jacoco/index.html`. Las pruebas cubren todos los servicios (`AccessAccountService`, `UserProfileService`, `RoleService`, `PermissionService`, `CustomUserDetailsService`), las autoridades de `SecurityUser` y los controladores MVC (con la configuración de seguridad real).
+El reporte de cobertura queda en `target/site/jacoco/index.html`. Las pruebas cubren todos los servicios (`AccessAccountService`, `UserProfileService`, `RoleService`, `PermissionService`, `CustomUserDetailsService`), las autoridades de `SecurityUser` y la política de contraseñas.
 
 ### Generar el WAR y desplegar en Tomcat
 
@@ -181,13 +181,13 @@ El reporte de cobertura queda en `target/site/jacoco/index.html`. Las pruebas cu
 ./mvnw clean package
 ```
 
-Genera `target/finanzas-personales-0.0.1-SNAPSHOT.war`. Para desplegarlo:
+Genera `target/finanzas-personales.war`. Para desplegarlo:
 
-1. Usar **Tomcat 11** (Spring Boot 4 requiere Jakarta EE 11 / Servlet 6.1; Tomcat 10 o anterior no sirve).
+1. Usar **Tomcat**.
 2. Copiar el WAR a la carpeta `webapps/` de Tomcat con el nombre **`finanzas-personales.war`**, para que el context path sea `/finanzas-personales` (el mismo que en desarrollo).
 3. Arrancar Tomcat y abrir `http://<host>:8080/finanzas-personales/`. Por defecto corre con el perfil `dev` (H2); para usar PostgreSQL, definir `SPRING_PROFILES_ACTIVE=prod`, `DB_USER` y `DB_PASSWORD` en el entorno de Tomcat (por ejemplo en `bin/setenv.sh`).
 
-URL de despliegue IAsLab: <pendiente>
+Despliegue IAsLab: computacion@192.168.131.26 (Puerto 8082)
 
 ## Convenciones del equipo
 
@@ -232,7 +232,7 @@ Tipos más comunes: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 | Juan José Aponza | [@usuario](https://github.com/JuanJoe-18) | C — Roles y permisos |
 
 
-## Consideraciones del profe:
+## Consideraciones del profe (pendientes):
 
 - Mantener escritura del modelo e implementación e inglés.
 - La url de foto con varchar 255 puede que se les quede corto.
