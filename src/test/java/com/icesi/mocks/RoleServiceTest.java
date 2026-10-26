@@ -399,6 +399,47 @@ public class RoleServiceTest {
         verify(roleRepository, never()).delete(any());
     }
 
+    @Test
+    void shouldFindAllRolesThroughCrudInterface() {
+        List<Role> roles = List.of(adminRole);
+        when(roleRepository.findAll()).thenReturn(roles);
+
+        assertSame(roles, roleServiceImpl.findAll());
+
+        verify(roleRepository).findAll();
+    }
+
+    @Test
+    void shouldFindRoleByIdThroughCrudInterface() {
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(adminRole));
+
+        assertSame(adminRole, roleServiceImpl.findById(1L));
+
+        verify(roleRepository).findById(1L);
+    }
+
+    @Test
+    void shouldRejectMissingRoleThroughCrudInterface() {
+        when(roleRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> roleServiceImpl.findById(99L));
+
+        verify(roleRepository).findById(99L);
+    }
+
+    @Test
+    void shouldKeepPermissionsWhenRemovingUnassignedPermission() {
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(adminRole));
+        when(roleRepository.save(adminRole)).thenReturn(adminRole);
+
+        Role updatedRole = roleServiceImpl.removePermission(1L, 99L);
+
+        assertSame(adminRole, updatedRole);
+        assertEquals(Set.of(readPermission, writePermission), updatedRole.getPermissions());
+        verify(roleRepository).save(adminRole);
+        verifyNoInteractions(permissionRepository);
+    }
+
     private Permission permission(Long id, String name) {
         return Permission.builder()
                 .id(id)
