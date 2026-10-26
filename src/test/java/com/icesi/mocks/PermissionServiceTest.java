@@ -220,6 +220,34 @@ public class PermissionServiceTest {
     }
 
     @Test
+    void shouldFindAllPermissionsThroughCrudInterface() {
+        List<Permission> permissions = List.of(permission);
+        when(permissionRepository.findAll()).thenReturn(permissions);
+
+        assertSame(permissions, permissionServiceImpl.findAll());
+
+        verify(permissionRepository).findAll();
+    }
+
+    @Test
+    void shouldFindPermissionByIdThroughCrudInterface() {
+        when(permissionRepository.findById(1L)).thenReturn(Optional.of(permission));
+
+        assertSame(permission, permissionServiceImpl.findById(1L));
+
+        verify(permissionRepository).findById(1L);
+    }
+
+    @Test
+    void shouldRejectMissingPermissionThroughCrudInterface() {
+        when(permissionRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> permissionServiceImpl.findById(99L));
+
+        verify(permissionRepository).findById(99L);
+    }
+
+    @Test
     void shouldNotDeletePermissionWithAssignedRoles() {
         // Arrange
         Role role = Role.builder()
