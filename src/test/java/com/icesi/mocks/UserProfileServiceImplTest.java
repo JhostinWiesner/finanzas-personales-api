@@ -124,16 +124,24 @@ class UserProfileServiceImplTest {
         }
 
         @Test
-        @DisplayName("Falla si la cuenta es de Administrador sin rol USER o con roles nulos")
+        @DisplayName("Falla si la cuenta solo tiene rol ADMIN")
         void testFailAdminAccountCannotHaveProfile() {
             when(accessAccountRepository.findById(20L)).thenReturn(Optional.of(adminAccount));
 
-            adminAccount.setRoles(null);
             assertThrows(ValidationException.class,
                     () -> service.createOrUpdateProfile(20L, "Sistemas", "COP"));
             verify(userProfileRepository, never()).save(any());
+        }
 
+        @Test
+        @DisplayName("Falla si la cuenta tiene roles nulos")
+        void testFailAccountWithNullRoles() {
+            adminAccount.setRoles(null);
+            when(accessAccountRepository.findById(20L)).thenReturn(Optional.of(adminAccount));
 
+            assertThrows(ValidationException.class,
+                    () -> service.createOrUpdateProfile(20L, "Sistemas", "COP"));
+            verify(userProfileRepository, never()).save(any());
         }
 
         @Test
