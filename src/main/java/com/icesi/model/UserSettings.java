@@ -8,14 +8,14 @@ import lombok.*;
  * role. Its PK is also its FK to AccessAccount (1:1 identifying relationship).
  */
 @Entity
-@Table(name = "user_profiles")
+@Table(name = "user_settings")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @EqualsAndHashCode(of = "accessAccountId")
-public class UserProfile {
+public class UserSettings {
 
     @Id
     @Column(name = "access_account_id")
@@ -26,9 +26,12 @@ public class UserProfile {
     @JoinColumn(name = "access_account_id")
     private AccessAccount accessAccount;
 
-    @Column(name = "academic_program", length = 100)
-    private String academicProgram;
+    /** Nullable: not every user is a student. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "academic_program_id")
+    private AcademicProgram academicProgram;
 
-    @Column(nullable = false, length = 10)
-    private String currency;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "currency_code", nullable = false)
+    private Currency currency;
 }

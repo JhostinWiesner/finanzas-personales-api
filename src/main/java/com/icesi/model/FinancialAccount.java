@@ -1,6 +1,7 @@
 package com.icesi.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -9,7 +10,8 @@ import java.util.Set;
 
 /** Where the user keeps money: cash, bank account, digital wallet. */
 @Entity
-@Table(name = "financial_accounts")
+@Table(name = "financial_accounts",
+        check = @CheckConstraint(name = "ck_financial_accounts_initial_balance_positive", constraint = "initial_balance >= 0"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -33,6 +35,7 @@ public class FinancialAccount {
     @Column(nullable = false, length = 100)
     private String name;
 
+    @PositiveOrZero
     @Column(name = "initial_balance", nullable = false, precision = 14, scale = 2)
     private BigDecimal initialBalance;
 

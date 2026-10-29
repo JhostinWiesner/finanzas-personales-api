@@ -3,12 +3,16 @@ package com.icesi.service.impl;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
+import com.icesi.model.AcademicProgram;
+import com.icesi.model.Currency;
 import com.icesi.model.Role;
-import com.icesi.model.UserProfile;
+import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
-import com.icesi.repository.IUserProfileRepository;
+import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAccessAccountService;
+import com.icesi.service.IAcademicProgramService;
+import com.icesi.service.ICurrencyService;
 import com.icesi.util.PasswordPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -29,11 +33,13 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
     private final IAccessAccountRepository accessAccountRepository;
     private final IRoleRepository roleRepository;
-    private final IUserProfileRepository userProfileRepository;
+    private final IUserSettingsRepository userSettingsRepository;
+    private final IAcademicProgramService academicProgramService;
+    private final ICurrencyService currencyService;
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, String academicProgram, String currency) {
+    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, Long academicProgramId, String currencyCode) {
         if (account == null) {
             throw new ValidationException("La cuenta de acceso no puede ser nula.");
         }
@@ -63,21 +69,22 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.getRoles().add(userRole);
         enforceAtLeastOneRole(account);
 
+        String effectiveCurrency = (currencyCode == null || currencyCode.trim().isEmpty()) ? "COP" : currencyCode;
+        Currency currency = currencyService.findByCode(effectiveCurrency);
+        AcademicProgram academicProgram = academicProgramId != null
+                ? academicProgramService.findById(academicProgramId)
+                : null;
+
         AccessAccount savedAccount = accessAccountRepository.save(account);
 
-        String effectiveCurrency = (currency == null || currency.trim().isEmpty()) ? "COP" : currency.trim().toUpperCase();
-        if (effectiveCurrency.length() > 10) {
-            throw new ValidationException("El codigo de la moneda no puede superar 10 caracteres.");
-        }
-
-        UserProfile profile = UserProfile.builder()
+        UserSettings settings = UserSettings.builder()
                 .accessAccount(savedAccount)
-                .academicProgram(academicProgram != null ? academicProgram.trim() : null)
-                .currency(effectiveCurrency)
+                .academicProgram(academicProgram)
+                .currency(currency)
                 .build();
 
-        userProfileRepository.save(profile);
-        savedAccount.setUserProfile(profile);
+        userSettingsRepository.save(settings);
+        savedAccount.setUserSettings(settings);
 
         return savedAccount;
     }
@@ -257,9 +264,9 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         account.getRoles().remove(roleToRemove);
 
-        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserProfile() != null) {
-            userProfileRepository.delete(account.getUserProfile());
-            account.setUserProfile(null);
+        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserSettings() != null) {
+            userSettingsRepository.delete(account.getUserSettings());
+            account.setUserSettings(null);
         }
 
         enforceAtLeastOneRole(account);

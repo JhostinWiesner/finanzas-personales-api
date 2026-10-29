@@ -11,7 +11,9 @@ import java.util.Set;
  * and personal categories (accessAccount != null).
  */
 @Entity
-@Table(name = "categories")
+@Table(name = "categories", uniqueConstraints = @UniqueConstraint(
+        name = "uq_categories_account_name",
+        columnNames = {"access_account_id", "name"}))
 @Getter
 @Setter
 @NoArgsConstructor

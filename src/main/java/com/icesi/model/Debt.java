@@ -1,6 +1,7 @@
 package com.icesi.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -9,7 +10,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "debts")
+@Table(name = "debts",
+        check = @CheckConstraint(name = "ck_debts_total_amount_positive", constraint = "total_amount > 0"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -34,6 +36,7 @@ public class Debt {
     @Column(nullable = false, length = 1)
     private Character type;
 
+    @Positive
     @Column(name = "total_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal totalAmount;
 

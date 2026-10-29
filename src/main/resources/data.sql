@@ -66,13 +66,29 @@ INSERT INTO access_account_roles (access_account_id, role_id)
 VALUES (3, 2);
 
 -- =============================================
--- PERFILES DE USUARIO
+-- PROGRAMAS ACADÉMICOS
 -- =============================================
-INSERT INTO user_profiles (access_account_id, academic_program, currency)
-VALUES (2, 'Ingeniería de Sistemas', 'COP');
+INSERT INTO academic_programs (name) VALUES ('Ingeniería de Sistemas');
+INSERT INTO academic_programs (name) VALUES ('Diseño de Medios Interactivos');
+INSERT INTO academic_programs (name) VALUES ('Ingeniería Industrial');
+INSERT INTO academic_programs (name) VALUES ('Administración de Empresas');
+INSERT INTO academic_programs (name) VALUES ('Economía y Negocios Internacionales');
 
-INSERT INTO user_profiles (access_account_id, academic_program, currency)
-VALUES (3, 'Diseño de Medios Interactivos', 'COP');
+-- =============================================
+-- MONEDAS
+-- =============================================
+INSERT INTO currencies (code, name, symbol) VALUES ('COP', 'Peso colombiano', '$');
+INSERT INTO currencies (code, name, symbol) VALUES ('USD', 'Dólar estadounidense', 'US$');
+INSERT INTO currencies (code, name, symbol) VALUES ('EUR', 'Euro', '€');
+
+-- =============================================
+-- CONFIGURACIÓN DE USUARIO
+-- =============================================
+INSERT INTO user_settings (access_account_id, academic_program_id, currency_code)
+VALUES (2, (SELECT id FROM academic_programs WHERE name = 'Ingeniería de Sistemas'), 'COP');
+
+INSERT INTO user_settings (access_account_id, academic_program_id, currency_code)
+VALUES (3, (SELECT id FROM academic_programs WHERE name = 'Diseño de Medios Interactivos'), 'COP');
 
 -- =============================================
 -- TIPOS DE CUENTA FINANCIERA
@@ -135,7 +151,7 @@ VALUES (1, 1, NULL, 35000.00, '2026-10-02', 'Almuerzo Cafetería Icesi', 'recibo
 
 INSERT INTO transactions
     (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-VALUES (2, NULL, 1, 99000.00, '2026-10-01', 'Pago automático SmartFit', NULL);
+VALUES (2, (SELECT category_id FROM recurring_transactions WHERE id = 1), 1, 99000.00, '2026-10-01', 'Pago automático SmartFit', NULL);
 
 -- =============================================
 -- DEUDAS
@@ -160,7 +176,7 @@ VALUES (1, 30000.00, '2026-10-01');
 -- PLANES DE AHORRO
 -- =============================================
 INSERT INTO savings_plans
-    (access_account_id, name, description, target_amount, target_date, is_shared, status)
+    (owner_id, name, description, target_amount, target_date, is_shared, status)
 VALUES (2, 'Viaje Brasil 2027', 'Ahorro para Misión Académica', 2500000.00,
        '2027-06-15', 'S', 'A');
 

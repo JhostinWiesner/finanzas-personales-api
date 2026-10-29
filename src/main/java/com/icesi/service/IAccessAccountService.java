@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface IAccessAccountService {
 
-    AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, String academicProgram, String currency);
+    AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, Long academicProgramId, String currencyCode);
 
     AccessAccount createAdminAccount(AccessAccount account, String rawPassword);
 
