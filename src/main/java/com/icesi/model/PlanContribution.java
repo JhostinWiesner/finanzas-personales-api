@@ -1,6 +1,7 @@
 package com.icesi.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -12,7 +13,10 @@ import java.time.LocalDate;
  * physically delete the row, so the plan keeps a full audit trail.
  */
 @Entity
-@Table(name = "plan_contributions")
+@Table(name = "plan_contributions", indexes = @Index(
+        name = "idx_plan_contributions_account",
+        columnList = "financial_account_id"),
+        check = @CheckConstraint(name = "ck_plan_contributions_amount_positive", constraint = "amount > 0"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -33,6 +37,7 @@ public class PlanContribution {
     @JoinColumn(name = "financial_account_id", nullable = false)
     private FinancialAccount financialAccount;
 
+    @Positive
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal amount;
 

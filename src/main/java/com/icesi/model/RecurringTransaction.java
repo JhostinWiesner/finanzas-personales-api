@@ -1,6 +1,7 @@
 package com.icesi.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -10,7 +11,8 @@ import java.util.Set;
 
 /** Template/forecast for a recurring movement (rent, subscriptions, etc.). */
 @Entity
-@Table(name = "recurring_transactions")
+@Table(name = "recurring_transactions",
+        check = @CheckConstraint(name = "ck_recurring_transactions_amount_positive", constraint = "amount > 0"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -37,6 +39,7 @@ public class RecurringTransaction {
     @Column(length = 255)
     private String description;
 
+    @Positive
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal amount;
 
