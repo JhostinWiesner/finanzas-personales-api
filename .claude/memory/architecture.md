@@ -1,0 +1,126 @@
+# Arquitectura
+
+> Las secciones marcadas **(objetivo)** describen cómo debe quedar el sistema al terminar el Taller 4 y todavía no existen en el código. Las crea el feature indicado. Cuando se implementen, quita la marca.
+
+## Vista general
+
+```
+                 ┌──────────────────────── finanzas-personales.war (Tomcat 11) ────────────────────────┐
+Navegador ──────►│ /mvc/**  → Cadena @Order(2) (sesión + formLogin + CSRF) → controller/mvc → Thymeleaf │
+                 │                                                                │                    │
+React ──────────►│ /rest/** → Cadena @Order(1) (stateless + JWT) → controller/rest ─┤                    │
+(Bearer token)   │                                                                ▼                    │
+                 │                                              service (reglas de negocio)            │
+                 │                                                                ▼                    │
+                 │                                              repository (Spring Data JPA)           │
+                 │                                                                ▼                    │
+                 │                                              H2 (dev) / PostgreSQL (prod)           │
+                 └──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `CustomUserDetailsService`**. Se separan en controladores, cadena de seguridad y manejo de errores.
+
+## Stack
+
+- Spring Boot 4.1.1, Java 17, Maven Wrapper (`./mvnw`), empaquetado WAR (`FinanzasPersonalesApplication extends SpringBootServletInitializer`).
+- Spring Security 7, Spring Data JPA, Bean Validation, Lombok, Thymeleaf + `thymeleaf-extras-springsecurity6`.
+- Spring Boot 4 usa **Jackson 3** (paquetes `tools.jackson.*`); las anotaciones siguen en `com.fasterxml.jackson.annotation`.
+- **(objetivo, `rest-foundation`)** MapStruct, jjwt (`io.jsonwebtoken`) y `springdoc-openapi-starter-webmvc-ui` **3.x** (la 2.x no funciona con Boot 4). Verificar en el plan que el serializador de jjwt no choque con Jackson 3 (alternativa: `jjwt-gson`).
+- Perfiles: `dev` por defecto (H2 en memoria, `create-drop`, carga `data.sql`); `prod` (PostgreSQL, `ddl-auto=update`, sin datos semilla).
+- `server.servlet.context-path=/finanzas-personales`, `spring.jpa.open-in-view=true`.
+
+## Capas y paquetes (base `com.icesi`)
+
+| Paquete | Contenido | Estado |
+|---------|-----------|--------|
+| `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
+| `repository` | `I<Entidad>Repository extends JpaRepository`. | Módulos 2–6 vacíos: cada feature agrega sus consultas. |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Solo módulo 1. |
+| `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
+| `controller/rest` | `<Entidad>RestController`. | **(objetivo)** |
+| `dto` | `RegisterForm` (MVC). | Existente. |
+| `dto/request`, `dto/response` | Records de la API. | **(objetivo)** |
+| `mapper` | Mappers MapStruct. | **(objetivo)** |
+| `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`, `RestAuthenticationEntryPoint`, `RestAccessDeniedHandler`. | Parcial. |
+| `config` | `WebSecurityConfig`; **(objetivo)** `OpenApiConfig`, `CorsConfig`/propiedades. | Parcial. |
+| `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `GlobalExceptionHandler` (MVC); **(objetivo)** `RestExceptionHandler`. | Parcial. |
+| `util` | `PasswordPolicy`. | Existente. |
+
+Responsabilidades:
+
+- **Controlador REST:** recibe el request DTO validado (`@Valid`), toma el usuario de `@AuthenticationPrincipal SecurityUser`, llama al servicio, convierte con el mapper y arma el `ResponseEntity`. Sin reglas de negocio ni acceso a repositorios.
+- **Servicio:** reglas de negocio, pertenencia de los datos, resolución de relaciones por id, transacciones. Trabaja con entidades; lanza las excepciones del paquete `exception`.
+- **Repositorio:** consultas, incluidas las agregadas (`SUM`, `COALESCE`) para todo dato derivado.
+
+## Seguridad
+
+### Cadenas de seguridad (`WebSecurityConfig`)
+
+| Orden | Matcher | Para qué | Estado |
+|-------|---------|----------|--------|
+| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, CORS, filtro JWT, 401/403 en JSON. | **(objetivo, `rest-foundation` + `auth-jwt`)** |
+| `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
+| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(objetivo)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
+
+### Cadena de la API (objetivo)
+
+- `sessionCreationPolicy(STATELESS)`, `csrf` deshabilitado, `cors` con orígenes en la propiedad `app.cors.allowed-origins` (por defecto `http://localhost:5173`, Vite).
+- Públicos: `POST /rest/v1/auth/login` (y `register` si `auth-jwt` lo aprueba). Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
+- `JwtAuthenticationFilter extends OncePerRequestFilter`, antes de `UsernamePasswordAuthenticationFilter`: lee `Authorization: Bearer <token>`, valida firma y expiración con `JwtService`, recarga el usuario con `CustomUserDetailsService` (así una cuenta desactivada deja de funcionar aunque su token siga vigente) y pone un `SecurityUser` como principal.
+- Token: HS256; claims `sub` (email), `accountId`, `roles`, `authorities`, `iat`, `exp`. Secreto en `app.jwt.secret` (variable de entorno `JWT_SECRET` en despliegue) y vigencia en `app.jwt.expiration-ms`.
+- Login: `AuthenticationManager` con `DaoAuthenticationProvider` (`CustomUserDetailsService` + `BCryptPasswordEncoder`).
+- Errores de seguridad: `AuthenticationEntryPoint` → 401 y `AccessDeniedHandler` → 403, ambos con el mismo formato `ProblemDetail` que el resto de la API.
+
+### Autorización
+
+`SecurityUser` copia como autoridades `ROLE_<rol>` y los nombres de los permisos. `@EnableMethodSecurity` ya está activo. La matriz de permisos por endpoint está en [`conventions.md`](conventions.md#autorización).
+
+### Pertenencia de datos
+
+Toda entidad financiera pertenece a una `AccessAccount`, directa (`FinancialAccount`, `Category` propia, `Budget`, `Debt`, `SavingsPlan.owner`) o indirectamente (`Transaction` y `RecurringTransaction` vía su cuenta financiera; `DebtPayment` vía la deuda; aportes vía `PlanParticipant`). Los servicios reciben el `accessAccountId` del usuario autenticado y consultan con él (`findByIdAndAccessAccountId`, joins equivalentes). Un recurso ajeno se trata como inexistente: **404**.
+
+## Manejo de errores
+
+| Handler | Alcance | Comportamiento |
+|---------|---------|----------------|
+| `GlobalExceptionHandler` (`@ControllerAdvice`) | MVC | Redirige al Referer con `errorMessage` en flash. **(objetivo)** limitarlo a `basePackages = "com.icesi.controller.mvc"`; hoy es global y capturaría también las excepciones de la API. |
+| `RestExceptionHandler` (`@RestControllerAdvice(basePackages = "com.icesi.controller.rest")`) | API | **(objetivo)** Responde `ProblemDetail` (RFC 9457) con la tabla de códigos de `conventions.md`. |
+
+## Datos calculados
+
+| Dato | Fórmula | Dónde |
+|------|---------|-------|
+| Saldo de cuenta financiera | `initial_balance + SUM(ingresos) − SUM(gastos) − SUM(aportes activos)` | `IBalanceService` (feature `accounts-categories`), apoyado en una consulta de `ITransactionRepository` (`transactions`) y otra de `IPlanContributionRepository` (`savings-plans`). |
+| Consumido de presupuesto | `SUM(transactions.amount)` de la categoría, del usuario, en el mes/año del presupuesto | `budgets` |
+| Saldo pendiente de deuda | `total_amount − SUM(debt_payments.amount)` | `debts` |
+| Acumulado de plan / participante | `SUM(plan_contributions.amount WHERE status = 'A')` | `savings-plans` |
+
+Siempre con consultas agregadas en el repositorio (`COALESCE(SUM(...), 0)`), nunca cargando colecciones en Java.
+
+## Estructura de carpetas
+
+```
+finanzas-personales/
+├── AGENTS.md / CLAUDE.md          # Índice para agentes (CLAUDE.md importa AGENTS.md)
+├── .claude/                       # SDD: memory, skills, specs, plan, tasks
+├── docs/                          # modelo_datos.md (fuente de verdad del dominio), modelo_relacional.pdf
+├── postman/                       # (objetivo) colección + environment exportados
+├── src/main/java/com/icesi/
+│   ├── config/  controller/{mvc,rest}/  dto/{request,response}/  exception/
+│   ├── mapper/  model/  repository/  security/  service/{impl}/  util/
+├── src/main/resources/
+│   ├── application.properties, application-dev.properties, application-prod.properties
+│   ├── data.sql                   # Semilla de dev
+│   ├── static/css/app.css
+│   └── templates/                 # Thymeleaf (MVC)
+└── src/test/java/com/icesi/
+    ├── mocks/                     # Pruebas unitarias de servicios (Mockito)
+    ├── exception/  security/  util/
+```
+
+## Despliegue
+
+- Tomcat **11** (Servlet 6.1; el 10.1 no sirve para Boot 4) en `computacion@192.168.131.26`, puerto **8082**.
+- El WAR debe llamarse `finanzas-personales.war` (define el context path): `<finalName>finanzas-personales</finalName>` en el `pom.xml` **(objetivo)**.
+- Perfil `dev` vía `bin/setenv.sh`: `JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"`. H2 pierde los datos al reiniciar Tomcat.
+- URL base de la API desplegada: `http://192.168.131.26:8082/finanzas-personales/rest/v1`.

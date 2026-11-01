@@ -1,0 +1,59 @@
+# AGENTS.md
+
+Índice de la carpeta `.claude/`. Lee este archivo primero; luego abre solo lo que necesites.
+
+## Proyecto
+
+Finanzas Personales (Universidad Icesi, Computación en Internet 2): MVC (Thymeleaf) para la gestión de usuarios, roles y permisos, y API REST con JWT para los módulos financieros que consume un frontend en React.
+Spring Boot 4.1.1, Java 17, Maven, empaquetado WAR.
+Paquete base: `com.icesi`. Contexto de servlet: `/finanzas-personales`.
+
+## Estructura de `.claude/`
+
+| Carpeta | Contenido | Cuándo usarla |
+|---------|-----------|---------------|
+| [`.claude/skills/`](.claude/skills/) | Skills del proyecto (una carpeta por skill, con su `SKILL.md` y sus plantillas en `templates/`). | Antes de una tarea que una skill ya cubra. |
+| [`.claude/memory/`](.claude/memory/) | Contexto del proyecto: propósito, arquitectura y convenciones. | Siempre, antes de escribir código o specs. |
+| [`.claude/specs/`](.claude/specs/) | Especificaciones de funcionalidades, escritas como historias de usuario. | Para saber *qué* se debe construir. |
+| [`.claude/plan/`](.claude/plan/) | Planes de implementación derivados de una spec. | Para saber *cómo* se construirá. |
+| [`.claude/tasks/`](.claude/tasks/) | Tareas concretas y ejecutables derivadas de un plan. | Para saber *qué hacer ahora*. |
+
+## Memory
+
+| Archivo | Descripción |
+|---------|-------------|
+| [`memory/prd.md`](.claude/memory/prd.md) | Propósito, usuarios, dominio, alcance del Taller 4, backlog de features y responsables. |
+| [`memory/architecture.md`](.claude/memory/architecture.md) | Componentes, capas, las dos cadenas de seguridad (MVC y API/JWT), manejo de errores y estructura de carpetas. |
+| [`memory/conventions.md`](.claude/memory/conventions.md) | Convenciones de código, nombres, REST, DTOs, mappers, errores, pruebas, Postman, Swagger y git. |
+
+Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_datos.md`](docs/modelo_datos.md) (los `RFxx` se citan desde ahí).
+
+## Skills (flujo SDD)
+
+| Skill | Entrada | Salida | Plantillas |
+|-------|---------|--------|------------|
+| [`sdd-specify`](.claude/skills/sdd-specify/SKILL.md) | Idea o petición | `specs/<feature>.md` | `templates/spec.md` |
+| [`sdd-clarify`](.claude/skills/sdd-clarify/SKILL.md) | Spec | Preguntas en la spec y spec actualizada | `templates/clarifications.md` |
+| [`sdd-plan`](.claude/skills/sdd-plan/SKILL.md) | Spec clarificada | `plan/<feature>.md` (diseño, contrato de API, pruebas, datos falsos) | `templates/plan.md` |
+| [`sdd-tasks`](.claude/skills/sdd-tasks/SKILL.md) | Plan | `tasks/<feature>.md` (archivos, cambios, validaciones) | `templates/tasks.md` |
+| [`sdd-implement`](.claude/skills/sdd-implement/SKILL.md) | Tasks | Código, pruebas, Postman e informe `tasks/<feature>-report.md`; antes analiza qué reutilizar | `templates/reuse-analysis.md`, `templates/implementation-report.md` |
+
+## Flujo de trabajo
+
+`specify` → `clarify` → `plan` → `tasks` → `implement`
+(`specs/` → `plan/` → `tasks/` → código).
+
+Nombra los archivos de un mismo feature con el mismo slug: `specs/<feature>.md`, `plan/<feature>.md`, `tasks/<feature>.md`. Los slugs válidos están en el backlog de [`memory/prd.md`](.claude/memory/prd.md).
+
+Cada documento lleva un estado en su encabezado (`Borrador` → `Clarificada` / `Aprobado` → `Implementado`). Ninguna skill avanza sobre un documento que no esté en el estado que necesita.
+
+## Reglas para agentes
+
+- Respeta la arquitectura y convenciones de `memory/`; si el código las contradice, avisa en vez de asumir.
+- No implementes nada que no esté en una tarea de `tasks/`. Si falta algo, propón actualizar la spec o el plan.
+- Nunca inventes una regla de negocio: si no está en la spec ni en `docs/modelo_datos.md`, es una pregunta para `sdd-clarify`.
+- No modifiques el módulo MVC (`controller/mvc`, `templates/`, la cadena `@Order(2)`) salvo que la tarea lo pida explícitamente; debe seguir funcionando igual.
+- No toques `target/`, `logs/`, `PROMPT.md` ni archivos generados.
+- Ejecuta `./mvnw clean test` al cerrar cada tarea; no marques una tarea como hecha con pruebas en rojo.
+- Actualiza `memory/` cuando cambie la arquitectura o una convención.
+- Mantén este índice al día cuando agregues o elimines archivos en `.claude/`.
