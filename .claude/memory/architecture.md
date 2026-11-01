@@ -25,7 +25,8 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 - Spring Boot 4.1.1, Java 17, Maven Wrapper (`./mvnw`), empaquetado WAR (`FinanzasPersonalesApplication extends SpringBootServletInitializer`).
 - Spring Security 7, Spring Data JPA, Bean Validation, Lombok, Thymeleaf + `thymeleaf-extras-springsecurity6`.
 - Spring Boot 4 usa **Jackson 3** (paquetes `tools.jackson.*`); las anotaciones siguen en `com.fasterxml.jackson.annotation`.
-- **(objetivo, `rest-foundation`)** MapStruct, jjwt (`io.jsonwebtoken`) y `springdoc-openapi-starter-webmvc-ui` **3.x** (la 2.x no funciona con Boot 4). Verificar en el plan que el serializador de jjwt no choque con Jackson 3 (alternativa: `jjwt-gson`).
+- MapStruct 1.6.3 (`mapstruct`; `mapstruct-processor` y `lombok-mapstruct-binding` en `annotationProcessorPaths`) y jjwt 0.12.6 (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`). WAR con `<finalName>finanzas-personales</finalName>`. Verificar en el plan que `jjwt-jackson` no choque con Jackson 3 (alternativa: `jjwt-gson`).
+- **(diferido, `rest-docs`)** `springdoc-openapi-starter-webmvc-ui` **3.x** (la 2.x no funciona con Boot 4). No está en el classpath hasta ese feature.
 - Perfiles: `dev` por defecto (H2 en memoria, `create-drop`, carga `data.sql`); `prod` (PostgreSQL, `ddl-auto=update`, sin datos semilla).
 - `server.servlet.context-path=/finanzas-personales`, `spring.jpa.open-in-view=true`.
 
@@ -42,7 +43,7 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | `dto/request`, `dto/response` | Records de la API. | **(objetivo)** |
 | `mapper` | Mappers MapStruct. | **(objetivo)** |
 | `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`, `RestAuthenticationEntryPoint`, `RestAccessDeniedHandler`. | Parcial. |
-| `config` | `WebSecurityConfig`; **(objetivo)** `OpenApiConfig`, `CorsConfig`/propiedades. | Parcial. |
+| `config` | `WebSecurityConfig`; **(objetivo)** `CorsConfig`/propiedades; **(diferido, `rest-docs`)** `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `GlobalExceptionHandler` (MVC); **(objetivo)** `RestExceptionHandler`. | Parcial. |
 | `util` | `PasswordPolicy`. | Existente. |
 
@@ -60,7 +61,7 @@ Responsabilidades:
 |-------|---------|----------|--------|
 | `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, CORS, filtro JWT, 401/403 en JSON. | **(objetivo, `rest-foundation` + `auth-jwt`)** |
 | `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
-| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(objetivo)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
+| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(diferido, `rest-docs`)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
 
 ### Cadena de la API (objetivo)
 

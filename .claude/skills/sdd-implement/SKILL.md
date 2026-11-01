@@ -1,6 +1,6 @@
 ---
 name: sdd-implement
-description: Implementa las tareas de .claude/tasks/<feature>.md una por una (código, pruebas, Swagger y Postman), con un análisis previo de qué reutilizar y un informe final en .claude/tasks/<feature>-report.md. Úsala cuando se pida implementar, ejecutar o continuar las tareas de un feature.
+description: Implementa las tareas de .claude/tasks/<feature>.md una por una (código, pruebas y Postman), con un análisis previo de qué reutilizar y un informe final en .claude/tasks/<feature>-report.md. Úsala cuando se pida implementar, ejecutar o continuar las tareas de un feature.
 ---
 
 # sdd-implement

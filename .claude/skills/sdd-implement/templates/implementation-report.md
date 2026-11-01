@@ -12,7 +12,7 @@
 | Cobertura de servicios nuevos (JaCoCo) | <xx %> |
 | Pruebas totales / nuevas | <n> / <n> |
 | Carpeta de Postman en el Runner | <n requests, n tests, todos en verde> |
-| Swagger | <endpoints documentados / total> |
+| Swagger (solo si `rest-docs` ya está en `develop`) | <endpoints documentados / total, o N/A> |
 | MVC sin regresiones | <OK> |
 
 ## 4. Trazabilidad final

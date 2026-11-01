@@ -23,7 +23,7 @@
 
 ### Códigos de estado del dominio
 
-La API expone los mismos códigos que el modelo y los documenta en Swagger con `@Schema(allowableValues = ...)`.
+La API expone los mismos códigos que el modelo; cada spec los documenta (y Swagger, cuando llegue `rest-docs`, con `@Schema(allowableValues = ...)`).
 
 | Campo | Valores |
 |-------|---------|
@@ -139,7 +139,10 @@ Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) 
 - En `dtoToEntity` y `updateEntityFromDto` se ignoran explícitamente (`@Mapping(target = ..., ignore = true)`) el `id`, el propietario, las relaciones y las colecciones: los resuelve el servicio.
 - Sin lógica de negocio en los mappers. Los campos calculados (saldo, consumido) los arma el servicio en un response propio o se pasan como parámetro adicional al mapper.
 
-## Swagger (springdoc)
+## Swagger (springdoc) — diferido
+
+> **Diferido al feature `rest-docs`.** springdoc no está en el classpath: hasta que ese feature entre a `develop`, **no** agregues anotaciones `@Tag`, `@Operation`, `@ApiResponse`, `@Schema` ni `@SecurityRequirement` (no compilan). Las reglas de abajo aplican a partir de `rest-docs`.
+
 
 - Cada controlador REST: `@Tag(name = "...", description = "...")` y `@SecurityRequirement(name = "bearerAuth")` (esquema definido en `OpenApiConfig`).
 - Cada método: `@Operation(summary = "...")` y un `@ApiResponse` por cada código posible.

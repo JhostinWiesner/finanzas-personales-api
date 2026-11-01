@@ -83,7 +83,7 @@ public interface IXService {
 
 ## 7. Seguridad y configuración
 
-<Cambios en `WebSecurityConfig`, propiedades, `OpenApiConfig`... o "Ninguno".>
+<Cambios en `WebSecurityConfig`, propiedades, CORS... o "Ninguno".>
 
 ## 8. Estrategia de pruebas
 

@@ -40,7 +40,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 - DTOs + MapStruct (`entityToDto`, `dtoToEntity`), manejo de excepciones con códigos HTTP correctos.
 - Una `SecurityFilterChain` nueva para la API, sin romper la cadena del MVC.
 - Colección de Postman ejecutable de forma secuencial, con variables de entorno y scripts.
-- Documentación Swagger de todos los métodos.
+- Documentación Swagger de todos los métodos (diferida al feature `rest-docs`, al final).
 - Despliegue en el Tomcat 11 del laboratorio (`computacion@192.168.131.26`, puerto 8082) como `finanzas-personales.war`.
 
 **Fuera del alcance**
@@ -55,14 +55,15 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 | Slug | Contenido | Responsable | Depende de |
 |------|-----------|-------------|------------|
-| `rest-foundation` | Dependencias (MapStruct, JWT, springdoc), `RestExceptionHandler`, separación del handler MVC, cadena `/rest/**`, CORS, config de Swagger, serialización de páginas. | A — Jhostin | — |
-| `auth-jwt` | `JwtService`, `JwtAuthenticationFilter`, login, `GET /rest/v1/auth/me`, respuestas 401/403 en JSON, environment y carpeta Auth de Postman. | A — Jhostin | `rest-foundation` |
+| `rest-foundation` | `RestExceptionHandler`, separación del handler MVC, cadena `/rest/**` con 401/403 en JSON, CORS, serialización de páginas. (Dependencias y nombre del WAR ya agregados a mano.) | A — Jhostin | — |
+| `auth-jwt` | `JwtService`, `JwtAuthenticationFilter`, login, `GET /rest/v1/auth/me`, environment y carpeta Auth de Postman. | A — Jhostin | `rest-foundation` |
 | `accounts-categories` | M2: tipos de cuenta (catálogo ADMIN), cuentas financieras, categorías globales + propias (reglas RF13 y nombre único), `BalanceService` y `GET /accounts/{id}/balance`. | A — Jhostin | `rest-foundation` |
 | `transactions` | M3: movimientos y recurrentes; soporte solo en gastos (RF14); confirmar recurrente (copia categoría, avanza `next_date`); consulta de suma con signo por cuenta para el saldo. | B — Daniel | `accounts-categories` (solo entidades) |
 | `budgets` | M4: presupuestos solo sobre gastos (RF18), ejecución (consumido / disponible / %) (RF19), sugerencia del mes anterior con confirmación. | B — Daniel | `transactions` (consulta de consumido) |
 | `debts` | M5: deudas y abonos; abono ≤ saldo pendiente; cierre automático (RF21). | C — Juan José | — |
 | `savings-plans` | M6: planes, participantes y aportes; reglas RF27–RF32; retiro de aporte = 'R'; consulta de aportes activos por cuenta para el saldo. | C — Juan José | `accounts-categories` (solo entidades) |
 | `reports` | M7 (RF33): resumen del mes, distribución de gastos por categoría, ingresos vs. gastos por mes, evolución del ahorro. | B (gastos/ingresos) y C (ahorro); A integra el resumen | `transactions`, `budgets`, `debts`, `savings-plans` |
+| `rest-docs` | Swagger: dependencia springdoc 3.x, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)` y anotaciones en todos los controladores REST. | A — Jhostin (cada quien anota sus controladores) | todos los features con controladores |
 
 ## Entregables
 

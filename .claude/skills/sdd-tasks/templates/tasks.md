@@ -50,7 +50,7 @@
 
 - [ ] `./mvnw clean verify` en verde; cobertura de los servicios nuevos ≥ 90 % (`target/site/jacoco/index.html`).
 - [ ] Carpeta de Postman del feature ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos.
-- [ ] Todos los endpoints aparecen documentados en `/finanzas-personales/swagger-ui.html`.
+- [ ] (Solo si `rest-docs` ya está en `develop`) Todos los endpoints aparecen documentados en `/finanzas-personales/swagger-ui.html`.
 - [ ] El login y las pantallas del MVC siguen funcionando.
 - [ ] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
 - [ ] Estados actualizados: spec, plan y tasks → `Implementado`.
