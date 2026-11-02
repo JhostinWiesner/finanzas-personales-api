@@ -53,8 +53,8 @@
 | Verificación | Resultado |
 |--------------|-----------|
 | `./mvnw clean verify` | OK |
-| Cobertura de servicios nuevos (JaCoCo) | N/A (no hay servicios). `RestExceptionHandler`: 100 % instrucciones. `MvcExceptionHandler` (antes `GlobalExceptionHandler`): 3 % instrucciones, 0 % ramas |
-| Pruebas totales / nuevas | 80 / 15 (10 `RestExceptionHandlerTest` + 5 `RestSecurityIntegrationTest`) |
+| Cobertura de servicios nuevos (JaCoCo) | N/A (no hay servicios). `RestExceptionHandler`: 100 % instrucciones. `MvcExceptionHandler` (antes `GlobalExceptionHandler`): 3 % / 0 % al cerrar T04; 100 % / 100 % tras `MvcExceptionHandlerTest` y quitar `path == null` |
+| Pruebas totales / nuevas | 160 / 15 (10 `RestExceptionHandlerTest` + 5 `RestSecurityIntegrationTest`), según `target/surefire-reports`: 0 fallos, 0 errores, 0 omitidas |
 | Carpeta de Postman en el Runner | N/A (la colección la crea `auth-jwt`) |
 | Swagger | N/A |
 | MVC sin regresiones | OK. Con perfil `dev`: login de `admin.sistema@icesi.edu.co` → 302 a `/mvc`; `/mvc/admin/users` → 200; logout → 302 a login; sin sesión vuelve a pedir login (CA-20) |
@@ -73,8 +73,8 @@ Arranque real (perfil `dev`, curl): `GET /rest/x` → 401 sin cuerpo; `POST /res
 
 ## 5. Hallazgos y pendientes
 
-- **Cobertura de `MvcExceptionHandler`: 3 % instrucciones / 0 % ramas.** Ninguna prueba ejercita sus 4 handlers ni `redirectToPreviousPage` (la lógica del Referer con 6 ramas). Era así antes de este feature. Conviene un `MvcExceptionHandlerTest` unitario, pero no está en las tareas.
-- El plan y T04 hablan de «145 pruebas previas»; el proyecto tenía 65 (80 con las nuevas). Corregir el número en el plan o aclarar de dónde sale.
+- ~~**Cobertura de `MvcExceptionHandler`: 3 % instrucciones / 0 % ramas.**~~ **Resuelto** (tarea fuera del flujo SDD, autorizada por el responsable): `MvcExceptionHandlerTest` (15 casos, unitaria con `MockHttpServletRequest` y `RedirectAttributesModelMap`) sube la cobertura a 100 % de instrucciones y de ramas. Para el 100 % se quitó la condición `path == null` de `redirectToPreviousPage`, que era código muerto: `getPath()` solo es null en URIs opacas (`mailto:`), que siempre tienen `host == null`, y `!sameHost` ya las descartaba antes. El comportamiento no cambió; se agregó un caso con `mailto:` que lo protege. El query string del Referer se pierde al redirigir; quedó documentado en una prueba.
+- ~~El plan y T04 hablan de «145 pruebas previas»; el proyecto tenía 65.~~ Corregido: el conteo de 80 era un error de lectura; `develop` tiene 145 métodos `@Test` y los reportes de Surefire registran 160 ejecutadas (145 + 15).
 - `src/test/java/com/icesi/security/SecurityUserTest.java` aparece modificado (una línea borrada) sin que lo haya tocado el agente; revisar antes de commitear.
 - CA-05, CA-06, CA-14 y CA-15 de extremo a extremo siguen diferidos (C-05) hasta el primer controlador REST real.
 - Despliegue: hasta que entre `auth-jwt` no hay forma de autenticarse en `/rest/**` (C-04).

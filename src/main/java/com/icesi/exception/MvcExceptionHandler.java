@@ -51,7 +51,7 @@ public class MvcExceptionHandler {
             String path = uri.getPath();
             String contextPath = request.getContextPath();
             boolean sameHost = request.getServerName().equalsIgnoreCase(uri.getHost());
-            if (!sameHost || path == null || !path.startsWith(contextPath + "/")
+            if (!sameHost || !path.startsWith(contextPath + "/")
                     || path.equals(request.getRequestURI())) {
                 return "redirect:" + DEFAULT_PAGE;
             }
