@@ -15,11 +15,11 @@
 
 | HU | Endpoints | Métodos de servicio |
 |----|-----------|---------------------|
-| HU-01 | `GET /rest/v1/<recursos>`, `GET /rest/v1/<recursos>/{id}` | `findAll`, `findById` |
+| HU-01 | `GET /rest/<recursos>`, `GET /rest/<recursos>/{id}` | `findAll`, `findById` |
 
 ## 2. Contrato de la API
 
-Base: `/finanzas-personales/rest/v1`
+Base: `/finanzas-personales/rest`
 
 | # | Verbo y ruta | Permiso | Request | Response | Éxito | Errores |
 |---|--------------|---------|---------|----------|-------|---------|
@@ -52,7 +52,6 @@ public record XResponse(Long id, String name, BigDecimal amount) {}
 |--------|--------|---------------------|
 | `XMapper` | `entityToDto` | `category.id → categoryId`, `category.name → categoryName` |
 | | `dtoToEntity` | ignora `id`, `accessAccount`, relaciones y colecciones |
-| | `updateEntityFromDto` | igual que `dtoToEntity` |
 
 ## 5. Repositorios
 
@@ -83,7 +82,7 @@ public interface IXService {
 
 ## 7. Seguridad y configuración
 
-<Cambios en `WebSecurityConfig`, propiedades, CORS... o "Ninguno".>
+<Cambios en `WebSecurityConfig`, propiedades... o "Ninguno".>
 
 ## 8. Estrategia de pruebas
 
@@ -107,13 +106,13 @@ Otras pruebas (mappers, MockMvc) si aplican.
 INSERT INTO ...;
 ```
 
-## 10. Postman (carpeta `<NN> <Nombre>`)
+## 10. Postman (carpeta `<Nombre>` con `Casos felices` y `Casos de error`)
 
 | Orden | Request | Variables que usa / guarda | Tests |
 |-------|---------|----------------------------|-------|
-| 1 | `POST {{baseUrl}}/<recursos>` | usa `token`; guarda `xId` | 201, `id` presente |
-| 2 | `GET {{baseUrl}}/<recursos>/{{xId}}` | — | 200, campos iguales |
-| n | `GET .../{{xId}}` sin token | — | 401 |
+| 1 | `POST {{baseUrl}}/rest/<recursos>` | usa `tokenUser`; guarda `xId` | 201, `id` presente |
+| 2 | `GET {{baseUrl}}/rest/<recursos>/{{xId}}` | — | 200, campos iguales |
+| n | `GET .../{{xId}}` sin token | — | 401 o 403 |
 | n | `GET .../{{xIdOtroUsuario}}` | — | 404 |
 
 ## 11. Riesgos y decisiones

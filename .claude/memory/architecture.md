@@ -42,8 +42,8 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | `dto` | `RegisterForm` (MVC). | Existente. |
 | `dto/request`, `dto/response` | Records de la API. | **(objetivo)** |
 | `mapper` | Mappers MapStruct. | **(objetivo)** |
-| `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`, `RestAuthenticationEntryPoint`, `RestAccessDeniedHandler`. | Parcial. |
-| `config` | `WebSecurityConfig`; **(objetivo)** `CorsConfig`/propiedades; **(diferido, `rest-docs`)** `OpenApiConfig`. | Parcial. |
+| `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`. | Parcial. |
+| `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `GlobalExceptionHandler` (MVC); **(objetivo)** `RestExceptionHandler`. | Parcial. |
 | `util` | `PasswordPolicy`. | Existente. |
 
@@ -59,18 +59,20 @@ Responsabilidades:
 
 | Orden | Matcher | Para qué | Estado |
 |-------|---------|----------|--------|
-| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, CORS, filtro JWT, 401/403 en JSON. | **(objetivo, `rest-foundation` + `auth-jwt`)** |
+| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | **(objetivo, `rest-foundation` + `auth-jwt`)** |
 | `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
 | `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(diferido, `rest-docs`)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
 
 ### Cadena de la API (objetivo)
 
-- `sessionCreationPolicy(STATELESS)`, `csrf` deshabilitado, `cors` con orígenes en la propiedad `app.cors.allowed-origins` (por defecto `http://localhost:5173`, Vite).
-- Públicos: `POST /rest/v1/auth/login` (y `register` si `auth-jwt` lo aprueba). Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
+- `sessionCreationPolicy(STATELESS)`, `csrf` deshabilitado. CORS queda diferido (decisión: nada de React por ahora).
+- Públicos: todo lo que esté bajo `/rest/public/**` (un solo `permitAll`), empezando por `POST /rest/public/auth/login` (y `register` si `auth-jwt` lo aprueba). Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
 - `JwtAuthenticationFilter extends OncePerRequestFilter`, antes de `UsernamePasswordAuthenticationFilter`: lee `Authorization: Bearer <token>`, valida firma y expiración con `JwtService`, recarga el usuario con `CustomUserDetailsService` (así una cuenta desactivada deja de funcionar aunque su token siga vigente) y pone un `SecurityUser` como principal.
 - Token: HS256; claims `sub` (email), `accountId`, `roles`, `authorities`, `iat`, `exp`. Secreto en `app.jwt.secret` (variable de entorno `JWT_SECRET` en despliegue) y vigencia en `app.jwt.expiration-ms`.
 - Login: `AuthenticationManager` con `DaoAuthenticationProvider` (`CustomUserDetailsService` + `BCryptPasswordEncoder`).
-- Errores de seguridad: `AuthenticationEntryPoint` → 401 y `AccessDeniedHandler` → 403, ambos con el mismo formato `ProblemDetail` que el resto de la API.
+- Errores de seguridad, sin clases propias:
+  - Sin autenticación: `.exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))`, clase que ya trae Spring. Responde 401 sin cuerpo.
+  - Sin permiso: `@PreAuthorize` lanza `AccessDeniedException`, que atrapa `RestExceptionHandler` y responde 403 con `ProblemDetail` (igual que el proyecto de ejemplo).
 
 ### Autorización
 
@@ -85,7 +87,7 @@ Toda entidad financiera pertenece a una `AccessAccount`, directa (`FinancialAcco
 | Handler | Alcance | Comportamiento |
 |---------|---------|----------------|
 | `GlobalExceptionHandler` (`@ControllerAdvice`) | MVC | Redirige al Referer con `errorMessage` en flash. **(objetivo)** limitarlo a `basePackages = "com.icesi.controller.mvc"`; hoy es global y capturaría también las excepciones de la API. |
-| `RestExceptionHandler` (`@RestControllerAdvice(basePackages = "com.icesi.controller.rest")`) | API | **(objetivo)** Responde `ProblemDetail` (RFC 9457) con la tabla de códigos de `conventions.md`. |
+| `RestExceptionHandler` (`@RestControllerAdvice(basePackages = "com.icesi.controller.rest")`) | API | **(objetivo)** Responde `ProblemDetail` (RFC 9457) con la tabla de códigos de `conventions.md`. Las rutas inexistentes (404), el método no soportado (405) y el content-type no soportado (415) ocurren antes de elegir controlador y se dejan con la respuesta por defecto de Spring. |
 
 ## Datos calculados
 
@@ -105,7 +107,6 @@ finanzas-personales/
 ├── AGENTS.md / CLAUDE.md          # Índice para agentes (CLAUDE.md importa AGENTS.md)
 ├── .claude/                       # SDD: memory, skills, specs, plan, tasks
 ├── docs/                          # modelo_datos.md (fuente de verdad del dominio), modelo_relacional.pdf
-├── postman/                       # (objetivo) colección + environment exportados
 ├── src/main/java/com/icesi/
 │   ├── config/  controller/{mvc,rest}/  dto/{request,response}/  exception/
 │   ├── mapper/  model/  repository/  security/  service/{impl}/  util/
@@ -117,6 +118,7 @@ finanzas-personales/
 └── src/test/java/com/icesi/
     ├── mocks/                     # Pruebas unitarias de servicios (Mockito)
     ├── exception/  security/  util/
+└── src/test/postman/              # (objetivo) colección de Postman (variables de colección)
 ```
 
 ## Despliegue
@@ -124,4 +126,4 @@ finanzas-personales/
 - Tomcat **11** (Servlet 6.1; el 10.1 no sirve para Boot 4) en `computacion@192.168.131.26`, puerto **8082**.
 - El WAR debe llamarse `finanzas-personales.war` (define el context path): `<finalName>finanzas-personales</finalName>` en el `pom.xml` **(objetivo)**.
 - Perfil `dev` vía `bin/setenv.sh`: `JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"`. H2 pierde los datos al reiniciar Tomcat.
-- URL base de la API desplegada: `http://192.168.131.26:8082/finanzas-personales/rest/v1`.
+- URL base de la API desplegada: `http://192.168.131.26:8082/finanzas-personales/rest`.

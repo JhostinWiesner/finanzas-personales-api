@@ -35,28 +35,28 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 **Dentro del alcance**
 
-- API REST bajo `/rest/v1/**` para **todas las entidades de los módulos 2 a 6** y los reportes del módulo 7. Por entidad: get by id, get all, create, update y delete by id, más las acciones de negocio que pida su spec (confirmar recurrente, abonar deuda, retirar aporte, etc.).
-- Autenticación JWT (`POST /rest/v1/auth/login`) y autorización por roles y permisos en cada endpoint.
+- API REST bajo `/rest/**` para **todas las entidades de los módulos 2 a 6** y los reportes del módulo 7. Por entidad: get by id, get all, create, update y delete by id, más las acciones de negocio que pida su spec (confirmar recurrente, abonar deuda, retirar aporte, etc.).
+- Autenticación JWT (`POST /rest/public/auth/login`) y autorización por roles y permisos en cada endpoint.
 - DTOs + MapStruct (`entityToDto`, `dtoToEntity`), manejo de excepciones con códigos HTTP correctos.
 - Una `SecurityFilterChain` nueva para la API, sin romper la cadena del MVC.
-- Colección de Postman ejecutable de forma secuencial, con variables de entorno y scripts.
+- Colección de Postman ejecutable de forma secuencial, con variables de colección y scripts.
 - Documentación Swagger de todos los métodos (diferida al feature `rest-docs`, al final).
 - Despliegue en el Tomcat 11 del laboratorio (`computacion@192.168.131.26`, puerto 8082) como `finanzas-personales.war`.
 
 **Fuera del alcance**
 
 - La gestión de usuarios, roles y permisos: se queda en el MVC (`/mvc/admin/**`) y **no** se expone por la API.
-- El frontend en React (otro taller); la API solo debe permitirle consumirla (CORS).
+- El frontend en React (otro taller); CORS queda diferido por ahora.
 - Cambios al modelo de datos que no pida una spec aprobada.
 
-**Por decidir** (resolver con `sdd-clarify` en la spec `auth-jwt`): si React necesita autorregistro (`POST /rest/v1/auth/register`) y consulta/edición de preferencias propias (`/rest/v1/me/settings`), o si eso se considera gestión de usuarios y se queda en el MVC.
+**Por decidir** (resolver con `sdd-clarify` en la spec `auth-jwt`): si React necesita autorregistro (`POST /rest/public/auth/register`) y consulta/edición de preferencias propias (`/rest/me/settings`), o si eso se considera gestión de usuarios y se queda en el MVC.
 
 ## Backlog de features (slugs SDD)
 
 | Slug | Contenido | Responsable | Depende de |
 |------|-----------|-------------|------------|
-| `rest-foundation` | `RestExceptionHandler`, separación del handler MVC, cadena `/rest/**` con 401/403 en JSON, CORS, serialización de páginas. (Dependencias y nombre del WAR ya agregados a mano.) | A — Jhostin | — |
-| `auth-jwt` | `JwtService`, `JwtAuthenticationFilter`, login, `GET /rest/v1/auth/me`, environment y carpeta Auth de Postman. | A — Jhostin | `rest-foundation` |
+| `rest-foundation` | `RestExceptionHandler`, separación del handler MVC, cadena `/rest/**` (stateless, `/rest/public/**` público, 401 sin cuerpo). (Dependencias y nombre del WAR ya agregados a mano.) | A — Jhostin | — |
+| `auth-jwt` | `JwtService`, `JwtAuthenticationFilter`, `POST /rest/public/auth/login`, carpeta `0 - Login` y variables de la colección de Postman. | A — Jhostin | `rest-foundation` |
 | `accounts-categories` | M2: tipos de cuenta (catálogo ADMIN), cuentas financieras, categorías globales + propias (reglas RF13 y nombre único), `BalanceService` y `GET /accounts/{id}/balance`. | A — Jhostin | `rest-foundation` |
 | `transactions` | M3: movimientos y recurrentes; soporte solo en gastos (RF14); confirmar recurrente (copia categoría, avanza `next_date`); consulta de suma con signo por cuenta para el saldo. | B — Daniel | `accounts-categories` (solo entidades) |
 | `budgets` | M4: presupuestos solo sobre gastos (RF18), ejecución (consumido / disponible / %) (RF19), sugerencia del mes anterior con confirmación. | B — Daniel | `transactions` (consulta de consumido) |
@@ -69,7 +69,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 1. Código en el repositorio de la organización del curso.
 2. Documentación de cómo ejecutar y probar (README).
-3. Colección y environment de Postman en `postman/`.
+3. Colección de Postman (con variables de colección) en `src/test/postman/`.
 4. Videos del funcionamiento.
 
 Requisito del curso: commits de los tres integrantes y participación homogénea.

@@ -42,18 +42,19 @@ La API expone los mismos códigos que el modelo; cada spec los documenta (y Swag
 
 ### Rutas
 
-- Prefijo `/rest/v1`. Recursos en inglés, plural y kebab-case.
+- Prefijo `/rest`, sin versión (como el proyecto de ejemplo). Recursos en inglés, plural y kebab-case.
+- Lo público va bajo `/rest/public/**`; la cadena tiene un solo `permitAll` para ese prefijo.
 - Sub-recursos anidados cuando la entidad no existe sin su padre.
 
 | Feature | Rutas base |
 |---------|-----------|
-| `auth-jwt` | `/rest/v1/auth/login`, `/rest/v1/auth/me` |
-| `accounts-categories` | `/rest/v1/account-types`, `/rest/v1/accounts`, `/rest/v1/accounts/{id}/balance`, `/rest/v1/categories` |
-| `transactions` | `/rest/v1/transactions`, `/rest/v1/recurring-transactions`, `/rest/v1/recurring-transactions/{id}/confirm` |
-| `budgets` | `/rest/v1/budgets`, `/rest/v1/budgets/{id}/execution` |
-| `debts` | `/rest/v1/debts`, `/rest/v1/debts/{debtId}/payments` |
-| `savings-plans` | `/rest/v1/savings-plans`, `/rest/v1/savings-plans/{planId}/participants`, `/rest/v1/savings-plans/{planId}/contributions` |
-| `reports` | `/rest/v1/reports/...` |
+| `auth-jwt` | `/rest/public/auth/login` |
+| `accounts-categories` | `/rest/account-types`, `/rest/accounts`, `/rest/accounts/{id}/balance`, `/rest/categories` |
+| `transactions` | `/rest/transactions`, `/rest/recurring-transactions`, `/rest/recurring-transactions/{id}/confirm` |
+| `budgets` | `/rest/budgets`, `/rest/budgets/{id}/execution` |
+| `debts` | `/rest/debts`, `/rest/debts/{debtId}/payments` |
+| `savings-plans` | `/rest/savings-plans`, `/rest/savings-plans/{planId}/participants`, `/rest/savings-plans/{planId}/contributions` |
+| `reports` | `/rest/reports/...` |
 
 La spec de cada feature puede agregar rutas de acción, pero siempre bajo su ruta base.
 
@@ -69,7 +70,7 @@ La spec de cada feature puede agregar rutas de acción, pero siempre bajo su rut
 | Acción de negocio | `POST` o `PATCH /recursos/{id}/<accion>` | `200` (o `201` si crea un recurso) |
 
 - Filtros como query params (`GET /transactions?accountId=1&from=2026-10-01&to=2026-10-31`).
-- Paginación solo donde el volumen lo justifique (movimientos): `Pageable` con `page`, `size` y `sort`, serializado con `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)`. Lo demás devuelve `List`.
+- Sin paginación: los listados devuelven `List` y se filtran con query params (como el proyecto de ejemplo).
 - Delete físico por defecto. Si la entidad tiene dependientes, `409`. Si la spec define borrado lógico (aportes: `status = 'R'`; cuentas: archivar), el `DELETE` hace eso y la spec lo dice.
 
 ### JSON
@@ -80,7 +81,7 @@ La spec de cada feature puede agregar rutas de acción, pero siempre bajo su rut
 
 ### Errores
 
-`RestExceptionHandler` responde `ProblemDetail` (RFC 9457, `Content-Type: application/problem+json`):
+`RestExceptionHandler` responde `ProblemDetail` (RFC 9457, `Content-Type: application/problem+json`). Es un `@RestControllerAdvice` simple con un `@ExceptionHandler` por excepción, como el `RestExceptionHandler` del proyecto de ejemplo, pero devolviendo `ProblemDetail` en vez de un `Map`:
 
 ```json
 {
@@ -88,7 +89,7 @@ La spec de cada feature puede agregar rutas de acción, pero siempre bajo su rut
   "title": "Bad Request",
   "status": 400,
   "detail": "La solicitud tiene campos inválidos.",
-  "instance": "/finanzas-personales/rest/v1/transactions",
+  "instance": "/finanzas-personales/rest/transactions",
   "errors": { "amount": "El monto debe ser mayor que cero." }
 }
 ```
@@ -98,11 +99,13 @@ La spec de cada feature puede agregar rutas de acción, pero siempre bajo su rut
 | Body inválido (Bean Validation) | `MethodArgumentNotValidException` | 400 + `errors` por campo |
 | JSON mal formado o tipo incorrecto | `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException` | 400 |
 | Regla de negocio violada | `ValidationException` | 400 |
-| Sin token, token inválido o vencido | `AuthenticationEntryPoint` | 401 |
-| Sin el permiso requerido | `AccessDeniedException` / `AccessDeniedHandler` | 403 |
+| Sin token, token inválido o vencido | `HttpStatusEntryPoint` en la cadena | 401 sin cuerpo |
+| Sin el permiso requerido | `AccessDeniedException` (de `@PreAuthorize`) | 403 |
 | No existe **o no es del usuario** | `EntityNotFoundException` | 404 |
 | Duplicado o con dependientes | `ConflictException`, `DataIntegrityViolationException` | 409 |
 | No controlado | `Exception` | 500 con mensaje genérico (sin stack trace) |
+
+Las rutas inexistentes (404), el método no soportado (405) y el content-type no soportado (415) no se personalizan: quedan con la respuesta por defecto de Spring.
 
 ### Autorización
 
@@ -115,7 +118,6 @@ La spec de cada feature puede agregar rutas de acción, pero siempre bajo su rut
 | `categories` propias, `accounts`, `transactions`, `recurring-transactions`, `budgets`, `debts` | `FINANCE_READ` | `FINANCE_WRITE` |
 | `savings-plans` y sub-recursos | `SAVINGS_MANAGE` | `SAVINGS_MANAGE` |
 | `reports` | `FINANCE_READ` | — |
-| `auth/me` | `isAuthenticated()` | — |
 
 Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) van en el servicio, no en `@PreAuthorize`.
 
@@ -128,15 +130,15 @@ Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) 
 
 ## Mappers (MapStruct)
 
-- Paquete `mapper`, interfaz `<Entidad>Mapper` con `@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)`.
-- Métodos obligatorios (los exige el taller):
+- Paquete `mapper`, interfaz `<Entidad>Mapper` con `@Mapper(componentModel = "spring")`, como en el proyecto de ejemplo.
+- Solo los dos métodos que exige el taller (con estos nombres, aunque el ejemplo use `toResponse`/`toEntity`):
   ```java
   <Entidad>Response entityToDto(<Entidad> entity);
   <Entidad> dtoToEntity(<Entidad>Request dto);
-  List<<Entidad>Response> entityToDto(List<<Entidad>> entities);
-  void updateEntityFromDto(<Entidad>Request dto, @MappingTarget <Entidad> entity);
   ```
-- En `dtoToEntity` y `updateEntityFromDto` se ignoran explícitamente (`@Mapping(target = ..., ignore = true)`) el `id`, el propietario, las relaciones y las colecciones: los resuelve el servicio.
+- Las listas se convierten en el controlador: `.stream().map(mapper::entityToDto).toList()`.
+- Para actualizar, el controlador pasa `mapper.dtoToEntity(request)` al servicio, y el servicio copia los campos editables sobre la entidad existente.
+- En `dtoToEntity` se ignoran explícitamente (`@Mapping(target = ..., ignore = true)`) el `id`, el propietario, las relaciones y las colecciones: los resuelve el servicio.
 - Sin lógica de negocio en los mappers. Los campos calculados (saldo, consumido) los arma el servicio en un response propio o se pasan como parámetro adicional al mapper.
 
 ## Swagger (springdoc) — diferido
@@ -153,23 +155,24 @@ Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) 
 - Unitarias con JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`) en `src/test/java/com/icesi/mocks/<Entidad>ServiceImplTest.java`. Patrón de referencia: `CurrencyServiceImplTest`.
 - `@DisplayName` en español a nivel de clase y de método, citando la regla o el criterio cuando aplique: `"RN-03: rechaza un abono mayor al saldo pendiente"`.
 - Cada regla de negocio de la spec tiene como mínimo una prueba del caso válido y una del inválido, y cada método público del servicio tiene pruebas de su camino feliz y de sus excepciones (incluido el 404 por recurso ajeno).
-- Cobertura de servicios nuevos ≥ 90 % de líneas (`./mvnw clean verify` → `target/site/jacoco/index.html`).
-- En pruebas con MockMvc (opcionales), autenticar con `.with(user(new SecurityUser(...)))` o un JWT real; **no** `@WithMockUser`.
-- Prohibido `@Disabled` o bajar cobertura para pasar el build.
+- Pruebas de controlador (opcionales): `@SpringBootTest @AutoConfigureMockMvc` con MockMvc, autenticando con un JWT real generado por `JwtService` (como `ExerciseRestControllerTest` del proyecto de ejemplo) o con `.with(user(new SecurityUser(...)))`; **no** `@WithMockUser`.
+- Prohibido `@Disabled` o borrar pruebas para pasar el build.
 
 ## Postman
 
-- Una colección `Finanzas Personales API` y un environment `Finanzas Personales - local` (y otro `- tomcat`), exportados en `postman/`.
-- Autorización a nivel de colección: Bearer `{{token}}`.
-- Variables de entorno: `baseUrl` (`http://localhost:8080/finanzas-personales/rest/v1`), `userEmail`, `userPassword`, `adminEmail`, `adminPassword`, `token`, `adminToken` y un id por recurso creado (`accountId`, `categoryId`, `transactionId`, ...).
-- Carpetas en orden de ejecución: `00 Auth`, `01 Accounts & Categories`, `02 Transactions`, `03 Budgets`, `04 Debts`, `05 Savings plans`, `06 Reports`, `07 Error cases`, `99 Cleanup`.
-- Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.environment.set`. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
-- Casos de error mínimos por feature: 400 (validación), 401 (sin token), 403 (sin permiso), 404 (recurso de otro usuario).
+Igual que `exercise-rest.postman_collection.json` del proyecto de ejemplo:
+
+- Una sola colección `Finanzas Personales API` en `src/test/postman/finanzas-personales.postman_collection.json`.
+- **Variables de colección** (no environments aparte): `baseUrl` (`http://localhost:8080/finanzas-personales`), `adminEmail`, `adminPassword`, `userEmail`, `userPassword`, `tokenAdmin`, `tokenUser` y un id por recurso creado (`accountId`, `categoryId`, `transactionId`, ...). Las rutas se escriben completas: `{{baseUrl}}/rest/accounts`.
+- Cada request lleva su header `Authorization: Bearer {{tokenUser}}` (o `{{tokenAdmin}}`).
+- Carpetas en orden de ejecución: `0 - Login` (guarda `tokenAdmin` y `tokenUser`) y luego una carpeta por feature, cada una con `Casos felices` y `Casos de error`.
+- Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.collectionVariables.set`. Los recursos creados se eliminan al final de su carpeta. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
+- Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario).
 - Trabajo en equipo: workspace compartido de Postman, una carpeta por responsable; nadie edita a mano el JSON exportado.
 
 ## Git
 
 - Ramas: `feature/rest-<slug>` desde `develop`. PR hacia `develop`, revisado por otro integrante. Nunca directo a `main`.
-- Conventional Commits en inglés, un commit por tarea, con su id: `feat(debts): add debt payment service (T04-03)`.
+- Conventional Commits en inglés, un commit por tarea, con su id: `feat(debts): add debt payment service (debts T03)`.
 - `./mvnw clean test` en verde antes de cada commit.
 - Los agentes no hacen `git push`, no abren PR y no fusionan: eso lo hace la persona.
