@@ -28,7 +28,7 @@ finanzas-personales/
 │   │   │   ├── config/                # WebSecurityConfig (cadenas de filtros, PasswordEncoder)
 │   │   │   ├── controller/mvc/        # Controladores MVC: auth, home, usuarios, roles, permisos
 │   │   │   ├── dto/                   # Formularios (RegisterForm)
-│   │   │   ├── exception/             # Excepciones de negocio y GlobalExceptionHandler
+│   │   │   ├── exception/             # Excepciones de negocio y MvcExceptionHandler
 │   │   │   ├── model/                 # Entidades JPA
 │   │   │   ├── repository/            # Repositorios Spring Data
 │   │   │   ├── security/              # SecurityUser y CustomUserDetailsService

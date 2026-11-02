@@ -44,7 +44,7 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | `mapper` | Mappers MapStruct. | **(objetivo)** |
 | `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`. | Parcial. |
 | `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
-| `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `GlobalExceptionHandler` (MVC); **(objetivo)** `RestExceptionHandler`. | Parcial. |
+| `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
 | `util` | `PasswordPolicy`. | Existente. |
 
 Responsabilidades:
@@ -59,7 +59,7 @@ Responsabilidades:
 
 | Orden | Matcher | Para qué | Estado |
 |-------|---------|----------|--------|
-| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | **(objetivo, `rest-foundation` + `auth-jwt`)** |
+| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Parcial (falta el filtro JWT, **(objetivo, `auth-jwt`)**). |
 | `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
 | `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(diferido, `rest-docs`)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
 
@@ -86,8 +86,8 @@ Toda entidad financiera pertenece a una `AccessAccount`, directa (`FinancialAcco
 
 | Handler | Alcance | Comportamiento |
 |---------|---------|----------------|
-| `GlobalExceptionHandler` (`@ControllerAdvice`) | MVC | Redirige al Referer con `errorMessage` en flash. **(objetivo)** limitarlo a `basePackages = "com.icesi.controller.mvc"`; hoy es global y capturaría también las excepciones de la API. |
-| `RestExceptionHandler` (`@RestControllerAdvice(basePackages = "com.icesi.controller.rest")`) | API | **(objetivo)** Responde `ProblemDetail` (RFC 9457) con la tabla de códigos de `conventions.md`. Las rutas inexistentes (404), el método no soportado (405) y el content-type no soportado (415) ocurren antes de elegir controlador y se dejan con la respuesta por defecto de Spring. |
+| `MvcExceptionHandler` (`@ControllerAdvice`) | MVC | Redirige al Referer con `errorMessage` en flash. Limitado a `basePackages = "com.icesi.controller.mvc"`, así no captura las excepciones de la API. |
+| `RestExceptionHandler` (`@RestControllerAdvice(basePackages = "com.icesi.controller.rest")`) | API | Responde `ProblemDetail` (RFC 9457) con la tabla de códigos de `conventions.md`. Las rutas inexistentes (404), el método no soportado (405) y el content-type no soportado (415) ocurren antes de elegir controlador y se dejan con la respuesta por defecto de Spring. |
 
 ## Datos calculados
 

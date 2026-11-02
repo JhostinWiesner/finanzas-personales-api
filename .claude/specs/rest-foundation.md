@@ -5,7 +5,7 @@
 | Slug | `rest-foundation` |
 | Módulo | Transversal (infraestructura de la API) |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-01 |
 | Fuentes | `.claude/memory/prd.md`, `.claude/memory/architecture.md`, `.claude/memory/conventions.md` (Errores, Autorización); proyecto de ejemplo del curso (`compunet2-20262`) |
 
@@ -62,7 +62,7 @@ Como persona que usa las pantallas del MVC quiero que sus errores sigan redirigi
 **Criterios de aceptación**
 
 - **CA-14** — Dado un error de negocio lanzado desde un controlador de `com.icesi.controller.mvc`, cuando se procesa, entonces se redirige al Referer (o a la página por defecto) con `errorMessage` en flash, igual que hoy.
-- **CA-15** — Dada la misma excepción lanzada desde un controlador de `com.icesi.controller.rest`, cuando se procesa, entonces la atiende solo `RestExceptionHandler` (JSON) y nunca `GlobalExceptionHandler` (redirección). *(caso de error)*
+- **CA-15** — Dada la misma excepción lanzada desde un controlador de `com.icesi.controller.rest`, cuando se procesa, entonces la atiende solo `RestExceptionHandler` (JSON) y nunca `MvcExceptionHandler` (redirección). *(caso de error)*
 
 ### HU-07: Sin regresiones
 Como equipo quiero que lo ya construido siga funcionando para no romper el Taller 3.
@@ -82,7 +82,7 @@ Como equipo quiero que lo ya construido siga funcionando para no romper el Talle
 | RN-03 | El `401` lo responde `HttpStatusEntryPoint` de Spring, sin cuerpo; el `403` de `@PreAuthorize` y los demás errores de controladores salen de `RestExceptionHandler` como `ProblemDetail`. No se crean clases propias de entry point ni de access denied handler. | C-08 |
 | RN-04 | Mapeo de errores: Bean Validation / JSON o tipo inválido / `ValidationException` → 400; sin autenticar → 401; sin permiso → 403; no existe o ajeno → 404; duplicado o con dependientes → 409; no controlado → 500 genérico. | `conventions.md` §Errores |
 | RN-05 | Los mensajes al usuario (`detail`, valores de `errors`) van en español con tildes; el error 500 nunca expone detalles internos. | `conventions.md` §Idioma |
-| RN-06 | `GlobalExceptionHandler` solo atiende `com.icesi.controller.mvc`; `RestExceptionHandler` solo atiende `com.icesi.controller.rest`. | `architecture.md` |
+| RN-06 | `MvcExceptionHandler` solo atiende `com.icesi.controller.mvc`; `RestExceptionHandler` solo atiende `com.icesi.controller.rest`. | `architecture.md` |
 | RN-09 | No se agregan permisos, endpoints de negocio, Swagger, CORS, paginación ni cambios al modelo de datos. Las rutas inexistentes (404), el método no soportado (405) y el content-type no soportado (415) quedan con la respuesta por defecto de Spring. | Alcance; C-08 |
 
 ## 5. Datos calculados

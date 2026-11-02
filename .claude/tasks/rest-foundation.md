@@ -6,7 +6,7 @@
 | Plan | [`plan/rest-foundation.md`](../plan/rest-foundation.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-foundation` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno. Despliegue conjunto con `auth-jwt` (C-04). |
 
 ## Progreso
@@ -14,7 +14,8 @@
 - [x] T01 — `RestExceptionHandler`
 - [x] T02 — Limitar `GlobalExceptionHandler` al MVC
 - [x] T03 — Cadena de seguridad `@Order(1)` para `/rest/**` [P con T01 y T02]
-- [ ] T04 — Verificación final
+- [x] T04 — Verificación final
+- [x] T05 — Renombrar `GlobalExceptionHandler` a `MvcExceptionHandler` (agregada durante la implementación, a pedido del responsable)
 
 Orden: T01 → T02 (requiere T01); T03 es independiente. No se tocan `controller/mvc`, `templates/` ni las cadenas `@Order(2)` y `@Order(3)`. Pruebas con `@DisplayName` en español citando CA/RN.
 
@@ -99,10 +100,34 @@ Orden: T01 → T02 (requiere T01); T03 es independiente. No se tocan `controller
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde: las 145 pruebas previas más las nuevas.
-- [ ] Arranque real con perfil `dev`: `GET /finanzas-personales/rest/x` sin token devuelve 401 (curl); el login del MVC, el logout y `/mvc/admin/**` siguen funcionando (CA-20); `/`, los estáticos y `/h2-console` responden igual (CA-21).
-- [ ] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan); CA-05, CA-06, CA-14 y CA-15 de extremo a extremo siguen diferidos (C-05).
-- [ ] Memoria: en `architecture.md` quitar la marca **(objetivo)** de `RestExceptionHandler` y del límite de `GlobalExceptionHandler`; la cadena `@Order(1)` pasa a "parcial (falta el filtro JWT)".
-- [ ] Estados actualizados: spec, plan y este documento → `Implementado`; informe en `tasks/rest-foundation-report.md`.
+- [x] `./mvnw clean verify` en verde: las 145 pruebas previas más las nuevas.
+- [x] Arranque real con perfil `dev`: `GET /finanzas-personales/rest/x` sin token devuelve 401 (curl); el login del MVC, el logout y `/mvc/admin/**` siguen funcionando (CA-20); `/`, los estáticos y `/h2-console` responden igual (CA-21).
+- [x] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan); CA-05, CA-06, CA-14 y CA-15 de extremo a extremo siguen diferidos (C-05).
+- [x] Memoria: en `architecture.md` quitar la marca **(objetivo)** de `RestExceptionHandler` y del límite de `GlobalExceptionHandler`; la cadena `@Order(1)` pasa a "parcial (falta el filtro JWT)".
+- [x] Estados actualizados: spec, plan y este documento → `Implementado`; informe en `tasks/rest-foundation-report.md`.
 
 **Commit:** `chore(rest-foundation): verify feature (rest-foundation T04)` (solo si hubo cambios)
+
+---
+
+## T05 — Renombrar `GlobalExceptionHandler` a `MvcExceptionHandler`
+
+> Agregada en la implementación a pedido del responsable: el nombre «Global» ya no es cierto desde T02 y deja simétrico el par `MvcExceptionHandler` / `RestExceptionHandler`.
+
+**Cubre:** RN-06 (claridad del aislamiento)
+**Depende de:** T02
+
+**Archivos**
+
+- `[renombrar]` `src/main/java/com/icesi/exception/GlobalExceptionHandler.java` → `MvcExceptionHandler.java`
+- `[modificar]` `README.md`, `.claude/memory/architecture.md`, spec y plan (solo el nombre)
+
+**Cambios**
+
+- Solo el nombre de la clase y sus referencias; el comportamiento no cambia. Las referencias a `GlobalExceptionHandler` en T02 y en el análisis del informe son históricas y se dejan.
+
+**Validación**
+
+- `./mvnw clean verify` en verde; ninguna referencia viva a `GlobalExceptionHandler`.
+
+**Commit:** `refactor(rest-foundation): rename GlobalExceptionHandler to MvcExceptionHandler (rest-foundation T05)`

@@ -9,7 +9,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.net.URI;
 
 @ControllerAdvice(basePackages = "com.icesi.controller.mvc")
-public class GlobalExceptionHandler {
+public class MvcExceptionHandler {
     private static final String DEFAULT_PAGE = "/mvc/admin/users";
 
     @ExceptionHandler(ValidationException.class)

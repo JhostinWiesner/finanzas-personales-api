@@ -6,12 +6,12 @@
 | Spec | [`specs/rest-foundation.md`](../specs/rest-foundation.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-foundation` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-01 |
 
 ## 1. Resumen y trazabilidad
 
-Feature transversal mínimo, igual en forma al proyecto de ejemplo del curso: (a) cadena `@Order(1)` para `/rest/**`, (b) `RestExceptionHandler` y (c) aislamiento de `GlobalExceptionHandler` al MVC. No hay endpoints de negocio, servicios, repositorios, DTOs ni mappers.
+Feature transversal mínimo, igual en forma al proyecto de ejemplo del curso: (a) cadena `@Order(1)` para `/rest/**`, (b) `RestExceptionHandler` y (c) aislamiento de `MvcExceptionHandler` al MVC. No hay endpoints de negocio, servicios, repositorios, DTOs ni mappers.
 
 > Versión simplificada tras C-08 (ronda 3 de la spec). Se eliminaron `ProblemDetailWriter`, `ProblemDetails`, `RestAuthenticationEntryPoint`, `RestAccessDeniedHandler`, `RestFrameworkExceptionResolver`, `RestWebConfig` y la paginación `VIA_DTO`.
 
@@ -20,7 +20,7 @@ Feature transversal mínimo, igual en forma al proyecto de ejemplo del curso: (a
 | HU-01 | `WebSecurityConfig.securityRestFilterChain` + `HttpStatusEntryPoint` | CA-01 a CA-04 y CA-25 por integración |
 | HU-02 | `RestExceptionHandler#handleAccessDenied` | CA-05 y CA-06 por prueba unitaria del handler; extremo a extremo diferido (C-05) |
 | HU-03 | `RestExceptionHandler` | CA-07 a CA-12 por pruebas unitarias del handler |
-| HU-04 | `GlobalExceptionHandler` con `basePackages`; `RestExceptionHandler` con `basePackages` | revisión del cambio; extremo a extremo diferido (C-05) |
+| HU-04 | `MvcExceptionHandler` con `basePackages`; `RestExceptionHandler` con `basePackages` | revisión del cambio; extremo a extremo diferido (C-05) |
 | HU-07 | Sin cambios en `@Order(2)`/`@Order(3)` | CA-20, CA-21 manual en T04; CA-22 con `./mvnw clean test` |
 
 ## 2. Contrato de la API
@@ -88,7 +88,7 @@ No aplica.
 |---------|--------|
 | `config/WebSecurityConfig` | **Modificar**: agregar el bean de §2.1. Los métodos `securityMVCFilterChain` y `fallbackFilterChain` no se tocan. |
 | `exception/RestExceptionHandler` | **Nuevo**: `@RestControllerAdvice(basePackages = "com.icesi.controller.rest") @Slf4j`, un `@ExceptionHandler` por fila de §2.2, cada uno devuelve `ProblemDetail` (`ProblemDetail.forStatusAndDetail(...)`). No extiende `ResponseEntityExceptionHandler` (igual que el ejemplo). Un método privado arma el `ProblemDetail` para no repetir código. |
-| `exception/GlobalExceptionHandler` | **Modificar** una línea: `@ControllerAdvice(basePackages = "com.icesi.controller.mvc")`. |
+| `exception/MvcExceptionHandler` | **Modificar** una línea: `@ControllerAdvice(basePackages = "com.icesi.controller.mvc")`. |
 
 ## 8. Estrategia de pruebas
 
