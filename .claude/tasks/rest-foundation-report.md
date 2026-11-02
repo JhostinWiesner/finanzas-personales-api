@@ -44,3 +44,4 @@
 |-------|--------|----------|-------------------|--------------|
 | T01 | pendiente (lo hace el usuario) | 2 | 10 | Ninguna |
 | T02 | pendiente (lo hace el usuario) | 1 | 0 | Ninguna; cubierto por la suite existente y la revisión del cambio (el extremo a extremo se difiere, C-05) |
+| T03 | pendiente (lo hace el usuario) | 2 | 5 | Ninguna |

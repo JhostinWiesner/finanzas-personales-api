@@ -13,7 +13,7 @@
 
 - [x] T01 — `RestExceptionHandler`
 - [x] T02 — Limitar `GlobalExceptionHandler` al MVC
-- [ ] T03 — Cadena de seguridad `@Order(1)` para `/rest/**` [P con T01 y T02]
+- [x] T03 — Cadena de seguridad `@Order(1)` para `/rest/**` [P con T01 y T02]
 - [ ] T04 — Verificación final
 
 Orden: T01 → T02 (requiere T01); T03 es independiente. No se tocan `controller/mvc`, `templates/` ni las cadenas `@Order(2)` y `@Order(3)`. Pruebas con `@DisplayName` en español citando CA/RN.
