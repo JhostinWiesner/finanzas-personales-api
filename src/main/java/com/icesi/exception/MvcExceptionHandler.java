@@ -8,8 +8,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.net.URI;
 
-@ControllerAdvice
-public class GlobalExceptionHandler {
+@ControllerAdvice(basePackages = "com.icesi.controller.mvc")
+public class MvcExceptionHandler {
     private static final String DEFAULT_PAGE = "/mvc/admin/users";
 
     @ExceptionHandler(ValidationException.class)
@@ -51,7 +51,7 @@ public class GlobalExceptionHandler {
             String path = uri.getPath();
             String contextPath = request.getContextPath();
             boolean sameHost = request.getServerName().equalsIgnoreCase(uri.getHost());
-            if (!sameHost || path == null || !path.startsWith(contextPath + "/")
+            if (!sameHost || !path.startsWith(contextPath + "/")
                     || path.equals(request.getRequestURI())) {
                 return "redirect:" + DEFAULT_PAGE;
             }

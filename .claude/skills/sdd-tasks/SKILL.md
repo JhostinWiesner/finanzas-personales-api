@@ -18,7 +18,7 @@ Convierte el plan en una lista de tareas que un agente pueda ejecutar una por un
    1. Repositorio (consultas).
    2. Servicio + pruebas unitarias (una tarea por servicio, o por grupo de reglas si el servicio es grande).
    3. DTOs + mapper.
-   4. Controlador REST + documentación Swagger.
+   4. Controlador REST (y sus anotaciones de Swagger solo si `rest-docs` ya está en `develop`).
    5. Datos falsos en `data.sql`, si el plan los pide.
    6. Requests de Postman de la carpeta del feature.
    7. Verificación final.
@@ -35,7 +35,7 @@ Copia `templates/tasks.md` a `.claude/tasks/<feature>.md`. Ids `T01`, `T02`, ...
 - **Validación**: comandos y verificaciones objetivas (`./mvnw clean test`, pruebas nombradas, endpoint con respuesta esperada).
 - **Commit**: mensaje Conventional Commits en inglés.
 
-Cierra con una tarea **Verificación final**: `./mvnw clean verify` con la cobertura requerida, colección de Postman del feature ejecutada en el Runner, Swagger revisado, MVC sin cambios de comportamiento.
+Cierra con una tarea **Verificación final**: `./mvnw clean verify` con la cobertura requerida, colección de Postman del feature ejecutada en el Runner, Swagger revisado (si `rest-docs` ya existe), MVC sin cambios de comportamiento.
 
 ## Salida
 

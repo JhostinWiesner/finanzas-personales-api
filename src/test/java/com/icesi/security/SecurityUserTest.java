@@ -3,7 +3,6 @@ package com.icesi.security;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
-import com.icesi.security.SecurityUser;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
