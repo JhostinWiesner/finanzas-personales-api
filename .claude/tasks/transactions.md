@@ -68,6 +68,7 @@ Orden: T01 va primero. T05 requiere T03 y T04; T08 requiere T03 y T06; T09 requi
 - `[nuevo]` `src/main/java/com/icesi/service/ITransactionService.java`
 - `[nuevo]` `src/main/java/com/icesi/service/impl/TransactionServiceImpl.java`
 - `[nuevo]` `src/test/java/com/icesi/mocks/TransactionServiceImplTest.java`
+- `[nuevo]` `src/test/java/com/icesi/repository/TransactionFindAllFiltersTest.java` (agregado durante la implementación, a pedido del responsable)
 
 **Cambios**
 
@@ -76,10 +77,12 @@ Orden: T01 va primero. T05 requiere T03 y T04; T08 requiere T03 y T06; T09 requi
 - `findById`: ajeno o inexistente → `EntityNotFoundException`.
 - `create` (`@Transactional`), en el orden del plan: cuenta ajena → `EntityNotFoundException`; cuenta archivada → `ValidationException`; categoría no visible → `EntityNotFoundException`; fecha futura y soporte en ingreso → `ValidationException`.
 - Pruebas: filas de `findAll`, `findById` y `create` del plan §8, con los fixtures del plan §9.
+- `TransactionFindAllFiltersTest` (`@DataJpaTest` con `@Import(TransactionServiceImpl.class)`): ejecuta la `Specification` de `findAll` contra H2, porque Mockito no la ejecuta.
 
 **Validación**
 
 - `./mvnw clean test` en verde.
+- `TransactionFindAllFiltersTest` pasa: sin filtros, por cuenta, por `from`, por `to`, rango de un día, cuenta ajena, `from` posterior a `to` y otro usuario.
 - `TransactionServiceImplTest` pasa, incluidos el 404 por recurso ajeno (CA-04, CA-12, CA-13), el soporte en ingreso (CA-10) y la fecha de hoy aceptada frente a una futura rechazada (CA-49).
 
 **Commit:** `feat(transactions): add transaction queries and creation service (transactions T02)`
