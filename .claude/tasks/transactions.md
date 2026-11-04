@@ -14,7 +14,7 @@
 - [x] T01 — Consultas de repositorio
 - [x] T02 — `TransactionService`: consultar y crear
 - [x] T03 — `TransactionService`: actualizar, eliminar y crear desde recurrente
-- [ ] T04 — `RecurringTransactionService`: consultar, crear, actualizar y eliminar [P con T02 y T03]
+- [x] T04 — `RecurringTransactionService`: consultar, crear, actualizar y eliminar [P con T02 y T03]
 - [ ] T05 — `RecurringTransactionService`: confirmar
 - [ ] T06 — DTOs y mapper de movimientos [P con T02 a T05]
 - [ ] T07 — DTOs y mapper de recurrentes [P con T02 a T06]
