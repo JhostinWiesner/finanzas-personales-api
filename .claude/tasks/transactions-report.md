@@ -47,6 +47,6 @@
 
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
-| T01 | `1756f6e` | 5 | 12 | Ninguna. Se agregaron pruebas de `existsByRecurringTransaction_Id`, del listado de recurrentes y de `findAll(Specification, Sort)`, además de los casos del plan §8. |
+| T01 | `77c9865` | 5 | 12 | Ninguna. Se agregaron pruebas de `existsByRecurringTransaction_Id`, del listado de recurrentes y de `findAll(Specification, Sort)`, además de los casos del plan §8. |
 | T02 | `494ce1f` | 4 | 15 | Ninguna. Se agregó una prueba de `create` con ingreso sin soporte, otra con categoría propia y otra de RN-17 (ignora la referencia al recurrente). |
-| T02 (ampliación) | `PENDING` | 3 | 8 | Archivo no listado en la tarea, agregado a pedido del responsable: `TransactionFindAllFiltersTest` ejecuta la `Specification` de `findAll` contra H2, porque Mockito no la ejecuta. |
+| T02 (ampliación) | `0fda10f` | 3 | 8 | Archivo no listado en la tarea, agregado a pedido del responsable: `TransactionFindAllFiltersTest` ejecuta la `Specification` de `findAll` contra H2, porque Mockito no la ejecuta. |

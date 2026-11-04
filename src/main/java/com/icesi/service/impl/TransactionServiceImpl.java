@@ -4,6 +4,7 @@ import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.Category;
 import com.icesi.model.FinancialAccount;
+import com.icesi.model.RecurringTransaction;
 import com.icesi.model.Transaction;
 import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
@@ -31,6 +32,9 @@ public class TransactionServiceImpl implements ITransactionService {
     private final ITransactionRepository transactionRepository;
     private final IFinancialAccountRepository financialAccountRepository;
     private final ICategoryRepository categoryRepository;
+
+    private record Destination(FinancialAccount account, Category category) {
+    }
 
     @Override
     public List<Transaction> findAll(Long accessAccountId, Long financialAccountId, LocalDate from, LocalDate to) {
@@ -62,16 +66,62 @@ public class TransactionServiceImpl implements ITransactionService {
     @Transactional
     public Transaction create(Long accessAccountId, Transaction transaction,
                               Long financialAccountId, Long categoryId) {
+        Destination destination = resolveDestination(accessAccountId, transaction, financialAccountId, categoryId);
+
+        transaction.setFinancialAccount(destination.account());
+        transaction.setCategory(destination.category());
+        transaction.setRecurringTransaction(null);
+        return transactionRepository.save(transaction);
+    }
+
+    @Override
+    @Transactional
+    public Transaction update(Long accessAccountId, Long id, Transaction changes,
+                              Long financialAccountId, Long categoryId) {
+        Transaction existing = findById(accessAccountId, id);
+        validateAccountIsActive(existing.getFinancialAccount());
+        Destination destination = resolveDestination(accessAccountId, changes, financialAccountId, categoryId);
+
+        existing.setFinancialAccount(destination.account());
+        existing.setCategory(destination.category());
+        existing.setAmount(changes.getAmount());
+        existing.setDate(changes.getDate());
+        existing.setDescription(changes.getDescription());
+        existing.setReceiptImage(changes.getReceiptImage());
+        return transactionRepository.save(existing);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long accessAccountId, Long id) {
+        Transaction existing = findById(accessAccountId, id);
+        validateAccountIsActive(existing.getFinancialAccount());
+        transactionRepository.delete(existing);
+    }
+
+    @Override
+    @Transactional
+    public Transaction createFromRecurring(RecurringTransaction origin, Transaction draft) {
+        validateDate(draft.getDate());
+        validateReceipt(origin.getCategory(), draft.getReceiptImage());
+
+        draft.setFinancialAccount(origin.getFinancialAccount());
+        draft.setCategory(origin.getCategory());
+        draft.setRecurringTransaction(origin);
+        if (draft.getDescription() == null || draft.getDescription().isBlank()) {
+            draft.setDescription(origin.getDescription());
+        }
+        return transactionRepository.save(draft);
+    }
+
+    private Destination resolveDestination(Long accessAccountId, Transaction data,
+                                           Long financialAccountId, Long categoryId) {
         FinancialAccount account = findOwnAccount(accessAccountId, financialAccountId);
         validateAccountIsActive(account);
         Category category = findVisibleCategory(accessAccountId, categoryId);
-        validateDate(transaction.getDate());
-        validateReceipt(category, transaction.getReceiptImage());
-
-        transaction.setFinancialAccount(account);
-        transaction.setCategory(category);
-        transaction.setRecurringTransaction(null);
-        return transactionRepository.save(transaction);
+        validateDate(data.getDate());
+        validateReceipt(category, data.getReceiptImage());
+        return new Destination(account, category);
     }
 
     private FinancialAccount findOwnAccount(Long accessAccountId, Long financialAccountId) {

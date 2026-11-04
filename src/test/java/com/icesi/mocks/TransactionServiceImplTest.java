@@ -46,6 +46,9 @@ class TransactionServiceImplTest {
     private static final Long ACCOUNT_ID = 10L;
     private static final Long CATEGORY_ID = 20L;
     private static final Long TRANSACTION_ID = 30L;
+    private static final Long NEW_ACCOUNT_ID = 11L;
+    private static final Long NEW_CATEGORY_ID = 21L;
+    private static final Long RECURRING_ID = 40L;
 
     @Mock
     private ITransactionRepository transactionRepository;
@@ -246,6 +249,280 @@ class TransactionServiceImplTest {
         assertNull(result.getRecurringTransaction());
     }
 
+    @Test
+    @DisplayName("CA-15: update con datos válidos actualiza monto, fecha, descripción y soporte")
+    void updateEditableFields() {
+        Transaction existing = buildExisting();
+        stubFindExisting(existing);
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        stubSave();
+        Transaction changes = buildChanges(LocalDate.now(), "recibo-nuevo.jpg");
+
+        Transaction result = service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID);
+
+        assertSame(existing, result);
+        assertEquals(0, new BigDecimal("20000.00").compareTo(result.getAmount()));
+        assertEquals(LocalDate.now(), result.getDate());
+        assertEquals("Descripción nueva", result.getDescription());
+        assertEquals("recibo-nuevo.jpg", result.getReceiptImage());
+    }
+
+    @Test
+    @DisplayName("CA-50 / RN-17: update cambia la cuenta y la categoría sin cambiar la referencia al recurrente")
+    void updateChangesAccountAndCategory() {
+        Transaction existing = buildExisting();
+        RecurringTransaction origin = existing.getRecurringTransaction();
+        FinancialAccount newAccount = buildAccount(NEW_ACCOUNT_ID, 'A');
+        Category newCategory = buildCategory(NEW_CATEGORY_ID, 'G', null);
+        stubFindExisting(existing);
+        when(financialAccountRepository.findByIdAndAccessAccount_Id(NEW_ACCOUNT_ID, USER_ID))
+                .thenReturn(Optional.of(newAccount));
+        when(categoryRepository.findVisibleById(NEW_CATEGORY_ID, USER_ID)).thenReturn(Optional.of(newCategory));
+        stubSave();
+
+        Transaction result = service.update(USER_ID, TRANSACTION_ID, buildChanges(LocalDate.now(), null),
+                NEW_ACCOUNT_ID, NEW_CATEGORY_ID);
+
+        assertSame(newAccount, result.getFinancialAccount());
+        assertSame(newCategory, result.getCategory());
+        assertSame(origin, result.getRecurringTransaction());
+    }
+
+    @Test
+    @DisplayName("CA-16 / RN-06: update a una categoría de ingreso conservando el soporte lanza ValidationException")
+    void updateToIncomeKeepingReceipt() {
+        Transaction existing = buildExisting();
+        Category originalCategory = existing.getCategory();
+        stubFindExisting(existing);
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('I', null));
+        Transaction changes = buildChanges(LocalDate.now(), "viejo.jpg");
+
+        assertThrows(ValidationException.class,
+                () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
+
+        assertSame(originalCategory, existing.getCategory());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-18 / RN-01: update de un movimiento ajeno o inexistente lanza EntityNotFoundException")
+    void updateForeignTransaction() {
+        when(transactionRepository.findByIdAndFinancialAccount_AccessAccount_Id(TRANSACTION_ID, USER_ID))
+                .thenReturn(Optional.empty());
+        Transaction changes = buildChanges(LocalDate.now(), null);
+
+        assertThrows(EntityNotFoundException.class,
+                () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
+
+        verifyNoInteractions(financialAccountRepository, categoryRepository);
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-54 / RN-21: update de un movimiento que está en una cuenta archivada lanza ValidationException")
+    void updateFromArchivedAccount() {
+        Transaction existing = buildExisting();
+        existing.setFinancialAccount(buildAccount('R'));
+        stubFindExisting(existing);
+        Transaction changes = buildChanges(LocalDate.now(), null);
+
+        assertThrows(ValidationException.class,
+                () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
+
+        verifyNoInteractions(financialAccountRepository, categoryRepository);
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-54 / RN-21: update que mueve el movimiento a una cuenta archivada lanza ValidationException")
+    void updateToArchivedAccount() {
+        Transaction existing = buildExisting();
+        FinancialAccount originalAccount = existing.getFinancialAccount();
+        stubFindExisting(existing);
+        when(financialAccountRepository.findByIdAndAccessAccount_Id(NEW_ACCOUNT_ID, USER_ID))
+                .thenReturn(Optional.of(buildAccount(NEW_ACCOUNT_ID, 'R')));
+        Transaction changes = buildChanges(LocalDate.now(), null);
+
+        assertThrows(ValidationException.class,
+                () -> service.update(USER_ID, TRANSACTION_ID, changes, NEW_ACCOUNT_ID, CATEGORY_ID));
+
+        assertSame(originalAccount, existing.getFinancialAccount());
+        verifyNoInteractions(categoryRepository);
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RN-03: update con una cuenta nueva ajena lanza EntityNotFoundException")
+    void updateToForeignAccount() {
+        stubFindExisting(buildExisting());
+        when(financialAccountRepository.findByIdAndAccessAccount_Id(NEW_ACCOUNT_ID, USER_ID))
+                .thenReturn(Optional.empty());
+        Transaction changes = buildChanges(LocalDate.now(), null);
+
+        assertThrows(EntityNotFoundException.class,
+                () -> service.update(USER_ID, TRANSACTION_ID, changes, NEW_ACCOUNT_ID, CATEGORY_ID));
+
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RN-03: update con una categoría nueva ajena lanza EntityNotFoundException")
+    void updateToForeignCategory() {
+        stubFindExisting(buildExisting());
+        stubOwnAccount(buildAccount('A'));
+        when(categoryRepository.findVisibleById(NEW_CATEGORY_ID, USER_ID)).thenReturn(Optional.empty());
+        Transaction changes = buildChanges(LocalDate.now(), null);
+
+        assertThrows(EntityNotFoundException.class,
+                () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, NEW_CATEGORY_ID));
+
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-49 / RN-16: update con una fecha posterior a hoy lanza ValidationException")
+    void updateWithFutureDate() {
+        Transaction existing = buildExisting();
+        LocalDate originalDate = existing.getDate();
+        stubFindExisting(existing);
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        Transaction changes = buildChanges(LocalDate.now().plusDays(1), null);
+
+        assertThrows(ValidationException.class,
+                () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
+
+        assertEquals(originalDate, existing.getDate());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-17: delete de un movimiento propio lo elimina")
+    void deleteOwnTransaction() {
+        Transaction existing = buildExisting();
+        stubFindExisting(existing);
+
+        service.delete(USER_ID, TRANSACTION_ID);
+
+        verify(transactionRepository).delete(existing);
+    }
+
+    @Test
+    @DisplayName("CA-18 / RN-01: delete de un movimiento ajeno o inexistente lanza EntityNotFoundException")
+    void deleteForeignTransaction() {
+        when(transactionRepository.findByIdAndFinancialAccount_AccessAccount_Id(TRANSACTION_ID, USER_ID))
+                .thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> service.delete(USER_ID, TRANSACTION_ID));
+
+        verify(transactionRepository, never()).delete(any(Transaction.class));
+    }
+
+    @Test
+    @DisplayName("CA-54 / RN-21: delete de un movimiento en una cuenta archivada lanza ValidationException")
+    void deleteInArchivedAccount() {
+        Transaction existing = buildExisting();
+        existing.setFinancialAccount(buildAccount('R'));
+        stubFindExisting(existing);
+
+        assertThrows(ValidationException.class, () -> service.delete(USER_ID, TRANSACTION_ID));
+
+        verify(transactionRepository, never()).delete(any(Transaction.class));
+    }
+
+    @Test
+    @DisplayName("CA-52 / RN-19: delete de un movimiento confirmado no cambia la próxima fecha del recurrente")
+    void deleteDoesNotChangeRecurring() {
+        Transaction existing = buildExisting();
+        RecurringTransaction origin = existing.getRecurringTransaction();
+        LocalDate nextDate = origin.getNextDate();
+        stubFindExisting(existing);
+
+        service.delete(USER_ID, TRANSACTION_ID);
+
+        assertEquals(nextDate, origin.getNextDate());
+    }
+
+    @Test
+    @DisplayName("CA-33 / CA-34: createFromRecurring copia la cuenta y la categoría de la plantilla y guarda la referencia")
+    void createFromRecurringCopiesTemplate() {
+        RecurringTransaction origin = buildRecurring('G');
+        stubSave();
+        Transaction draft = buildDraft(LocalDate.now(), null);
+
+        Transaction result = service.createFromRecurring(origin, draft);
+
+        assertSame(origin.getFinancialAccount(), result.getFinancialAccount());
+        assertSame(origin.getCategory(), result.getCategory());
+        assertSame(origin, result.getRecurringTransaction());
+        verify(transactionRepository).save(draft);
+    }
+
+    @Test
+    @DisplayName("CA-47: createFromRecurring con descripción usa la indicada")
+    void createFromRecurringKeepsGivenDescription() {
+        stubSave();
+        Transaction draft = buildDraft(LocalDate.now(), null);
+        draft.setDescription("Pago de noviembre");
+
+        Transaction result = service.createFromRecurring(buildRecurring('G'), draft);
+
+        assertEquals("Pago de noviembre", result.getDescription());
+    }
+
+    @Test
+    @DisplayName("CA-47: createFromRecurring sin descripción o con una vacía copia la de la plantilla")
+    void createFromRecurringCopiesDescription() {
+        RecurringTransaction origin = buildRecurring('G');
+        stubSave();
+        Transaction withoutDescription = buildDraft(LocalDate.now(), null);
+        Transaction blankDescription = buildDraft(LocalDate.now(), null);
+        blankDescription.setDescription("   ");
+
+        assertEquals("Plantilla gimnasio", service.createFromRecurring(origin, withoutDescription).getDescription());
+        assertEquals("Plantilla gimnasio", service.createFromRecurring(origin, blankDescription).getDescription());
+    }
+
+    @Test
+    @DisplayName("CA-11: createFromRecurring de un gasto con soporte guarda el soporte")
+    void createFromRecurringExpenseWithReceipt() {
+        stubSave();
+
+        Transaction result = service.createFromRecurring(buildRecurring('G'),
+                buildDraft(LocalDate.now(), "recibo.jpg"));
+
+        assertEquals("recibo.jpg", result.getReceiptImage());
+    }
+
+    @Test
+    @DisplayName("CA-37 / RN-06: createFromRecurring de un ingreso con soporte lanza ValidationException y no guarda")
+    void createFromRecurringIncomeWithReceipt() {
+        RecurringTransaction origin = buildRecurring('I');
+        Transaction draft = buildDraft(LocalDate.now(), "recibo.jpg");
+
+        assertThrows(ValidationException.class, () -> service.createFromRecurring(origin, draft));
+
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-49 / RN-16: createFromRecurring con una fecha posterior a hoy lanza ValidationException")
+    void createFromRecurringWithFutureDate() {
+        RecurringTransaction origin = buildRecurring('G');
+        Transaction draft = buildDraft(LocalDate.now().plusDays(1), null);
+
+        assertThrows(ValidationException.class, () -> service.createFromRecurring(origin, draft));
+
+        verify(transactionRepository, never()).save(any());
+    }
+
+    private void stubFindExisting(Transaction existing) {
+        when(transactionRepository.findByIdAndFinancialAccount_AccessAccount_Id(TRANSACTION_ID, USER_ID))
+                .thenReturn(Optional.of(existing));
+    }
+
     private void stubOwnAccount(FinancialAccount account) {
         when(financialAccountRepository.findByIdAndAccessAccount_Id(ACCOUNT_ID, USER_ID))
                 .thenReturn(Optional.of(account));
@@ -260,8 +537,12 @@ class TransactionServiceImplTest {
     }
 
     private FinancialAccount buildAccount(Character status) {
+        return buildAccount(ACCOUNT_ID, status);
+    }
+
+    private FinancialAccount buildAccount(Long id, Character status) {
         return FinancialAccount.builder()
-                .id(ACCOUNT_ID)
+                .id(id)
                 .accessAccount(AccessAccount.builder().id(USER_ID).build())
                 .name("Cuenta de prueba")
                 .status(status)
@@ -269,7 +550,41 @@ class TransactionServiceImplTest {
     }
 
     private Category buildCategory(Character type, AccessAccount owner) {
-        return Category.builder().id(CATEGORY_ID).accessAccount(owner).name("Categoría de prueba").type(type).build();
+        return buildCategory(CATEGORY_ID, type, owner);
+    }
+
+    private Category buildCategory(Long id, Character type, AccessAccount owner) {
+        return Category.builder().id(id).accessAccount(owner).name("Categoría de prueba").type(type).build();
+    }
+
+    private RecurringTransaction buildRecurring(Character categoryType) {
+        return RecurringTransaction.builder()
+                .id(RECURRING_ID)
+                .financialAccount(buildAccount('A'))
+                .category(buildCategory(categoryType, null))
+                .name("Membresía gimnasio")
+                .description("Plantilla gimnasio")
+                .amount(new BigDecimal("99000.00"))
+                .frequency("M")
+                .nextDate(LocalDate.of(2026, 11, 1))
+                .status('A')
+                .build();
+    }
+
+    private Transaction buildExisting() {
+        Transaction existing = buildTransaction();
+        existing.setRecurringTransaction(buildRecurring('G'));
+        existing.setReceiptImage("viejo.jpg");
+        return existing;
+    }
+
+    private Transaction buildChanges(LocalDate date, String receiptImage) {
+        return Transaction.builder()
+                .amount(new BigDecimal("20000.00"))
+                .date(date)
+                .description("Descripción nueva")
+                .receiptImage(receiptImage)
+                .build();
     }
 
     private Transaction buildTransaction() {
