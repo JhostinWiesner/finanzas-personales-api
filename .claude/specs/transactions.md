@@ -5,8 +5,8 @@
 | Slug | `transactions` |
 | Módulo | M3 |
 | Responsable | B — Daniel |
-| Estado | Clarificada (con C-05 provisional) |
-| Última actualización | 2026-11-01 |
+| Estado | Clarificada |
+| Última actualización | 2026-11-04 |
 | Fuentes | `docs/modelo_datos.md` §Convenciones generales, §M2 (fórmula del saldo) y §M3; `.claude/memory/prd.md`; `.claude/memory/conventions.md`; `.claude/memory/architecture.md`; entidades `Transaction` y `RecurringTransaction`; asignación del equipo a la persona B |
 
 ## 1. Contexto y objetivo
@@ -25,14 +25,14 @@ También alimenta el saldo de las cuentas financieras. Un movimiento afecta el s
 
 ## 3. Historias de usuario
 
-Todas las rutas van bajo `/rest/v1`.
+Todas las rutas van bajo `/rest`.
 
 ### HU-01: Consultar mis movimientos
 Como USER quiero listar y consultar mis movimientos para saber en qué se ha ido y de dónde ha venido mi dinero.
 
 **Criterios de aceptación**
 
-- **CA-01** — Dado un usuario con `FINANCE_READ` y movimientos en sus cuentas, cuando lista los movimientos, entonces recibe `200` con una página que contiene solo los suyos.
+- **CA-01** — Dado un usuario con `FINANCE_READ` y movimientos en sus cuentas, cuando lista los movimientos, entonces recibe `200` con una lista que contiene solo los suyos.
 - **CA-02** — Dado un usuario con movimientos en varias cuentas y fechas, cuando lista filtrando por cuenta y rango de fechas, entonces recibe solo los que cumplen esos filtros.
 - **CA-03** — Dado un movimiento propio, cuando lo consulta por id, entonces recibe `200` con su monto, fecha, descripción, soporte, cuenta, categoría con su nombre y tipo, y la referencia al recurrente de origen si la tiene.
 - **CA-04** — Dado un movimiento de otro usuario o inexistente, cuando lo consulta por id, entonces recibe `404`. *(recurso de otro usuario)*
@@ -150,7 +150,7 @@ Como responsable del saldo de cuentas (feature `accounts-categories`) quiero obt
 | RN-19 | Eliminar un movimiento no cambia la próxima fecha de su recurrente de origen. | C-10 |
 | RN-20 | Se puede confirmar antes de la próxima fecha, pero la ocurrencia indicada debe coincidir con la próxima fecha actual; si no, responde `409`. La fecha real del movimiento sigue sujeta a RN-16. | C-11 |
 | RN-21 | Un movimiento en una cuenta archivada no se puede actualizar ni eliminar, y ningún movimiento se puede mover hacia una cuenta archivada. | C-12 |
-| RN-22 | **Provisional:** `cutoffDate` es obligatorio y se devuelve en las respuestas, pero no tiene ninguna regla ni cambia al confirmar. | C-05 |
+| RN-22 | `cutoffDate` es obligatorio y se devuelve en las respuestas, pero no tiene ninguna regla ni cambia al confirmar. | C-05 |
 
 ## 5. Datos calculados
 
@@ -162,7 +162,7 @@ Como responsable del saldo de cuentas (feature `accounts-categories`) quiero obt
 
 | Operación | Propósito | HU |
 |-----------|-----------|----|
-| `GET /transactions` | Listar movimientos propios, con paginación y filtros por cuenta y fechas. | HU-01 |
+| `GET /transactions` | Listar movimientos propios, con filtros por cuenta y fechas. | HU-01 |
 | `GET /transactions/{id}` | Consultar un movimiento. | HU-01 |
 | `POST /transactions` | Crear un movimiento. | HU-02 |
 | `PUT /transactions/{id}` | Actualizar un movimiento. | HU-03 |
@@ -179,7 +179,7 @@ Como responsable del saldo de cuentas (feature `accounts-categories`) quiero obt
 
 - **Necesita de:**
   - `accounts-categories` — solo las entidades de cuentas y categorías, que ya existen, y la forma de validar su pertenencia.
-  - `rest-foundation` — manejo de errores de la API, cadena `/rest/**`, serialización de páginas y MapStruct.
+  - `rest-foundation` — manejo de errores de la API, cadena `/rest/**` y MapStruct.
   - `auth-jwt` — el usuario autenticado y las respuestas `401` y `403`.
 - **Ofrece a:**
   - `accounts-categories` — la suma con signo por cuenta para calcular el saldo.
@@ -193,11 +193,12 @@ Como responsable del saldo de cuentas (feature `accounts-categories`) quiero obt
 - Subir o almacenar archivos: el soporte es solo una URL o ruta, de máximo 1024 caracteres.
 - La confirmación automática de recurrentes: todas las fuentes la describen como una acción de la persona.
 - Cambios en las entidades o en las tablas.
-- Las anotaciones de Swagger de estos controladores: la rama `feature/rest-foundation`, aún sin integrar, las difiere al feature `rest-docs`.
+- Las anotaciones de Swagger de estos controladores: se difieren al feature `rest-docs`.
 
 ## 9. Preguntas abiertas
 
-- [PROVISIONAL] **P5. Significado de `cutoffDate`:** es obligatorio en la entidad, pero ninguna fuente dice qué representa. Mientras el equipo responde (2026-11-02), se trata como dato informativo (C-05, RN-22). Si es fecha de inicio, se agrega una validación con la próxima fecha; si es fecha de corte de factura, también avanza al confirmar.
+- Ninguna.
+
 ## 10. Clarificaciones
 
 ### Ronda 1 — 2026-11-01
@@ -208,7 +209,7 @@ Como responsable del saldo de cuentas (feature `accounts-categories`) quiero obt
 | C-02 | ¿En qué estados se puede confirmar un recurrente? | A) Solo activo · B) Activo y suspendido · C) Cualquiera | A. Solo activo; los demás responden `400`. | HU-06, CA-44, RN-13 |
 | C-03 | ¿Cuánto avanza la frecuencia quincenal? | A) 15 días · B) 14 días · C) Medio mes | A. 15 días. | HU-06, CA-45, RN-14 |
 | C-04 | ¿Desde qué fecha avanza la próxima fecha? | A) Desde su valor anterior · B) Desde la fecha real | A. Desde su valor anterior; en fin de mes se usa el último día del mes. | HU-06, CA-35, CA-46, RN-14 |
-| C-05 | ¿Qué representa `cutoffDate`? | A) Solo un dato guardado · B) Fecha de inicio · C) Preguntar al equipo | **Provisional:** A, solo informativa, para poder avanzar. El equipo lo confirma el 2026-11-02 (P5). | HU-05, RN-22 |
+| C-05 | ¿Qué representa `cutoffDate`? | A) Solo un dato guardado · B) Fecha de inicio · C) Preguntar al equipo | **Provisional:** A, solo informativa, para poder avanzar. Se confirmó en C-13. | HU-05, RN-22 |
 
 **Cambios aplicados a la spec**
 
@@ -252,6 +253,23 @@ Como responsable del saldo de cuentas (feature `accounts-categories`) quiero obt
 - CA-33, CA-43 y RN-08 ajustados para incluir la ocurrencia.
 - CA-53 a CA-56 agregados.
 - RN-20 y RN-21 agregadas.
+
+**Cambios pendientes fuera de la spec** (requieren confirmación)
+
+- Ninguno.
+
+### Ronda 4 — 2026-11-04
+
+| # | Pregunta | Opciones consideradas | Decisión | Afecta a |
+|---|----------|-----------------------|----------|----------|
+| C-13 | ¿Se mantiene `cutoffDate` como dato informativo? (cierra P5) | A) Sí, por el momento · B) Definir una regla | A. Por el momento, es obligatorio y no tiene ninguna regla. Si el equipo define otra cosa, se actualiza esta spec. | HU-05, RN-22 |
+| C-14 | ¿Las rutas y el listado siguen `conventions.md`? | A) Alinear la spec con las convenciones · B) Cambiar las convenciones | A. Rutas bajo `/rest`, sin versión, y listado sin paginación. | HU-01, CA-01, §3, §6, §7 |
+
+**Cambios aplicados a la spec**
+
+- §3, CA-01, §6 y §7 ajustados: sin `/v1` y sin paginación.
+- RN-22 deja de ser provisional y P5 se cierra.
+- §8: `rest-foundation` ya está integrado; Swagger sigue diferido a `rest-docs`.
 
 **Cambios pendientes fuera de la spec** (requieren confirmación)
 

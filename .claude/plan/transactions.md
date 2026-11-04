@@ -6,12 +6,12 @@
 | Spec | [`specs/transactions.md`](../specs/transactions.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-transactions` |
-| Estado | Borrador |
-| Última actualización | 2026-11-01 |
+| Estado | Aprobado |
+| Última actualización | 2026-11-04 |
 
 ## 1. Resumen y trazabilidad
 
-Dos controladores REST delgados sobre dos servicios con las reglas de negocio. Los movimientos se listan con paginación y filtros opcionales. Confirmar un recurrente se resuelve en una sola transacción, y un `UPDATE` condicional sobre `next_date` evita los duplicados sin cambiar el modelo. La suma con signo queda en el repositorio para que la use `accounts-categories`.
+Dos controladores REST delgados sobre dos servicios con las reglas de negocio. Los movimientos se listan con filtros opcionales, sin paginación. Confirmar un recurrente se resuelve en una sola transacción, y un `UPDATE` condicional sobre `next_date` evita los duplicados sin cambiar el modelo. La suma con signo queda en el repositorio para que la use `accounts-categories`.
 
 | HU | Endpoints | Métodos de servicio |
 |----|-----------|---------------------|
@@ -25,13 +25,13 @@ Dos controladores REST delgados sobre dos servicios con las reglas de negocio. L
 
 ## 2. Contrato de la API
 
-Base: `/finanzas-personales/rest/v1`
+Base: `/finanzas-personales/rest`
 
 Todos los endpoints pueden responder también `401`, y `403` si falta el permiso.
 
 | # | Verbo y ruta | Permiso | Request | Response | Éxito | Otros errores |
 |---|--------------|---------|---------|----------|-------|---------------|
-| E1 | `GET /transactions?accountId&from&to&page&size&sort` | `hasAuthority('FINANCE_READ')` | — | `Page<TransactionResponse>` | 200 | 400 |
+| E1 | `GET /transactions?accountId&from&to` | `hasAuthority('FINANCE_READ')` | — | `List<TransactionResponse>` | 200 | 400 |
 | E2 | `GET /transactions/{id}` | `hasAuthority('FINANCE_READ')` | — | `TransactionResponse` | 200 | 404 |
 | E3 | `POST /transactions` | `hasAuthority('FINANCE_WRITE')` | `TransactionRequest` | `TransactionResponse` | 201 + `Location` | 400, 404 |
 | E4 | `PUT /transactions/{id}` | `hasAuthority('FINANCE_WRITE')` | `TransactionRequest` | `TransactionResponse` | 200 | 400, 404 |
@@ -43,7 +43,7 @@ Todos los endpoints pueden responder también `401`, y `403` si falta el permiso
 | E10 | `DELETE /recurring-transactions/{id}` | `hasAuthority('FINANCE_WRITE')` | — | — | 204 | 404, 409 |
 | E11 | `POST /recurring-transactions/{id}/confirm` | `hasAuthority('FINANCE_WRITE')` | `ConfirmRecurringRequest` | `TransactionResponse` | 201 + `Location` del movimiento | 400, 404, 409 |
 
-Página por defecto de E1: `size = 20`, ordenada por `date` descendente. Los filtros son opcionales.
+E1 devuelve la lista ordenada por `date` descendente. Los filtros son opcionales.
 
 Ejemplo de E11, `POST /recurring-transactions/1/confirm`:
 
@@ -122,14 +122,14 @@ Los dos usan `@Mapper(componentModel = "spring", unmappedTargetPolicy = Reportin
 
 | Mapper | Método | Notas de `@Mapping` |
 |--------|--------|---------------------|
-| `TransactionMapper` | `entityToDto` (uno y lista) | Aplana `financialAccount.id`, `financialAccount.name`, `category.id`, `category.name`, `category.type` y `recurringTransaction.id` |
+| `TransactionMapper` | `entityToDto` | Aplana `financialAccount.id`, `financialAccount.name`, `category.id`, `category.name`, `category.type` y `recurringTransaction.id` |
 | | `dtoToEntity(TransactionRequest)` | Ignora `id`, `financialAccount`, `category` y `recurringTransaction` |
 | | `dtoToEntity(ConfirmRecurringRequest)` | Igual que el anterior; `occurrence` no pasa a la entidad |
-| | `updateEntityFromDto` | Igual que `dtoToEntity` |
-| `RecurringTransactionMapper` | `entityToDto` (uno y lista) | Aplana cuenta y categoría, igual que arriba |
+| `RecurringTransactionMapper` | `entityToDto` | Aplana cuenta y categoría, igual que arriba |
 | | `dtoToEntity` | Ignora `id`, `financialAccount`, `category`, `status` y `transactions` |
 | | `dtoToEntity(RecurringTransactionUpdateRequest)` | Ignora `id`, `financialAccount`, `category` y `transactions`; `status` pasa de `String` a `Character` |
-| | `updateEntityFromDto` | Igual que `dtoToEntity(RecurringTransactionUpdateRequest)` |
+
+Las listas se convierten en el controlador: `.stream().map(mapper::entityToDto).toList()`.
 
 ## 5. Repositorios
 
@@ -143,7 +143,7 @@ public interface ITransactionRepository
 
     @Override
     @EntityGraph(attributePaths = {"financialAccount", "category"})
-    Page<Transaction> findAll(Specification<Transaction> spec, Pageable pageable);
+    List<Transaction> findAll(Specification<Transaction> spec, Sort sort);
 
     // La usa IBalanceService (accounts-categories).
     @Query("""
@@ -191,7 +191,7 @@ Optional<Category> findVisibleById(@Param("id") Long id, @Param("accessAccountId
 
 ```java
 public interface ITransactionService {
-    Page<Transaction> findAll(Long accessAccountId, Long financialAccountId, LocalDate from, LocalDate to, Pageable pageable);
+    List<Transaction> findAll(Long accessAccountId, Long financialAccountId, LocalDate from, LocalDate to);
     Transaction findById(Long accessAccountId, Long id);
     Transaction create(Long accessAccountId, Transaction transaction, Long financialAccountId, Long categoryId);
     Transaction update(Long accessAccountId, Long id, Transaction changes, Long financialAccountId, Long categoryId);
@@ -213,7 +213,7 @@ Clases: `TransactionServiceImpl` y `RecurringTransactionServiceImpl`, con `@Tran
 
 | Método | Reglas | Validaciones y excepciones, en orden | Tx |
 |--------|--------|--------------------------------------|----|
-| `Transaction.findAll` | RN-01 | Arma una `Specification` con el dueño y los filtros presentes. Una cuenta ajena en el filtro devuelve una página vacía. | Lectura |
+| `Transaction.findAll` | RN-01 | Arma una `Specification` con el dueño y los filtros presentes, y ordena por `date` descendente. Una cuenta ajena en el filtro devuelve una lista vacía. | Lectura |
 | `Transaction.findById` | RN-01 | Ajeno o inexistente → `EntityNotFoundException` | Lectura |
 | `Transaction.create` | RN-03 a RN-06, RN-15, RN-16 | Cuenta ajena → `EntityNotFoundException`; cuenta archivada → `ValidationException`; categoría no visible → `EntityNotFoundException`; fecha futura y soporte en ingreso → `ValidationException` | `@Transactional` |
 | `Transaction.update` | RN-03, RN-06, RN-16, RN-17, RN-21 | Ajeno → `EntityNotFoundException`; **cuenta actual archivada** → `ValidationException`; después, las mismas validaciones de `create` sobre los valores nuevos. Copia los campos editables; nunca la referencia al recurrente. | `@Transactional` |
@@ -253,7 +253,7 @@ Las anotaciones de Swagger no se agregan todavía: springdoc no está en el clas
 
 | Caso | Cubre | Resultado esperado |
 |------|-------|--------------------|
-| `findAll` con y sin filtros | CA-01, CA-02 | Consulta con `Specification` y devuelve la página |
+| `findAll` con y sin filtros | CA-01, CA-02 | Consulta con `Specification` y devuelve la lista |
 | `findById` propio | CA-03 | Devuelve el movimiento |
 | `findById` ajeno o inexistente | CA-04, RN-01 | `EntityNotFoundException` |
 | `create` válido, con categoría global y propia | CA-07 | Guarda con cuenta y categoría |
@@ -313,14 +313,35 @@ Mockito no ejecuta JPQL, así que estas consultas se prueban contra H2.
 
 **`TransactionMapperTest` y `RecurringTransactionMapperTest`**: aplanado de cuenta y categoría, conversión de `status`, y campos ignorados.
 
+**`TransactionRestControllerTest` y `RecurringTransactionRestControllerTest`** (`@SpringBootTest @AutoConfigureMockMvc`, en `src/test/java/com/icesi/controller/rest/`)
+
+Prueban la capa HTTP sin depender de `auth-jwt`. El usuario se simula con `.with(user(new SecurityUser(...)))`. La cadena `/rest/**`, `@PreAuthorize`, la validación, los mappers y `RestExceptionHandler` son los reales; los servicios se reemplazan con `@MockitoBean`, porque sus reglas ya se prueban arriba.
+
+| Caso | Cubre | Resultado esperado |
+|------|-------|--------------------|
+| Sin usuario, en lectura y escritura | CA-05 | `401` |
+| Sin `FINANCE_READ` al consultar | CA-06, CA-23 | `403` con `ProblemDetail`; no llama al servicio |
+| Sin `FINANCE_WRITE` al crear, actualizar, eliminar o confirmar | CA-14, CA-32, CA-39 | `403` con `ProblemDetail`; no llama al servicio |
+| Movimiento con monto en cero, negativo, con 3 decimales o sin campos obligatorios, al crear y al actualizar | CA-09, CA-19 | `400` con `errors` por campo; no llama al servicio |
+| Recurrente con frecuencia o estado inválidos, monto no positivo o sin campos obligatorios | CA-26 | `400` con `errors` por campo |
+| Confirmación sin monto, fecha u ocurrencia, o con monto no positivo | CA-43 | `400` con `errors` por campo |
+| Listar y consultar por id | CA-01, CA-03, CA-20, CA-21 | `200` con cuenta y categoría aplanadas |
+| El servicio recibe el id del usuario autenticado | RN-01, RN-02 | Se verifica la llamada con el `id` del `SecurityUser` |
+| Crear un movimiento y un recurrente | CA-07, CA-24 | `201` con `Location` |
+| Confirmar | CA-33 | `201` con `Location` del movimiento creado |
+| Eliminar | CA-17, CA-29 | `204` sin cuerpo |
+| El servicio lanza `EntityNotFoundException` | CA-04, CA-18, CA-22, CA-31, CA-38 | `404` con `ProblemDetail` |
+| El servicio lanza `ValidationException` | CA-10, CA-44 | `400` con `ProblemDetail` |
+| El servicio lanza `ConflictException` | CA-30, CA-53 | `409` con `ProblemDetail` |
+
 **Lo que estas pruebas no cubren:**
 
-- **Validación de DTOs, códigos HTTP y permisos** (CA-05, CA-06, CA-09, CA-14, CA-19, CA-23, CA-26, CA-32, CA-39, CA-43): se comprueban en Postman, cuando existan `rest-foundation` y `auth-jwt`.
+- **El token real** (login, firma y vencimiento) **y el flujo completo contra la base de datos:** se comprueban en Postman cuando exista `auth-jwt`.
 - **CA-55 con hilos simultáneos reales:** se prueba la lógica del `UPDATE` condicional, pero no dos peticiones paralelas, porque esa prueba sería inestable.
 
 ## 9. Datos falsos
 
-**Fixtures de prueba:** métodos `buildAccessAccount()`, `buildAccount(status)`, `buildCategory(type)`, `buildTransaction()` y `buildRecurring(frequency, status, nextDate)`. Las pruebas `@DataJpaTest` crean sus propios datos con `TestEntityManager` y no dependen de los ids de `data.sql`.
+**Fixtures de prueba:** métodos `buildAccessAccount()`, `buildAccount(status)`, `buildCategory(type)`, `buildTransaction()`, `buildRecurring(frequency, status, nextDate)` y `buildSecurityUser(id, permisos)`. Las pruebas `@DataJpaTest` crean sus propios datos con `TestEntityManager` y no dependen de los ids de `data.sql`.
 
 **`data.sql` (dev), agregado al final.** Hace falta porque la semilla no tiene un usuario sin permisos financieros (para el `403`) ni una cuenta archivada:
 
@@ -342,45 +363,59 @@ VALUES (
 
 El movimiento usa Transporte en septiembre para no alterar los presupuestos semilla de octubre.
 
-## 10. Postman (carpeta `02 Transactions`)
+## 10. Postman (carpeta `Transactions`)
 
-Se ejecuta con `token` de Laura, obtenido en `00 Auth`. Las fechas son fijas para no depender del día de la ejecución. Los movimientos de prueba usan Transporte (categoría 2), que no tiene presupuesto semilla.
+Colección: `src/test/postman/finanzas-personales.postman_collection.json`. **Bloqueada por `auth-jwt`**, que crea la colección y la carpeta `0 - Login`.
+
+Las rutas se escriben completas (`{{baseUrl}}/rest/transactions`) y cada request lleva `Authorization: Bearer {{tokenUser}}`, salvo donde se indica otra cosa. Las fechas son fijas para no depender del día de la ejecución. Los movimientos de prueba usan Transporte (categoría 2), que no tiene presupuesto semilla.
+
+Variables de colección de este feature: `transactionId`, `recurringId`, `recurringNextDate`, `confirmedTransactionId`, `tokenNoPermissions` y `archivedAccountId`.
+
+**`Casos felices`**
 
 | Orden | Request | Variables | Tests |
 |-------|---------|-----------|-------|
-| 1 | `POST {{baseUrl}}/auth/login` como `sin.permisos` | guarda `noPermToken` | 200 |
-| 2 | `POST /transactions` gasto con soporte | guarda `transactionId` | 201, `Location`, soporte |
-| 3 | `GET /transactions?accountId=2&from=2026-10-01&to=2026-10-31` | — | 200, solo cuenta 2 y en rango |
-| 4 | `GET /transactions/{{transactionId}}` | — | 200, campos iguales |
-| 5 | `PUT /transactions/{{transactionId}}` | — | 200, monto nuevo |
-| 6 | `POST /transactions` ingreso (categoría 3) con soporte | — | 400 |
-| 7 | `POST /transactions` con monto 0 | — | 400, `errors.amount` |
-| 8 | `POST /transactions` con fecha `2099-01-01` | — | 400 |
-| 9 | `POST /transactions` en la cuenta archivada | usa `archivedAccountId` | 400 |
-| 10 | `POST /transactions` en la cuenta 3 (de Mateo) | — | 404 |
-| 11 | `GET /transactions/{{transactionId}}` sin token | — | 401 |
-| 12 | `GET /transactions` con `noPermToken` | — | 403 |
-| 13 | `POST /recurring-transactions` mensual | guarda `recurringId`, `recurringNextDate` | 201, estado `A` |
-| 14 | `GET /recurring-transactions` | — | 200, solo propios |
-| 15 | `GET /recurring-transactions/{{recurringId}}` | — | 200 |
-| 16 | `PUT /recurring-transactions/{{recurringId}}` | — | 200 |
-| 17 | `POST .../{{recurringId}}/confirm` sin `occurrence` | — | 400 |
-| 18 | `POST .../{{recurringId}}/confirm` con fecha `2099-01-01` | — | 400 |
-| 19 | `POST .../{{recurringId}}/confirm` válido | guarda `confirmedTransactionId` | 201, categoría copiada, referencia |
-| 20 | Repite la petición 19 (doble clic) | — | 409 |
-| 21 | `GET /recurring-transactions/{{recurringId}}` | actualiza `recurringNextDate` | Fecha avanzó un mes |
-| 22 | `DELETE /recurring-transactions/{{recurringId}}` con movimiento | — | 409 |
-| 23 | `PUT` el recurrente a estado `S` y confirmar | — | 200 y luego 400 |
-| 24 | `GET /recurring-transactions/2` (de Mateo) | — | 404 |
-| 25 | `POST /recurring-transactions` con `noPermToken` | — | 403 |
-| 26 | `DELETE /transactions/{{confirmedTransactionId}}` | — | 204 |
-| 27 | `GET /recurring-transactions/{{recurringId}}` | — | Fecha sin cambios (CA-52) |
-| 28 | `DELETE /recurring-transactions/{{recurringId}}` | — | 204 |
-| 29 | `DELETE /transactions/{{transactionId}}` | — | 204 |
+| 1 | `POST /rest/transactions` gasto con soporte | guarda `transactionId` | 201, `Location`, soporte |
+| 2 | `GET /rest/transactions?accountId=2&from=2026-10-01&to=2026-10-31` | — | 200, solo cuenta 2 y en rango |
+| 3 | `GET /rest/transactions/{{transactionId}}` | — | 200, campos iguales |
+| 4 | `PUT /rest/transactions/{{transactionId}}` | — | 200, monto nuevo |
+| 5 | `POST /rest/recurring-transactions` mensual | guarda `recurringId`, `recurringNextDate` | 201, estado `A` |
+| 6 | `GET /rest/recurring-transactions` | — | 200, solo propios |
+| 7 | `GET /rest/recurring-transactions/{{recurringId}}` | — | 200 |
+| 8 | `PUT /rest/recurring-transactions/{{recurringId}}` | — | 200 |
+| 9 | `POST /rest/recurring-transactions/{{recurringId}}/confirm` válido | guarda `confirmedTransactionId` | 201, categoría copiada, referencia |
+| 10 | `GET /rest/recurring-transactions/{{recurringId}}` | actualiza `recurringNextDate` | Fecha avanzó un mes |
 
-Si `GET /accounts/{id}/balance` ya existe, se agregan comprobaciones del saldo después de las peticiones 2, 13, 19 y 26 (CA-08, CA-17, CA-25, CA-36).
+**`Casos de error`**
 
-La colección se exporta desde el workspace compartido a `postman/`. El JSON no se edita a mano.
+Las últimas cuatro peticiones son la limpieza de la carpeta: necesitan que ya hayan corrido los errores que usan esos recursos.
+
+| Orden | Request | Variables | Tests |
+|-------|---------|-----------|-------|
+| 11 | `POST /rest/public/auth/login` como `sin.permisos` | guarda `tokenNoPermissions` | 200 |
+| 12 | `POST /rest/transactions` ingreso (categoría 3) con soporte | — | 400 |
+| 13 | `POST /rest/transactions` con monto 0 | — | 400, `errors.amount` |
+| 14 | `POST /rest/transactions` con fecha `2099-01-01` | — | 400 |
+| 15 | `POST /rest/transactions` en la cuenta archivada | usa `archivedAccountId` | 400 |
+| 16 | `POST /rest/transactions` en la cuenta 3 (de Mateo) | — | 404 |
+| 17 | `GET /rest/transactions/{{transactionId}}` sin token | — | 401 |
+| 18 | `GET /rest/transactions` con `tokenNoPermissions` | — | 403 |
+| 19 | `POST .../{{recurringId}}/confirm` sin `occurrence` | — | 400 |
+| 20 | `POST .../{{recurringId}}/confirm` con fecha `2099-01-01` | — | 400 |
+| 21 | Repite la petición 9, con la ocurrencia anterior (doble clic) | — | 409 |
+| 22 | `DELETE /rest/recurring-transactions/{{recurringId}}` con movimiento | — | 409 |
+| 23 | `GET /rest/recurring-transactions/2` (de Mateo) | — | 404 |
+| 24 | `POST /rest/recurring-transactions` con `tokenNoPermissions` | — | 403 |
+| 25 | `PUT /rest/recurring-transactions/{{recurringId}}` a estado `S` | — | 200 |
+| 26 | `POST .../{{recurringId}}/confirm` en estado `S` | — | 400 |
+| 27 | `DELETE /rest/transactions/{{confirmedTransactionId}}` | — | 204 |
+| 28 | `GET /rest/recurring-transactions/{{recurringId}}` | — | Fecha sin cambios (CA-52) |
+| 29 | `DELETE /rest/recurring-transactions/{{recurringId}}` | — | 204 |
+| 30 | `DELETE /rest/transactions/{{transactionId}}` | — | 204 |
+
+Si `GET /rest/accounts/{id}/balance` ya existe, se agregan comprobaciones del saldo después de las peticiones 1, 5, 9 y 27 (CA-08, CA-17, CA-25, CA-36).
+
+La colección se exporta desde el workspace compartido a `src/test/postman/`. El JSON no se edita a mano.
 
 ## 11. Riesgos y decisiones
 
@@ -388,23 +423,20 @@ La colección se exporta desde el workspace compartido a `postman/`. El JSON no 
 
 - **`UPDATE` condicional para el control de duplicados.** Descartados: `@Version`, porque cambia la entidad y la tabla; y una ventana de tiempo o un token, por lo visto en C-11.
 - **`Specification` para los filtros de E1.** Descartado: JPQL con `:param IS NULL`, porque PostgreSQL puede fallar al no poder inferir el tipo de un parámetro de fecha nulo.
+- **Pruebas MockMvc con usuario simulado.** Así los códigos HTTP y los permisos quedan probados sin esperar a `auth-jwt`. Descartado: dejarlos solo para Postman, que sigue bloqueado.
 - **Las reglas de fecha y soporte van en el servicio**, no en anotaciones del DTO, para probarlas con Mockito junto con las demás.
-- **Un filtro con cuenta ajena devuelve una página vacía**, no `404`. La spec no lo define, y así no se revela si la cuenta existe.
-- **Un filtro con `from` posterior a `to` devuelve una página vacía.** La spec no define otra regla, así que no se agrega.
+- **Un filtro con cuenta ajena devuelve una lista vacía**, no `404`. La spec no lo define, y así no se revela si la cuenta existe.
+- **Un filtro con `from` posterior a `to` devuelve una lista vacía.** La spec no define otra regla, así que no se agrega.
 
 **Riesgos y puntos abiertos**
 
-- **Dependencia para compilar:** MapStruct solo está en `origin/feature/rest-foundation`, que aún no tiene PR. Sin esa rama, los mappers no compilan.
-- **Dependencia para probar:** sin `rest-foundation`, el `GlobalExceptionHandler` de MVC atraparía los errores de la API y redirigiría. Sin `auth-jwt` no hay Postman.
+- **Dependencia para probar:** sin `auth-jwt` no hay token real, así que Postman y la verificación final quedan bloqueados. Mientras tanto, las pruebas MockMvc cubren la capa HTTP.
 - **Repositorios de Jhostin:** las dos consultas de la sección 5 pueden chocar con las suyas. Hay que acordar los nombres.
-- **`@PreAuthorize` y el manejo de errores:** el `RestExceptionHandler` de `rest-foundation` debe dejar pasar `AccessDeniedException`. Si la atrapa como error genérico, el `403` se convertiría en `500`.
-- **`sort` inválido en E1:** un campo inexistente lanza `PropertyReferenceException`. `rest-foundation` debería responderlo como `400`.
 - **Literal `'I'` en JPQL contra un campo `Character`:** no lo he ejecutado. La primera tarea lo comprueba con `@DataJpaTest`; si falla, se pasa como parámetro.
 - **Zona horaria:** "hoy" usa `LocalDate.now()`, es decir, la hora del servidor. Si Tomcat no está en hora de Colombia, RN-16 puede fallar en la noche.
-- **`cutoffDate` provisional:** si el equipo define una regla, se agrega en `create` y `update`, o en el paso 6 de `confirm`.
+- **`cutoffDate` informativo por el momento (C-13):** si el equipo define una regla, se agrega en `create` y `update`, o en el paso 6 de `confirm`.
 - **Fin de mes:** un recurrente del 31 que pasa a febrero se queda en el 28 en los meses siguientes. Es consecuencia de avanzar desde el valor anterior (C-04).
 - **Recurrente hacia una cuenta archivada:** la spec no dice si `update` puede moverlo ahí. Este plan no lo bloquea, porque `confirm` ya lo rechaza después.
-- **`updateEntityFromDto` no se usa:** `conventions.md` lo marca como obligatorio, pero `update` necesita ver la cuenta original antes de cambiarla (RN-21), así que el servicio copia los campos desde `changes`. El método se declara para cumplir la convención.
-- **Datos semilla:** `archivedAccountId` depende del orden de `data.sql`. Si otro integrante agrega cuentas antes, hay que ajustar la variable del environment.
+- **Datos semilla:** `archivedAccountId` depende del orden de `data.sql`. Si otro integrante agrega cuentas antes, hay que ajustar la variable de colección.
 
-**Cambios propuestos a la memoria:** ninguno por ahora. La versión de Swagger y `rest-docs` ya se actualizan en la rama de Jhostin.
+**Cambios propuestos a la memoria:** ninguno.
