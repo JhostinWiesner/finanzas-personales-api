@@ -12,7 +12,7 @@
 ## Progreso
 
 - [x] T01 — Consultas de repositorio
-- [ ] T02 — `TransactionService`: consultar y crear
+- [x] T02 — `TransactionService`: consultar y crear
 - [ ] T03 — `TransactionService`: actualizar, eliminar y crear desde recurrente
 - [ ] T04 — `RecurringTransactionService`: consultar, crear, actualizar y eliminar [P con T02 y T03]
 - [ ] T05 — `RecurringTransactionService`: confirmar
