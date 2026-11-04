@@ -47,3 +47,4 @@
 
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
+| T01 | `1756f6e` | 5 | 12 | Ninguna. Se agregaron pruebas de `existsByRecurringTransaction_Id`, del listado de recurrentes y de `findAll(Specification, Sort)`, además de los casos del plan §8. |

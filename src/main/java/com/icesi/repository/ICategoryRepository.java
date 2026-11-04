@@ -10,7 +10,6 @@ import com.icesi.model.Category;
 
 public interface ICategoryRepository extends JpaRepository<Category, Long> {
 
-    /** Finds a category the user may use: a global one or one of their own. */
     @Query("""
             SELECT c FROM Category c
             WHERE c.id = :id AND (c.accessAccount IS NULL OR c.accessAccount.id = :accessAccountId)

@@ -25,7 +25,6 @@ public interface ITransactionRepository
     @EntityGraph(attributePaths = {"financialAccount", "category"})
     List<Transaction> findAll(Specification<Transaction> spec, Sort sort);
 
-    /** Signed sum of an account's transactions: income adds, expense subtracts. Used by IBalanceService. */
     @Query("""
             SELECT COALESCE(SUM(CASE WHEN c.type = 'I' THEN t.amount ELSE -t.amount END), 0)
             FROM Transaction t JOIN t.category c
