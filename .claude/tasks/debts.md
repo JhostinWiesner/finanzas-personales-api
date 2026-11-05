@@ -6,13 +6,13 @@
 | Plan | [Deudas y abonos](../plan/debts.md) |
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
-| Estado | Borrador — tareas propuestas y bloqueadas; no ejecutables |
+| Estado | En curso — lote T00–T03 autorizado el 2026-11-04 |
 | Última actualización | 2026-11-04 |
 | Rama | `feature/rest-debts` |
 
 ## Condición de ejecución
 
-Este checklist completa el primer commit documental solicitado por la persona. No declara la spec Clarificada ni el plan Aprobado. Todas las tareas de código dependen de T00 y de una autorización posterior para iniciar implementación.
+El primer commit creó este checklist. Juan José autorizó ahora tres o cuatro commits y resolvió C-02/C-03. La tanda actual comprende T00–T03; no incluye DTOs, controladores ni M6. La spec está Clarificada y el plan aprobado para este lote.
 
 Orden: repositorios → servicios y pruebas → DTOs/mappers → controladores → Postman → verificación.
 Una tarea autorizada por iteración, pruebas en el mismo commit. Antes de cada commit de implementación: `./mvnw clean test` (PowerShell: `.\mvnw.cmd clean test`); al cerrar: `./mvnw clean verify`. No tocar MVC, módulos ajenos ni archivos generados a mano.
@@ -23,7 +23,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 
 ## Progreso
 
-- [ ] T00 — Aclarar la spec y aprobar el plan
+- [x] T00 — Aclarar la spec y aprobar el plan
 - [ ] T01 — Consultas de deuda y pagos con aislamiento
 - [ ] T02 — Servicio CRUD de deudas y saldo
 - [ ] T03 — Servicio de pagos, cierre y reapertura
@@ -50,12 +50,12 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 
 **Cambios**
 
-Resolver total editable y política de fechas. Registrar las respuestas, completar CA-06/07/13 y sus pruebas, cambiar spec a Clarificada y plan a Aprobado solo tras revisión expresa. Activar tareas como Pendiente después; no marcar trabajo futuro completado.
+Decisiones recibidas: se permite total >= abonado con recálculo, vencimiento >= origen y abono entre origen y hoy. Se registra la autorización de ejecutar T01–T03; las demás tareas continúan pendientes.
 
 **Validación**
 
 Enlaces y trazabilidad completos; ninguna pregunta abierta en la spec antes de autorizar código.
-No ejecutar código hasta aprobar los documentos.
+Documentos actualizados con las respuestas expresas y el lote autorizado. Validar baseline con clean test antes del commit documental.
 
 
 **Commit previsto:** `docs(debts): clarify and approve debt design (debts T00)`

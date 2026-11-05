@@ -5,7 +5,7 @@
 | Slug | `debts` |
 | Módulo | M5 |
 | Responsable | C — Juan José Aponza |
-| Estado | Borrador |
+| Estado | Clarificada |
 | Última actualización | 2026-11-04 |
 | Fuentes | `docs/modelo_datos.md` §M5; `.claude/memory/{prd,architecture,conventions}.md`; reparto del equipo del 2026-10-31 |
 
@@ -13,7 +13,7 @@
 
 Permitir a cada persona registrar lo que debe o le deben y sus abonos. Es un registro unilateral: la contraparte es texto libre y no necesita una cuenta en la plataforma. El saldo pendiente se calcula y una deuda saldada se cierra automáticamente.
 
-Esta spec y sus documentos hermanos se preparan juntos por petición de la persona, como primer commit documental. El plan y las tareas son propuestas no ejecutables hasta aclarar las preguntas y aprobar el diseño. No hay implementación autorizada por estos documentos.
+El primer commit fue documental. El 2026-11-04 Juan José autorizó empezar en esta rama con tres o cuatro commits y respondió C-02/C-03. Queda autorizado el lote T00–T03 de deudas; no se adelantan DTOs, controladores ni planes de ahorro.
 
 ## 2. Actores y permisos
 
@@ -39,7 +39,7 @@ Como usuario quiero crear y corregir mis deudas para mantener un registro propio
 
 - **CA-05** — Dados contraparte, tipo `D` o `A`, monto positivo de hasta 12 enteros y 2 decimales y fechas válidas, cuando crea una deuda, entonces recibe `201`, `Location` y el recurso con estado inicial `P`.
 - **CA-06** — Dados monto cero/negativo, precisión excesiva, campos obligatorios ausentes o tipo distinto de `D`/`A`, cuando crea o actualiza, entonces recibe `400` y no cambia ningún registro.
-- **CA-07** — Dada una deuda propia con campos editables válidos, cuando la actualiza, entonces recibe `200` sin cambiar su propietario ni id. Los límites al modificar el monto y las fechas se resuelven en C-02/C-03.
+- **CA-07** — Dada una deuda propia con abonos de 60000.00, cuando cambia su total a 60000.00, entonces queda `C`; si lo aumenta a 80000.00 queda `P`; si intenta reducirlo a 59999.99 recibe `400` y la deuda no cambia. Actualizar no modifica propietario ni id.
 - **CA-08** — Dada una deuda propia sin abonos, cuando la elimina, entonces recibe `204`; con abonos recibe `409`, sin borrar el historial.
 - **CA-09** — Dada una deuda ajena, cuando intenta modificarla o eliminarla, entonces recibe `404` y la deuda no cambia.
 
@@ -66,6 +66,12 @@ Como usuario quiero que mis datos financieros sean privados y los errores sean c
 - **CA-19** — Dado un usuario autenticado sin el permiso de lectura/escritura correspondiente, cuando llama la operación, entonces recibe `403`.
 - **CA-20** — Dada una petición inválida autenticada, cuando falla validación, entonces recibe `ProblemDetail` y, para errores de campos, la propiedad `errors`.
 
+### Fechas — criterios transversales de HU-02/HU-03/HU-04
+
+- **CA-21** — Dado vencimiento anterior al origen, cuando crea/actualiza deuda, entonces recibe `400`; fechas iguales son válidas.
+- **CA-22** — Dado un pago con fecha anterior al origen o posterior a hoy, cuando lo crea/actualiza, entonces recibe `400`; origen y hoy son límites incluidos. Hoy se interpreta en `America/Bogota`, propuesta técnica para el entorno del curso.
+- **CA-23** — Dada una deuda con un pago del 2026-11-02, cuando se intenta mover su origen al 2026-11-03, entonces recibe `400` sin cambios, porque invalidaría un pago existente.
+
 ## 4. Reglas de negocio
 
 | Id | Regla | Origen |
@@ -78,6 +84,8 @@ Como usuario quiero que mis datos financieros sean privados y los errores sean c
 | RN-06 | No borrar físicamente deudas que tengan pagos. | Convenciones: borrado y dependencias |
 | RN-07 | Cambios que alteren el saldo deben ser atómicos y conservar RN-04 bajo concurrencia. | Consecuencia de RN-04/RN-05; solución técnica propuesta en plan |
 | RN-08 | Editar/eliminar abonos recalcula el estado: `C` si pendiente cero; `P` si vuelve a existir saldo. | Decisión de Juan José, C-01, 2026-11-04 |
+| RN-09 | El total editable debe ser >= abonado; recalcular estado tras cambiarlo. | Decisión de Juan José, C-02, 2026-11-04 |
+| RN-10 | Vencimiento >= origen; abonos entre origen y hoy, inclusive. Editar origen no invalida pagos existentes. | Decisión de Juan José, C-03, 2026-11-04; consecuencia de conservar las fechas válidas |
 
 ## 5. Datos calculados
 
@@ -96,7 +104,7 @@ Los abonos no tienen cuenta financiera asociada en el modelo; no se convierten e
 | Crear / actualizar / eliminar deuda | CRUD con pertenencia y dependencias. | HU-02 |
 | Consultar saldo de deuda | Total, abonado y pendiente. | HU-01 |
 | Listar / consultar abonos de deuda | Registros propios anidados. | HU-04 |
-| Crear / actualizar / eliminar abono | Registrar pagos y corregirlos; estado sujeto a C-01. | HU-03, HU-04 |
+| Crear / actualizar / eliminar abono | Registrar pagos, corregirlos y recalcular estado según RN-08. | HU-03, HU-04 |
 
 ## 7. Dependencias
 
@@ -112,8 +120,7 @@ Los abonos no tienen cuenta financiera asociada en el modelo; no se convierten e
 
 ## 9. Preguntas abiertas
 
-- **C-02 [NECESITA ACLARACIÓN]** Al editar el total de una deuda con abonos, ¿se admite si total >= abonado y se recalcula el estado? Propuesta: sí; rechazar un total inferior a lo abonado.
-- **C-03 [NECESITA ACLARACIÓN]** ¿Se exige vencimiento >= origen, fecha de abono >= origen y fechas no futuras para pagos? Propuesta: vencimiento >= origen y abono >= origen; confirmar si se permite registrar pagos futuros.
+Ninguna para el lote de deudas T00–T03. Las preguntas de `savings-plans` continúan en su propia spec.
 
 ## 10. Clarificaciones
 
@@ -123,4 +130,11 @@ Los abonos no tienen cuenta financiera asociada en el modelo; no se convierten e
 |----|----------|----------|----------|----------|
 | C-01 | ¿Reabrir al corregir/eliminar un abono y volver a quedar pendiente? | Recalcular y reabrir / prohibir cambios sobre cerradas | Juan José: «Sí, recalcular y reabrir». | CA-17, RN-08; actualización y eliminación de abonos |
 
-Se incorporó la decisión a CA-17 y RN-08. C-02/C-03 siguen abiertas; la spec permanece en Borrador. Registrar la decisión no equivale a aprobar el diseño completo.
+### Ronda 2 — 2026-11-04
+
+| Id | Pregunta | Opciones | Decisión | Afecta a |
+|----|----------|----------|----------|----------|
+| C-02 | ¿Se permite modificar total si no baja de lo abonado? | Permitir y recalcular / impedir con abonos | Juan José: «Sí, permitirlo y recalcular». | CA-07, RN-09 |
+| C-03 | ¿Qué fechas de deuda y pagos son válidas? | Vencimiento >= origen, abono entre origen y hoy / permitir futuros | Juan José: «Vencimiento ≥ origen; abono entre origen y hoy». | CA-21..23, RN-10 |
+
+Las decisiones actualizan el plan y las tareas. La petición de empezar autoriza ejecución del primer lote de deudas; no equivale a declarar implementados todos los endpoints.

@@ -44,8 +44,10 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 | Feature | Spec | Plan | Tareas | Estado inicial |
 |---------|------|------|--------|----------------|
-| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Borradores para revisión; preguntas abiertas. |
+| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Spec clarificada; lote T00–T03 autorizado el 2026-11-04. |
 | `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Borradores para revisión; preguntas abiertas. |
+
+Informe parcial de ejecución de M5: [debts-report](.claude/tasks/debts-report.md).
 
 Estos seis documentos se preparan juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 

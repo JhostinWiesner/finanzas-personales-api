@@ -6,7 +6,7 @@
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
 | Rama | `feature/rest-debts` desde `develop` |
-| Estado | Borrador — propuesta no ejecutable hasta clarificar la spec y aprobar este plan |
+| Estado | Aprobado para el lote T00–T03; resto pendiente de ejecución |
 | Última actualización | 2026-11-04 |
 
 ## 1. Objetivo, arquitectura y trazabilidad
@@ -28,8 +28,8 @@
 - Rutas `/rest`, servlet `/finanzas-personales`; entidades y MVC sin cambios.
 - `BigDecimal`, máximo 12 enteros/2 decimales; comparaciones con `compareTo`; sin redondeo de entrada ni saldos persistidos.
 - No agregar librerías, permisos ni mecanismos propios de autenticación/errores.
-- C-02/C-03 de la spec son condiciones de aprobación. El diseño propuesto no las resuelve por silencio.
-- El primer commit es documental. Nada de este plan se marca implementado.
+- C-02/C-03 resueltas expresamente el 2026-11-04: total >= abonado, vencimiento >= origen y abonos entre origen y hoy. Hoy usa America/Bogota; no imponer prohibición adicional de origen futuro a la deuda.
+- El primer commit fue documental. Juan José autorizó una tanda de cuatro commits T00–T03; los demás siguen pendientes y no se marcan implementados.
 
 ## 2. Contrato propuesto de API
 
@@ -72,7 +72,7 @@ Records en `dto/request` y `dto/response`:
 - Contraparte: `@NotBlank(message="La contraparte es obligatoria.")`, `@Size(max=150)`; descripción `@Size(max=255)`.
 - Tipo: `@NotBlank`, `@Pattern(regexp="[DA]", message="El tipo debe ser D o A.")`.
 - Montos: `@NotNull`, `@Positive(message="El monto debe ser mayor que cero.")`, `@Digits(integer=12,fraction=2,message="El monto admite hasta 12 enteros y 2 decimales.")`.
-- Fechas: `@NotNull(message="La fecha es obligatoria.")`. Validación cruzada en servicio después de resolver C-03.
+- Fechas: `@NotNull(message="La fecha es obligatoria.")`. Servicio exige vencimiento >= origen; fecha de abono entre origen y hoy (America/Bogota), inclusive. Al cambiar origen, rechazar si existen pagos anteriores al nuevo origen.
 - Estado se asigna en servicio: no se permite saltarse el cierre/reapertura mediante PUT.
 
 ## 4. Mappers
@@ -100,6 +100,7 @@ Optional<Debt> findOwnedByIdForUpdate(Long id, Long accessAccountId);
 List<DebtPayment> findByDebtIdAndDebtAccessAccountId(Long debtId, Long accessAccountId);
 Optional<DebtPayment> findByIdAndDebtIdAndDebtAccessAccountId(Long id, Long debtId, Long accessAccountId);
 boolean existsByDebtId(Long debtId);
+boolean existsByDebtIdAndDateBefore(Long debtId, LocalDate date);
 BigDecimal sumByDebtId(Long debtId);
 ```
 
@@ -131,7 +132,7 @@ void delete(Long accessAccountId, Long debtId, Long id);
 ```
 
 Resolver `AccessAccount` al crear desde su repositorio existente. Reutilizar `ValidationException` (400), `EntityNotFoundException` (404), `ConflictException` (409). No aceptar estado/propietario/id del mapper como autoridad.
-`update` de deuda aplica la política C-02 después de aprobarla; en todos los casos RN-04 debe mantenerse.
+`update` de deuda rechaza total menor al abonado, recalcula P/C y rechaza mover origen después de pagos existentes. Se validan todos los campos antes de mutar la entidad. Los servicios validan también llamadas directas (no confiar únicamente en futuros DTOs). Normalizar monto válido a escala 2, sin aceptar fracción de más de 2 dígitos ni más de 12 enteros; usar compareTo para igualdad monetaria.
 
 ## 7. Seguridad y configuración
 
@@ -142,8 +143,8 @@ Sin cambios a `WebSecurityConfig`, handlers, permisos, MVC, entidades ni `pom.xm
 
 | Clase de prueba | Casos y trazabilidad |
 |-----------------|---------------------|
-| `DebtRepositoryTest`, `DebtPaymentRepositoryTest` | Propiedad, lista vacía, sumas cero/exactas, padre-hijo; CA-01/03/04/14. |
-| `DebtServiceImplTest` | CRUD, deuda ajena, borrado con pagos; CA-01..09, C-02/C-03 una vez resueltas. |
+| `DebtRepositoryTest`, `DebtPaymentRepositoryTest` | Propiedad, lista vacía, sumas cero/exactas, padre-hijo y pagos previos a un nuevo origen; CA-01/03/04/14/23. |
+| `DebtServiceImplTest` | CRUD, deuda ajena, borrado con pagos, total vs. abonado y fechas; CA-01..09/21/23. |
 | `DebtPaymentServiceImplTest` | Abono parcial/exacto/excesivo, corrección y reapertura, pago de otra deuda; CA-10..17. |
 | `DebtPaymentConcurrencyTest` | Dos transacciones independientes y bloqueo de la misma deuda; CA-15. H2 es comprobación local; validar bloqueo también en PostgreSQL del equipo antes de despliegue. |
 | `DebtMapperTest`, `DebtPaymentMapperTest` | Aplanado, conversión de códigos y campos ignorados. |
@@ -164,6 +165,6 @@ Sin editar a mano el JSON exportado: autoría desde workspace Postman compartido
 
 - Elegida como propuesta: servicios por entidad con bloqueo de deuda. Descartado cargar colecciones y sumar en Java; contradice la arquitectura.
 - Descartado persistir pendiente o exponer entidades; evitar inconsistencias/ciclos JSON.
-- C-02/C-03 pendientes bloquean aprobación; no añadir restricciones temporales por intuición.
+- C-02/C-03 constan en Clarificaciones de la spec. Se aprueba el lote T00–T03 por la petición de iniciar en esta rama; no implica aprobación de decisiones pendientes de M6.
 - `auth-jwt` bloquea Runner end-to-end; `rest-docs` bloquea Swagger, no las pruebas de servicios.
-- Tras aclarar la spec, revisarla con la persona; después aprobar este plan y activar las tareas. Este borrador completo no omite esas revisiones.
+- Ejecutar solo el lote autorizado. Mantener DTOs, REST, Postman y verificación final como pendientes hasta una siguiente tanda.
