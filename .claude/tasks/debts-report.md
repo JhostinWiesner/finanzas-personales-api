@@ -28,7 +28,7 @@ Decisión técnica derivada de RN-10: al mover el origen de deuda, consultar si 
 | Tarea | Estado | Evidencia |
 |-------|--------|-----------|
 | T00 | Completa | C-02/C-03 registradas; lote autorizado; `./mvnw clean test`: 175 pruebas, 0 fallos/errores. |
-| T01 | Pendiente | Consultas y pruebas de repositorios. |
+| T01 | Completa | 8 pruebas JPA nuevas; RED por firmas ausentes → GREEN. `./mvnw clean test`: 183 pruebas, 0 fallos/errores. Filtros de propietario/padre, agregados, dependientes y fechas comprobados en H2. |
 | T02 | Pendiente | Servicio CRUD de deuda y saldo. |
 | T03 | Pendiente | Servicio de pagos, cierre/reapertura y concurrencia. |
 
