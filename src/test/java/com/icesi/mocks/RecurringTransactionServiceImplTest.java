@@ -7,14 +7,18 @@ import com.icesi.model.AccessAccount;
 import com.icesi.model.Category;
 import com.icesi.model.FinancialAccount;
 import com.icesi.model.RecurringTransaction;
+import com.icesi.model.Transaction;
 import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
+import com.icesi.service.ITransactionService;
 import com.icesi.service.impl.RecurringTransactionServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,6 +56,8 @@ class RecurringTransactionServiceImplTest {
     private IFinancialAccountRepository financialAccountRepository;
     @Mock
     private ICategoryRepository categoryRepository;
+    @Mock
+    private ITransactionService transactionService;
 
     @InjectMocks
     private RecurringTransactionServiceImpl service;
@@ -306,6 +312,172 @@ class RecurringTransactionServiceImplTest {
         verify(recurringRepository, never()).delete(any(RecurringTransaction.class));
     }
 
+    @Test
+    @DisplayName("CA-33 / RN-07: confirm crea el movimiento y avanza la fecha un mes")
+    void confirmCreatesAndAdvances() {
+        RecurringTransaction recurring = buildRecurring();
+        Transaction created = new Transaction();
+        stubFindExisting(recurring);
+        when(transactionService.createFromRecurring(recurring, buildDraft(LocalDate.of(2026, 11, 1))))
+                .thenReturn(created);
+        when(recurringRepository.advanceNextDate(RECURRING_ID, LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 12, 1))).thenReturn(1);
+
+        Transaction result = service.confirm(USER_ID, RECURRING_ID,
+                buildDraft(LocalDate.of(2026, 11, 1)), LocalDate.of(2026, 11, 1));
+
+        assertSame(created, result);
+    }
+
+    @ParameterizedTest(name = "RN-14 / CA-45: frecuencia {0} desde {1} avanza hasta {2}")
+    @CsvSource({
+            "S, 2026-11-01, 2026-11-08",
+            "Q, 2026-11-01, 2026-11-16",
+            "M, 2026-11-01, 2026-12-01",
+            "T, 2026-11-01, 2027-02-01",
+            "SM, 2026-11-01, 2027-05-01",
+            "A, 2026-11-01, 2027-11-01"
+    })
+    void confirmAdvancesByFrequency(String frequency, LocalDate occurrence, LocalDate expectedNext) {
+        RecurringTransaction recurring = buildRecurring();
+        recurring.setFrequency(frequency);
+        recurring.setNextDate(occurrence);
+        stubFindExisting(recurring);
+        when(transactionService.createFromRecurring(any(RecurringTransaction.class), any(Transaction.class)))
+                .thenReturn(new Transaction());
+        when(recurringRepository.advanceNextDate(RECURRING_ID, occurrence, expectedNext)).thenReturn(1);
+
+        service.confirm(USER_ID, RECURRING_ID, buildDraft(occurrence), occurrence);
+
+        verify(recurringRepository).advanceNextDate(RECURRING_ID, occurrence, expectedNext);
+    }
+
+    @Test
+    @DisplayName("CA-35: la nueva fecha se calcula desde la ocurrencia y no desde la fecha real del movimiento")
+    void confirmUsesOccurrenceNotRealDate() {
+        RecurringTransaction recurring = buildRecurring();
+        recurring.setNextDate(LocalDate.of(2026, 10, 1));
+        stubFindExisting(recurring);
+        when(transactionService.createFromRecurring(any(RecurringTransaction.class), any(Transaction.class)))
+                .thenReturn(new Transaction());
+        when(recurringRepository.advanceNextDate(RECURRING_ID, LocalDate.of(2026, 10, 1),
+                LocalDate.of(2026, 11, 1))).thenReturn(1);
+
+        service.confirm(USER_ID, RECURRING_ID, buildDraft(LocalDate.of(2026, 10, 5)),
+                LocalDate.of(2026, 10, 1));
+
+        verify(recurringRepository).advanceNextDate(RECURRING_ID, LocalDate.of(2026, 10, 1),
+                LocalDate.of(2026, 11, 1));
+    }
+
+    @Test
+    @DisplayName("CA-36: confirmar por adelantado crea el movimiento y avanza la fecha")
+    void confirmInAdvanceCreatesAndAdvances() {
+        RecurringTransaction recurring = buildRecurring();
+        recurring.setNextDate(LocalDate.of(2026, 12, 1));
+        stubFindExisting(recurring);
+        when(transactionService.createFromRecurring(any(RecurringTransaction.class), any(Transaction.class)))
+                .thenReturn(new Transaction());
+        when(recurringRepository.advanceNextDate(RECURRING_ID, LocalDate.of(2026, 12, 1),
+                LocalDate.of(2027, 1, 1))).thenReturn(1);
+
+        service.confirm(USER_ID, RECURRING_ID, buildDraft(LocalDate.of(2026, 12, 1)),
+                LocalDate.of(2026, 12, 1));
+
+        verify(transactionService).createFromRecurring(recurring, buildDraft(LocalDate.of(2026, 12, 1)));
+        verify(recurringRepository).advanceNextDate(RECURRING_ID, LocalDate.of(2026, 12, 1),
+                LocalDate.of(2027, 1, 1));
+    }
+
+    @Test
+    @DisplayName("CA-46: confirmar el 31 de enero de forma mensual avanza al 28 de febrero")
+    void confirmMonthEndClampsToFebruary() {
+        RecurringTransaction recurring = buildRecurring();
+        recurring.setNextDate(LocalDate.of(2027, 1, 31));
+        stubFindExisting(recurring);
+        when(transactionService.createFromRecurring(any(RecurringTransaction.class), any(Transaction.class)))
+                .thenReturn(new Transaction());
+        when(recurringRepository.advanceNextDate(RECURRING_ID, LocalDate.of(2027, 1, 31),
+                LocalDate.of(2027, 2, 28))).thenReturn(1);
+
+        service.confirm(USER_ID, RECURRING_ID, buildDraft(LocalDate.of(2027, 1, 31)),
+                LocalDate.of(2027, 1, 31));
+
+        verify(recurringRepository).advanceNextDate(RECURRING_ID, LocalDate.of(2027, 1, 31),
+                LocalDate.of(2027, 2, 28));
+    }
+
+    @Test
+    @DisplayName("CA-38 / RN-01: confirm de un recurrente ajeno o inexistente lanza EntityNotFoundException")
+    void confirmForeignRecurring() {
+        when(recurringRepository.findByIdAndFinancialAccount_AccessAccount_Id(RECURRING_ID, USER_ID))
+                .thenReturn(Optional.empty());
+        Transaction draft = buildDraft(LocalDate.of(2026, 11, 1));
+
+        assertThrows(EntityNotFoundException.class,
+                () -> service.confirm(USER_ID, RECURRING_ID, draft, LocalDate.of(2026, 11, 1)));
+
+        verifyNoInteractions(transactionService);
+        verify(recurringRepository, never()).advanceNextDate(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-44 / RN-13: confirm de un recurrente suspendido lanza ValidationException y no crea ni avanza")
+    void confirmSuspendedRecurring() {
+        RecurringTransaction recurring = buildRecurring();
+        recurring.setStatus('S');
+        stubFindExisting(recurring);
+        Transaction draft = buildDraft(LocalDate.of(2026, 11, 1));
+
+        assertThrows(ValidationException.class,
+                () -> service.confirm(USER_ID, RECURRING_ID, draft, LocalDate.of(2026, 11, 1)));
+
+        verifyNoInteractions(transactionService);
+        verify(recurringRepository, never()).advanceNextDate(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-48: confirm con cuenta archivada lanza ValidationException y no crea ni avanza")
+    void confirmWithArchivedAccount() {
+        RecurringTransaction recurring = buildRecurring();
+        recurring.setFinancialAccount(buildAccount(ACCOUNT_ID, 'R'));
+        stubFindExisting(recurring);
+        Transaction draft = buildDraft(LocalDate.of(2026, 11, 1));
+
+        assertThrows(ValidationException.class,
+                () -> service.confirm(USER_ID, RECURRING_ID, draft, LocalDate.of(2026, 11, 1)));
+
+        verifyNoInteractions(transactionService);
+        verify(recurringRepository, never()).advanceNextDate(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-53 / RN-20: confirm con ocurrencia distinta de nextDate lanza ConflictException y no crea ni avanza")
+    void confirmWithDifferentOccurrence() {
+        stubFindExisting(buildRecurring());
+        Transaction draft = buildDraft(LocalDate.of(2026, 10, 1));
+
+        assertThrows(ConflictException.class,
+                () -> service.confirm(USER_ID, RECURRING_ID, draft, LocalDate.of(2026, 10, 1)));
+
+        verifyNoInteractions(transactionService);
+        verify(recurringRepository, never()).advanceNextDate(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-55: confirm cuando advanceNextDate devuelve 0 lanza ConflictException")
+    void confirmLosesRace() {
+        stubFindExisting(buildRecurring());
+        when(transactionService.createFromRecurring(any(RecurringTransaction.class), any(Transaction.class)))
+                .thenReturn(new Transaction());
+        when(recurringRepository.advanceNextDate(RECURRING_ID, LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 12, 1))).thenReturn(0);
+        Transaction draft = buildDraft(LocalDate.of(2026, 11, 1));
+
+        assertThrows(ConflictException.class,
+                () -> service.confirm(USER_ID, RECURRING_ID, draft, LocalDate.of(2026, 11, 1)));
+    }
+
     private void stubFindExisting(RecurringTransaction existing) {
         when(recurringRepository.findByIdAndFinancialAccount_AccessAccount_Id(RECURRING_ID, USER_ID))
                 .thenReturn(Optional.of(existing));
@@ -361,6 +533,13 @@ class RecurringTransactionServiceImplTest {
                 .frequency("M")
                 .cutoffDate(LocalDate.of(2026, 10, 1))
                 .nextDate(LocalDate.of(2026, 11, 1))
+                .build();
+    }
+
+    private Transaction buildDraft(LocalDate date) {
+        return Transaction.builder()
+                .amount(new BigDecimal("99000.00"))
+                .date(date)
                 .build();
     }
 

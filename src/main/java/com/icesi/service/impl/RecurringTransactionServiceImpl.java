@@ -6,15 +6,18 @@ import com.icesi.exception.ValidationException;
 import com.icesi.model.Category;
 import com.icesi.model.FinancialAccount;
 import com.icesi.model.RecurringTransaction;
+import com.icesi.model.Transaction;
 import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.IRecurringTransactionService;
+import com.icesi.service.ITransactionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -29,6 +32,7 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
     private final ITransactionRepository transactionRepository;
     private final IFinancialAccountRepository financialAccountRepository;
     private final ICategoryRepository categoryRepository;
+    private final ITransactionService transactionService;
 
     @Override
     public List<RecurringTransaction> findAll(Long accessAccountId) {
@@ -87,6 +91,43 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
                     "El movimiento recurrente tiene movimientos asociados y no se puede eliminar.");
         }
         recurringRepository.delete(existing);
+    }
+
+    @Override
+    @Transactional
+    public Transaction confirm(Long accessAccountId, Long id, Transaction draft, LocalDate occurrence) {
+        RecurringTransaction recurring = findById(accessAccountId, id);
+        if (!ACTIVE.equals(recurring.getStatus())) {
+            throw new ValidationException("Solo se puede confirmar un movimiento recurrente activo.");
+        }
+        if (ARCHIVED.equals(recurring.getFinancialAccount().getStatus())) {
+            throw new ValidationException("La cuenta financiera está archivada y no admite movimientos.");
+        }
+        if (!occurrence.equals(recurring.getNextDate())) {
+            throw new ConflictException(
+                    "La ocurrencia indicada no coincide con la próxima fecha del movimiento recurrente.");
+        }
+
+        Transaction created = transactionService.createFromRecurring(recurring, draft);
+
+        LocalDate newNextDate = nextDateAfter(recurring.getNextDate(), recurring.getFrequency());
+        if (recurringRepository.advanceNextDate(id, occurrence, newNextDate) == 0) {
+            throw new ConflictException(
+                    "El movimiento recurrente fue confirmado por otra solicitud. Consulte de nuevo.");
+        }
+        return created;
+    }
+
+    private LocalDate nextDateAfter(LocalDate date, String frequency) {
+        return switch (frequency) {
+            case "S" -> date.plusWeeks(1);
+            case "Q" -> date.plusDays(15);
+            case "M" -> date.plusMonths(1);
+            case "T" -> date.plusMonths(3);
+            case "SM" -> date.plusMonths(6);
+            case "A" -> date.plusMonths(12);
+            default -> throw new ValidationException("Frecuencia no válida: " + frequency + ".");
+        };
     }
 
     private FinancialAccount findOwnAccount(Long accessAccountId, Long financialAccountId) {

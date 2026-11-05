@@ -1,7 +1,9 @@
 package com.icesi.service;
 
 import com.icesi.model.RecurringTransaction;
+import com.icesi.model.Transaction;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IRecurringTransactionService {
@@ -17,4 +19,6 @@ public interface IRecurringTransactionService {
                                 Long financialAccountId, Long categoryId);
 
     void delete(Long accessAccountId, Long id);
+
+    Transaction confirm(Long accessAccountId, Long id, Transaction draft, LocalDate occurrence);
 }
