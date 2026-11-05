@@ -197,3 +197,20 @@ VALUES (1, 2, 200000.00, '2026-10-03', 'A');
 
 INSERT INTO plan_contributions (plan_participant_id, financial_account_id, amount, date, status)
 VALUES (2, 3, 150000.00, '2026-10-04', 'A');
+
+-- =============================================
+-- ESCENARIOS DE MOVIMIENTOS (transactions T10)
+-- =============================================
+-- Usuario sin roles para probar 403. Contraseña: password123
+INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
+VALUES ('sin.permisos@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Usuario Sin Permisos', NULL, 'A', '2026-02-15');
+
+-- Cuenta archivada de Laura (cuenta de acceso 2), con un movimiento de septiembre
+INSERT INTO financial_accounts (access_account_id, financial_account_type_id, name, initial_balance, status)
+VALUES (2, 1, 'Cuenta Archivada', 50000.00, 'R');
+
+INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
+VALUES (
+    (SELECT id FROM financial_accounts WHERE name = 'Cuenta Archivada'),
+    2, NULL, 10000.00, '2026-09-15', 'Movimiento en cuenta archivada', NULL
+);
