@@ -25,7 +25,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 
 - [x] T00 — Aclarar la spec y aprobar el plan
 - [x] T01 — Consultas de deuda y pagos con aislamiento
-- [ ] T02 — Servicio CRUD de deudas y saldo
+- [x] T02 — Servicio CRUD de deudas y saldo
 - [ ] T03 — Servicio de pagos, cierre y reapertura
 - [ ] T04 — DTOs y mapper de deudas
 - [ ] T05 — DTOs y mapper de abonos
