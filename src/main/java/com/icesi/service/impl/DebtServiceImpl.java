@@ -8,6 +8,7 @@ import com.icesi.model.Debt;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IDebtPaymentRepository;
 import com.icesi.repository.IDebtRepository;
+import com.icesi.repository.projection.DebtBalanceView;
 import com.icesi.service.IDebtService;
 import com.icesi.service.result.DebtBalance;
 import lombok.RequiredArgsConstructor;
@@ -95,10 +96,12 @@ public class DebtServiceImpl implements IDebtService {
 
     @Override
     public DebtBalance getBalance(Long accessAccountId, Long id) {
-        Debt debt = findById(accessAccountId, id);
-        BigDecimal paid = paymentRepository.sumByDebtId(id);
-        return new DebtBalance(id, debt.getTotalAmount(), paid,
-                debt.getTotalAmount().subtract(paid), debt.getStatus());
+        validateId(accessAccountId);
+        validateId(id);
+        DebtBalanceView snapshot = debtRepository.findBalanceByIdAndAccessAccountId(id, accessAccountId)
+                .orElseThrow(() -> new EntityNotFoundException("No se encontró la deuda."));
+        return new DebtBalance(snapshot.getDebtId(), snapshot.getTotalAmount(), snapshot.getPaidAmount(),
+                snapshot.getPendingAmount(), snapshot.getStatus());
     }
 
     private Debt lockOwnedDebt(Long accessAccountId, Long id) {

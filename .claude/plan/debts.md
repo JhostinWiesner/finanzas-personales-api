@@ -95,6 +95,7 @@ Propuesta de consultas:
 // IDebtRepository
 List<Debt> findByAccessAccountId(Long accessAccountId);
 Optional<Debt> findByIdAndAccessAccountId(Long id, Long accessAccountId);
+Optional<DebtBalanceView> findBalanceByIdAndAccessAccountId(Long id, Long accessAccountId);
 Optional<Debt> findOwnedByIdForUpdate(Long id, Long accessAccountId);
 // IDebtPaymentRepository
 List<DebtPayment> findByDebtIdAndDebtAccessAccountId(Long debtId, Long accessAccountId);
@@ -107,6 +108,8 @@ BigDecimal sumByDebtId(Long debtId);
 `findOwnedByIdForUpdate`: `@Lock(PESSIMISTIC_WRITE)` sobre `SELECT d FROM Debt d WHERE d.id=:id AND d.accessAccount.id=:accessAccountId`, con `@Param` explícitos.
 `sumByDebtId`: `SELECT COALESCE(SUM(p.amount),0) FROM DebtPayment p WHERE p.debt.id=:debtId`.
 Primero comprobar propiedad de la deuda, también cuando la lista de pagos esté vacía.
+
+Corrección de revisión, CA-24: `getBalance` no combina lectura de entidad y suma en dos consultas READ_COMMITTED. Usa `findBalanceByIdAndAccessAccountId`: un SELECT con LEFT JOIN a pagos, filtro de propietario y GROUP BY id/total/status, proyectando `debtId`, `totalAmount`, `paidAmount`, `pendingAmount` y `status`. La interfaz `repository/projection/DebtBalanceView` ofrece getters de esos tipos y el servicio construye `DebtBalance` desde esa instantánea. El agregado separado sigue usándose en escrituras bajo bloqueo.
 
 Toda escritura de deuda o pagos toma el mismo bloqueo de deuda antes de sumar/modificar; el bloqueo dura hasta commit. No agregar `@Version` ni cambiar el modelo.
 Al crear pago: suma + nuevo <= total. Al actualizar: suma − monto anterior + nuevo <= total. Al borrar: eliminar y asegurar flush antes de recalcular. Después de cualquier mutación: `pending.compareTo(ZERO)==0 ? 'C' : 'P'`. En fallo, rollback de pago y estado.
@@ -147,6 +150,7 @@ Sin cambios a `WebSecurityConfig`, handlers, permisos, MVC, entidades ni `pom.xm
 | `DebtServiceImplTest` | CRUD, deuda ajena, borrado con pagos, total vs. abonado y fechas; CA-01..09/21/23. |
 | `DebtPaymentServiceImplTest` | Abono parcial/exacto/excesivo, corrección y reapertura, pago de otra deuda; CA-10..17. |
 | `DebtPaymentConcurrencyTest` | Dos transacciones independientes y bloqueo de la misma deuda; CA-15. H2 es comprobación local; validar bloqueo también en PostgreSQL del equipo antes de despliegue. |
+| `DebtPaymentConcurrencyTest.shouldReadBalanceAsOneConsistentSnapshot` | Coordina lectura y commit de pago; la versión de dos consultas falló con pendiente cero/estado P. La consulta única satisface CA-24. |
 | `DebtMapperTest`, `DebtPaymentMapperTest` | Aplanado, conversión de códigos y campos ignorados. |
 | `DebtRestControllerTest`, `DebtPaymentRestControllerTest` | 200/201/204/400/401/403/404/409, Location y JSON; CA-18..20. |
 

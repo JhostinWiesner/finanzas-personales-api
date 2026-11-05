@@ -71,6 +71,7 @@ Como usuario quiero que mis datos financieros sean privados y los errores sean c
 - **CA-21** — Dado vencimiento anterior al origen, cuando crea/actualiza deuda, entonces recibe `400`; fechas iguales son válidas.
 - **CA-22** — Dado un pago con fecha anterior al origen o posterior a hoy, cuando lo crea/actualiza, entonces recibe `400`; origen y hoy son límites incluidos. Hoy se interpreta en `America/Bogota`, propuesta técnica para el entorno del curso.
 - **CA-23** — Dada una deuda con un pago del 2026-11-02, cuando se intenta mover su origen al 2026-11-03, entonces recibe `400` sin cambios, porque invalidaría un pago existente.
+- **CA-24** — Dado un pago que se confirma mientras se consulta el saldo, cuando se responde, entonces total, abonado, pendiente y estado corresponden a una misma instantánea; no se devuelve pendiente cero con estado previo `P` ni pendiente negativo por mezclar consultas.
 
 ## 4. Reglas de negocio
 

@@ -26,7 +26,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T00 — Aclarar la spec y aprobar el plan
 - [x] T01 — Consultas de deuda y pagos con aislamiento
 - [x] T02 — Servicio CRUD de deudas y saldo
-- [ ] T03 — Servicio de pagos, cierre y reapertura
+- [x] T03 — Servicio de pagos, cierre y reapertura
 - [ ] T04 — DTOs y mapper de deudas
 - [ ] T05 — DTOs y mapper de abonos
 - [ ] T06 — Controlador REST de deudas
@@ -132,6 +132,8 @@ Ejecutar `./mvnw clean test` antes de cerrar. No marcar la tarea hecha con prueb
 **Cambios**
 
 Crear/corregir/borrar pagos bajo bloqueo de deuda, recalcular estado y conservar atomicidad. Probar abono parcial, exacto, excesivo; reducción/eliminación que reabre; padre incorrecto; rollback. Prueba de concurrencia con dos transacciones, sin mocks del bloqueo.
+
+Corrección surgida en la revisión del lote: CA-24 requiere saldo consistente bajo concurrencia. Extender `IDebtRepository` con la proyección nueva `repository/projection/DebtBalanceView.java`, actualizar `DebtServiceImpl.getBalance`, su prueba unitaria y `DebtRepositoryTest`; añadir la regresión coordinada a `DebtPaymentConcurrencyTest`. La prueba falla primero con la implementación de dos lecturas y pasa con un único SELECT. Se incluye en T03 para cerrar la tanda con cuatro commits, sin alterar el contrato REST.
 
 **Validación**
 

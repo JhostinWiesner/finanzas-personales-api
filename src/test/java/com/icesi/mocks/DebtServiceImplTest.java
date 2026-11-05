@@ -8,6 +8,7 @@ import com.icesi.model.Debt;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IDebtPaymentRepository;
 import com.icesi.repository.IDebtRepository;
+import com.icesi.repository.projection.DebtBalanceView;
 import com.icesi.service.impl.DebtServiceImpl;
 import com.icesi.service.result.DebtBalance;
 import org.junit.jupiter.api.BeforeEach;
@@ -250,20 +251,23 @@ class DebtServiceImplTest {
     @Test
     @DisplayName("CA-03: saldo usa el agregado y no la colección de pagos")
     void shouldCalculateBalanceFromAggregate() {
-        when(debtRepository.findByIdAndAccessAccountId(10L, 2L)).thenReturn(Optional.of(debt));
-        when(paymentRepository.sumByDebtId(10L)).thenReturn(new BigDecimal("50000.00"));
+        DebtBalanceView view = balanceView(new BigDecimal("50000.00"));
+        when(debtRepository.findBalanceByIdAndAccessAccountId(10L, 2L))
+                .thenReturn(Optional.of(view));
         DebtBalance balance = service.getBalance(2L, 10L);
         assertEquals(10L, balance.debtId());
         assertEquals(0, new BigDecimal("50000.00").compareTo(balance.paidAmount()));
         assertEquals(0, new BigDecimal("50000.00").compareTo(balance.pendingAmount()));
         assertEquals('P', balance.status());
+        verifyNoInteractions(paymentRepository);
     }
 
     @Test
     @DisplayName("CA-03: saldo sin abonos conserva todo el total como pendiente")
     void shouldCalculateUnpaidBalance() {
-        when(debtRepository.findByIdAndAccessAccountId(10L, 2L)).thenReturn(Optional.of(debt));
-        when(paymentRepository.sumByDebtId(10L)).thenReturn(BigDecimal.ZERO);
+        DebtBalanceView view = balanceView(BigDecimal.ZERO);
+        when(debtRepository.findBalanceByIdAndAccessAccountId(10L, 2L))
+                .thenReturn(Optional.of(view));
         assertEquals(0, new BigDecimal("100000.00").compareTo(service.getBalance(2L, 10L).pendingAmount()));
     }
 
@@ -307,5 +311,15 @@ class DebtServiceImplTest {
     private Debt validDebt() {
         return Debt.builder().counterparty("Librería").type('D').totalAmount(new BigDecimal("100000.00"))
                 .originDate(LocalDate.of(2026, 11, 1)).dueDate(LocalDate.of(2026, 12, 1)).status('P').build();
+    }
+
+    private DebtBalanceView balanceView(BigDecimal paid) {
+        DebtBalanceView view = mock(DebtBalanceView.class);
+        when(view.getDebtId()).thenReturn(debt.getId());
+        when(view.getTotalAmount()).thenReturn(debt.getTotalAmount());
+        when(view.getPaidAmount()).thenReturn(paid);
+        when(view.getPendingAmount()).thenReturn(debt.getTotalAmount().subtract(paid));
+        when(view.getStatus()).thenReturn(debt.getStatus());
+        return view;
     }
 }

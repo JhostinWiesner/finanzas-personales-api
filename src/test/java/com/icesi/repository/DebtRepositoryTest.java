@@ -2,6 +2,7 @@ package com.icesi.repository;
 
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Debt;
+import com.icesi.model.DebtPayment;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -67,5 +68,35 @@ class DebtRepositoryTest {
                 .fullName("Usuario de prueba").status('A').registrationDate(LocalDate.of(2026, 1, 1)).build();
         entityManager.persist(account);
         return account;
+    }
+
+    @Test
+    @DisplayName("CA-03/04: saldo sin pagos y propiedad se resuelven en una sola consulta")
+    void shouldReadUnpaidBalanceWithOwnerFilter() {
+        var snapshot = repository.findBalanceByIdAndAccessAccountId(debt.getId(), owner.getId()).orElseThrow();
+        assertEquals(debt.getId(), snapshot.getDebtId());
+        assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.getPaidAmount()));
+        assertEquals(0, debt.getTotalAmount().compareTo(snapshot.getPendingAmount()));
+        assertEquals('P', snapshot.getStatus());
+        assertTrue(repository.findBalanceByIdAndAccessAccountId(debt.getId(), other.getId()).isEmpty());
+        assertTrue(repository.findBalanceByIdAndAccessAccountId(Long.MAX_VALUE, owner.getId()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("CA-03: saldo agrupa pagos y conserva total, pendiente y estado consistentes")
+    void shouldReadSettledBalanceFromAggregate() {
+        Debt managed = entityManager.find(Debt.class, debt.getId());
+        entityManager.persist(DebtPayment.builder().debt(managed).amount(new BigDecimal("40000.00"))
+                .date(LocalDate.of(2026, 11, 2)).build());
+        entityManager.persist(DebtPayment.builder().debt(managed).amount(new BigDecimal("60000.00"))
+                .date(LocalDate.of(2026, 11, 3)).build());
+        managed.setStatus('C');
+        entityManager.flush();
+        entityManager.clear();
+        var snapshot = repository.findBalanceByIdAndAccessAccountId(debt.getId(), owner.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("100000.00").compareTo(snapshot.getTotalAmount()));
+        assertEquals(0, snapshot.getTotalAmount().compareTo(snapshot.getPaidAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.getPendingAmount()));
+        assertEquals('C', snapshot.getStatus());
     }
 }

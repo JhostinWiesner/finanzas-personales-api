@@ -35,8 +35,9 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | Paquete | Contenido | Estado |
 |---------|-----------|--------|
 | `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
-| `repository` | `I<Entidad>Repository extends JpaRepository`. | Módulos 2–6 vacíos: cada feature agrega sus consultas. |
-| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Solo módulo 1. |
+| `repository` | `I<Entidad>Repository extends JpaRepository`; proyecciones de lectura en `repository/projection`. | M5 tiene consultas de propiedad, sumas, fechas y bloqueo de deuda; M2–M4/M6 pendientes en esta base. |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Módulo 1 y servicios M5 de deudas/abonos; REST de M5 todavía pendiente. |
+| `service/result` | Valores calculados internos, sin DTOs de entrada ni entidades expuestas. | `DebtBalance`: snapshot de saldo, total y estado desde una consulta agregada. |
 | `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
 | `controller/rest` | `<Entidad>RestController`. | **(objetivo)** |
 | `dto` | `RegisterForm` (MVC). | Existente. |

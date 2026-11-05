@@ -6,7 +6,7 @@
 | Rama | `feature/rest-debts` |
 | Fecha de inicio | 2026-11-04 |
 | Alcance autorizado | T00–T03; cuatro commits locales, sin push |
-| Estado | En curso |
+| Estado | Lote T00–T03 verificado; feature parcial, T04–T09 pendientes |
 
 ## 1. Análisis de reutilización
 
@@ -30,11 +30,40 @@ Decisión técnica derivada de RN-10: al mover el origen de deuda, consultar si 
 | T00 | Completa | C-02/C-03 registradas; lote autorizado; `./mvnw clean test`: 175 pruebas, 0 fallos/errores. |
 | T01 | Completa | 8 pruebas JPA nuevas; RED por firmas ausentes → GREEN. `./mvnw clean test`: 183 pruebas, 0 fallos/errores. Filtros de propietario/padre, agregados, dependientes y fechas comprobados en H2. |
 | T02 | Completa | 48 pruebas unitarias nuevas; RED por servicio ausente → GREEN. `./mvnw clean test`: 231 pruebas, 0 fallos/errores. CRUD privado, límites monetarios, fechas y recálculo de estado comprobados. |
-| T03 | Pendiente | Servicio de pagos, cierre/reapertura y concurrencia. |
+| T03 | Completa | 34 pruebas unitarias de pagos, 4 de transacciones reales y 2 regresiones JPA de saldo. RED por servicio ausente; regresión de saldo falla primero con P/pendiente cero. GREEN final: `./mvnw clean verify`, 271 pruebas, 0 fallos/errores. |
 
-## 3. Límites de esta tanda
+### Revisión final y corrección
+
+Una revisión independiente identificó saldo inconsistente por leer entidad y suma en dos SELECT bajo READ_COMMITTED. Se reprodujo con `DebtPaymentConcurrencyTest.shouldReadBalanceAsOneConsistentSnapshot`: pendiente cero con estado P. Se corrigió mediante una proyección agregada única y filtrada por propietario (`DebtBalanceView`), actualizando spec CA-24, plan y tarea T03. El reporte sigue siendo un resultado de servicio; no se expone JPA por REST.
+
+La prueba usa transacciones coordinadas: obtiene el estado previo, confirma un pago desde otra transacción y verifica la coherencia del saldo. La nueva implementación conserva una instantánea consistente sin bloquear lecturas ni mezclar dos momentos.
+
+## 3. Verificación de esta tanda
+
+| Verificación | Resultado |
+|--------------|-----------|
+| Baseline | 175 pruebas, sin fallos/errores. |
+| Suite final | `./mvnw clean verify`: 271 pruebas, sin fallos, errores ni omitidas. |
+| Pruebas nuevas | 96: 10 de repositorios, 48 de servicio de deudas, 34 de servicio de abonos y 4 transaccionales. |
+| DebtServiceImpl (JaCoCo) | 100 % instrucciones, líneas, ramas y métodos. |
+| DebtPaymentServiceImpl (JaCoCo) | 100 % instrucciones, líneas, ramas y métodos. |
+| Empaquetado | WAR generado por verify; sin despliegue. |
+| Concurrencia | H2: sobrepago rechazado, rollback y lectura consistente; PostgreSQL no ejecutado. |
+| REST / Postman / Swagger | Pendientes; no se agregaron controladores ni DTOs. |
+
+### Trazabilidad del lote
+
+- CA-01..04/08/09: `DebtRepositoryTest`, `DebtServiceImplTest`.
+- CA-05..07/21/23: `DebtServiceImplTest` y consulta de fechas de `DebtPaymentRepositoryTest`.
+- CA-10..17/22: `DebtPaymentServiceImplTest` y ciclo persistido de `DebtPaymentConcurrencyTest`.
+- CA-15 y RN-07: transacciones concurrentes y rollback en `DebtPaymentConcurrencyTest`.
+- CA-24: regresión de instantánea y agregados de `DebtRepositoryTest`.
+- CA-18..20 requieren endpoints y se validarán en T06/T07; no se dan por completados aquí.
+
+## 4. Límites de esta tanda
 
 - No hay endpoints REST, DTOs, mappers ni pruebas Postman nuevos todavía.
 - El feature no está Implementado; T04–T09 siguen pendientes.
 - No se ejecutan operaciones de git push, PR ni merge.
-- Resultados de pruebas y mediciones se registrarán al comprobarlos, no por anticipado.
+- Sin cambios a entidades, MVC, JWT, M6 ni dependencias Maven. La memoria técnica solo refleja los servicios/consultas M5 ahora existentes.
+- Antes de desplegar con PostgreSQL, comprobar el bloqueo/concurrencia con ese motor; los resultados de H2 no lo certifican.
