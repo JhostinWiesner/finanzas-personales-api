@@ -40,6 +40,15 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 ## Flujo de trabajo
 
+### SDD de M5 y M6 — Juan José
+
+| Feature | Spec | Plan | Tareas | Estado inicial |
+|---------|------|------|--------|----------------|
+| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Borradores para revisión; preguntas abiertas. |
+| `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Borradores para revisión; preguntas abiertas. |
+
+Estos seis documentos se preparan juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
+
 `specify` → `clarify` → `plan` → `tasks` → `implement`
 (`specs/` → `plan/` → `tasks/` → código).
 
