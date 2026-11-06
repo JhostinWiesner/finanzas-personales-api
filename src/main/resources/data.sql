@@ -197,3 +197,14 @@ VALUES (1, 2, 200000.00, '2026-10-03', 'A');
 
 INSERT INTO plan_contributions (plan_participant_id, financial_account_id, amount, date, status)
 VALUES (2, 3, 150000.00, '2026-10-04', 'A');
+
+-- =============================================
+-- auth-jwt: cuenta USER inactiva para probar el rechazo de login (CA-06, CA-30)
+-- Contraseña: password123
+-- =============================================
+INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
+VALUES ('camilo.inactivo@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Camilo Inactivo', NULL, 'I', '2026-03-01');
+
+INSERT INTO access_account_roles (access_account_id, role_id)
+SELECT a.id, r.id FROM access_accounts a, roles r
+WHERE a.email = 'camilo.inactivo@icesi.edu.co' AND r.name = 'USER';

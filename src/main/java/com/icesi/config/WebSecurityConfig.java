@@ -1,5 +1,8 @@
 package com.icesi.config;
 
+import com.icesi.security.CustomUserDetailsService;
+import com.icesi.security.IJwtService;
+import com.icesi.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.annotation.Configuration;
@@ -11,6 +14,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableMethodSecurity
@@ -18,7 +22,8 @@ public class WebSecurityConfig {
 
     @Bean
     @Order(1)
-    public SecurityFilterChain securityRestFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityRestFilterChain(HttpSecurity http, IJwtService jwtService,
+            CustomUserDetailsService userDetailsService) throws Exception {
         return http
                 .securityMatcher("/rest/**")
                 .csrf(csrf -> csrf.disable())
@@ -27,6 +32,9 @@ public class WebSecurityConfig {
                         .requestMatchers("/rest/public/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // Se instancia aqui y no como bean: un bean Filter se registraria tambien para el MVC.
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
+                        UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 

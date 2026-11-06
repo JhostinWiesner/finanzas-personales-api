@@ -9,7 +9,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
@@ -134,6 +136,18 @@ class RestExceptionHandlerTest {
         assertEquals(HttpStatus.FORBIDDEN.value(), problem.getStatus());
         assertEquals("No tiene permiso para realizar esta acción.", problem.getDetail());
         assertNull(problem.getProperties());
+    }
+
+    @Test
+    @DisplayName("CA-04 / RN-02: AuthenticationException responde 401 con mensaje fijo, sin filtrar el interno")
+    void authenticationException() {
+        ProblemDetail bad = handler.handleAuthentication(new BadCredentialsException("detalle interno"));
+        ProblemDetail unknown = handler.handleAuthentication(new UsernameNotFoundException("Usuario no encontrado: x"));
+
+        assertEquals(401, bad.getStatus());
+        assertEquals("Credenciales inválidas.", bad.getDetail());
+        assertEquals(401, unknown.getStatus());
+        assertEquals("Credenciales inválidas.", unknown.getDetail());
     }
 
     @Test
