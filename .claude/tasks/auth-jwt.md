@@ -6,20 +6,20 @@
 | Plan | [`plan/auth-jwt.md`](../plan/auth-jwt.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-auth-jwt` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`rest-foundation` ya está implementado). |
 
 ## Progreso
 
 - [x] T01 — `IJwtService`/`JwtService`, configuración `app.jwt.*` y fixtures de prueba
-- [ ] T02 — `IAuthService`/`AuthServiceImpl` [P con T03, T04 y T06]
-- [ ] T03 — Handler de `AuthenticationException` en `RestExceptionHandler` [P con T02, T04 y T06]
-- [ ] T04 — Cuenta `USER` inactiva en `data.sql` [P con T02, T03 y T06]
-- [ ] T05 — DTOs y `AuthRestController` (`POST /rest/public/auth/login`)
-- [ ] T06 — `JwtAuthenticationFilter` [P con T02, T03 y T04]
-- [ ] T07 — Registrar el filtro en la cadena `@Order(1)` y pruebas de integración y regresión MVC
-- [ ] T08 — Colección de Postman con la carpeta `0 - Login`
-- [ ] T09 — Verificación final
+- [x] T02 — `IAuthService`/`AuthServiceImpl` [P con T03, T04 y T06]
+- [x] T03 — Handler de `AuthenticationException` en `RestExceptionHandler` [P con T02, T04 y T06]
+- [x] T04 — Cuenta `USER` inactiva en `data.sql` [P con T02, T03 y T06]
+- [x] T05 — DTOs y `AuthRestController` (`POST /rest/public/auth/login`)
+- [x] T06 — `JwtAuthenticationFilter` [P con T02, T03 y T04]
+- [x] T07 — Registrar el filtro en la cadena `@Order(1)` y pruebas de integración
+- [x] T08 — Colección de Postman con la carpeta `0 - Login`
+- [x] T09 — Verificación final
 
 Orden: T01 primero (T02 y T06 la usan). T02, T03, T04 y T06 son independientes entre sí. T05 requiere T02, T03 y T04. T07 requiere T05 y T06. T08 requiere T07. No se tocan `controller/mvc`, `templates/` ni las cadenas `@Order(2)` y `@Order(3)`. Pruebas con `@DisplayName` en español citando CA/RN. CA-13 queda para el primer feature con `@PreAuthorize`.
 
@@ -183,7 +183,7 @@ Orden: T01 primero (T02 y T06 la usan). T02, T03, T04 y T06 son independientes e
 
 ---
 
-## T07 — Registrar el filtro en la cadena `@Order(1)` y pruebas de integración y regresión MVC
+## T07 — Registrar el filtro en la cadena `@Order(1)` y pruebas de integración
 
 **Cubre:** HU-02, HU-04, RN-07, CA-09, CA-11, CA-14 a CA-20, CA-25, CA-26 (plan §6.5, §7, §8)
 **Depende de:** T05, T06
@@ -192,13 +192,12 @@ Orden: T01 primero (T02 y T06 la usan). T02, T03, T04 y T06 son independientes e
 
 - `[modificar]` `src/main/java/com/icesi/config/WebSecurityConfig.java`
 - `[modificar]` `src/test/java/com/icesi/security/AuthRestControllerIntegrationTest.java`
-- `[nuevo]` `src/test/java/com/icesi/security/MvcRegressionTest.java`
 
 **Cambios**
 
 - `securityRestFilterChain` recibe `IJwtService` y `CustomUserDetailsService` y agrega `.addFilterBefore(new JwtAuthenticationFilter(...), UsernamePasswordAuthenticationFilter.class)`. No se crea ningún `@Bean` de filtro; `@Order(2)` y `@Order(3)` quedan intactas.
 - Agregar a `AuthRestControllerIntegrationTest` los casos de token del plan §8: login con `Authorization: Bearer basura` (CA-09), token válido hacia `/rest/no-existe` → 404 (CA-11), hacia `/rest/public/no-existe` → 404 (CA-19), sin cabecera o `Basic` → 401 sin cuerpo, firma alterada y otra clave → 401, vencido → 401, cuenta desactivada después de emitir el token (`@Transactional`) → 401 (CA-17), `sub` de cuenta inexistente → 401 (CA-18).
-- `MvcRegressionTest`: `/mvc/admin/users` con `Bearer` de admin redirige al login (CA-20), `/mvc/auth/login` 200, `/mvc/admin/users` sin sesión redirige, `/h2-console/` y ruta desconocida igual que antes (CA-25, CA-26).
+- Sin pruebas de regresión del MVC (decisión de la persona): CA-20, CA-25 y CA-26 se verifican a mano en T09.
 
 **Validación**
 
@@ -238,12 +237,13 @@ Orden: T01 primero (T02 y T06 la usan). T02, T03, T04 y T06 son independientes e
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Carpeta `0 - Login` ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos.
-- [ ] La aplicación no arranca con `JWT_SECRET` inválido (no Base64 o menor a 256 bits) y arranca sin definirla (CA-28, CA-29).
-- [ ] El login y las pantallas del MVC (login, logout, `/mvc/admin/**`, acceso denegado) siguen funcionando (CA-25).
-- [ ] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan §1); CA-13 documentado como pendiente del primer controlador con `@PreAuthorize`.
-- [ ] `architecture.md`: quitar las marcas «(objetivo)» de lo que ya existe (cadena de la API, `security`, `AuthRestController`, `IAuthService`, DTOs de login, colección de Postman).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`.
+- [x] `./mvnw clean verify` en verde (211 pruebas, WAR generado).
+- [x] Carpeta `0 - Login` ejecutada en el Collection Runner sobre una base recién iniciada: todos los tests pasaron (confirmado por la persona).
+- [x] La aplicación no arranca con `JWT_SECRET` inválido (no Base64 y de 128 bits) y arranca sin definirla (CA-28, CA-29).
+- [x] Login MVC de admin OK, de la cuenta inactiva rechazado, login y lista de usuarios responden (CA-25). Logout y acceso denegado no se probaron a mano.
+- [x] A mano (curl): un token JWT de admin enviado a `/mvc/admin/users` redirige al login (CA-20); `/h2-console/` sigue accesible y una ruta desconocida da 403 (CA-26); `/mvc/admin/users` lista `camilo.inactivo@icesi.edu.co` sin error (CA-30).
+- [x] Toda HU y RN de la spec está cubierta (trazabilidad del plan §1); CA-13 queda pendiente del primer controlador con `@PreAuthorize`.
+- [x] `architecture.md`: quitar las marcas «(objetivo)» de lo que ya existe (cadena de la API, `security`, `AuthRestController`, `IAuthService`, DTOs de login, colección de Postman).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`.
 
 **Commit:** `chore(auth-jwt): verify feature (auth-jwt T09)` (solo si hubo cambios)

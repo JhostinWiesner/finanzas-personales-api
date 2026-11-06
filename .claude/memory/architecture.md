@@ -36,13 +36,13 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 |---------|-----------|--------|
 | `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
 | `repository` | `I<Entidad>Repository extends JpaRepository`. | Módulos 2–6 vacíos: cada feature agrega sus consultas. |
-| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. **(objetivo, `auth-jwt`)** `IAuthService` + `AuthServiceImpl`. | Solo módulo 1. |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. `IAuthService` + `AuthServiceImpl` (login). | Módulo 1 y login. |
 | `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
-| `controller/rest` | `<Entidad>RestController`; `AuthRestController` (`auth-jwt`). | **(objetivo)** |
+| `controller/rest` | `<Entidad>RestController`; `AuthRestController` (`auth-jwt`). | Parcial: solo `AuthRestController`; el resto lo crea cada feature. |
 | `dto` | `RegisterForm` (MVC). | Existente. |
-| `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`). | **(objetivo)** |
+| `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`). | Parcial: solo los de login; el resto lo crea cada feature. |
 | `mapper` | Mappers MapStruct. | **(objetivo)** |
-| `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo, `auth-jwt`)** `IJwtService`, `JwtService`, `JwtAuthenticationFilter`. | Parcial. |
+| `security` | `SecurityUser`, `CustomUserDetailsService`; `IJwtService`, `JwtService`, `JwtAuthenticationFilter`. | Completo. |
 | `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
 | `util` | `PasswordPolicy`. | Existente. |
@@ -59,11 +59,11 @@ Responsabilidades:
 
 | Orden | Matcher | Para qué | Estado |
 |-------|---------|----------|--------|
-| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Parcial (falta el filtro JWT, **(objetivo, `auth-jwt`)**). |
+| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Existente (`auth-jwt`). |
 | `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
 | `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(diferido, `rest-docs`)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
 
-### Cadena de la API (objetivo)
+### Cadena de la API
 
 - `sessionCreationPolicy(STATELESS)`, `csrf` deshabilitado. CORS queda diferido (decisión: nada de React por ahora).
 - Públicos: todo lo que esté bajo `/rest/public/**` (un solo `permitAll`), empezando por `POST /rest/public/auth/login` (y `register` si `auth-jwt` lo aprueba). Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
@@ -118,7 +118,7 @@ finanzas-personales/
 └── src/test/java/com/icesi/
     ├── mocks/                     # Pruebas unitarias de servicios (Mockito)
     ├── exception/  security/  util/
-└── src/test/postman/              # (objetivo) colección de Postman (variables de colección)
+└── src/test/postman/              # colección de Postman (variables de colección)
 ```
 
 ## Despliegue

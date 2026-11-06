@@ -5,7 +5,7 @@
 | Slug | `auth-jwt` |
 | Módulo | Transversal (seguridad de la API; usa las cuentas del M1) |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-05 |
 | Fuentes | `.claude/memory/prd.md`, `.claude/memory/architecture.md` (§Cadena de la API), `.claude/memory/conventions.md` (Errores, Postman), `.claude/specs/rest-foundation.md`, `docs/modelo_datos.md` §M1; proyecto de ejemplo del curso (`compunet2-20262`) |
 

@@ -61,3 +61,11 @@
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
 | T01 | pendiente | `IJwtService`, `JwtService`, `application.properties`, `TestAccounts`, `TestTokens`, `JwtServiceTest` | 8 (`JwtServiceTest`) | `jjwt-jackson` convive con Jackson 3: no hizo falta cambiar a `jjwt-gson`. Sin commit (preferencia del usuario). |
+| T02 | pendiente | `IAuthService`, `AuthServiceImpl`, `AuthServiceImplTest` | 5 | Ninguna. |
+| T03 | pendiente | `RestExceptionHandler`, `RestExceptionHandlerTest` | 1 (`authenticationException`) | Ninguna. |
+| T04 | pendiente | `data.sql` | — (el rechazo de login lo verifica `AuthRestControllerIntegrationTest`; el listado MVC queda para verificación manual en T09) | Sin `user_settings`; falta confirmar a mano que `/mvc/admin/users` la lista sin error. |
+| T05 | pendiente | `LoginRequest`, `TokenResponse`, `AuthRestController`, `AuthRestControllerIntegrationTest` | 6 | Ninguna. |
+| T06 | pendiente | `JwtAuthenticationFilter`, `JwtAuthenticationFilterTest` | 8 | La prueba de RN-05 del filtro es débil: el filtro nunca lee `authorities` del token, así que solo comprueba que el principal usa las del `SecurityUser` cargado de la BD. |
+| T07 | pendiente | `WebSecurityConfig`, `AuthRestControllerIntegrationTest` | 8 | Se eliminó `MvcRegressionTest` por decisión de la persona; CA-20, CA-25, CA-26 y el listado MVC con la cuenta inactiva se verifican a mano en T09. |
+| T08 | pendiente | `src/test/postman/finanzas-personales.postman_collection.json` | 9 requests con `pm.test` | La colección se generó con un script temporal (no versionado). No se ejecutó en el Collection Runner: queda para T09. |
+| T09 | pendiente | `architecture.md`, documentos del feature | — | `clean verify` en verde; CA-28 verificado arrancando con secretos inválidos; smoke con curl de los 9 requests de Postman y de CA-20, CA-25, CA-26, CA-30. Corrida en el Collection Runner confirmada por la persona; estados en `Implementado`.

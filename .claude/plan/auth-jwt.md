@@ -6,7 +6,7 @@
 | Spec | [`specs/auth-jwt.md`](../specs/auth-jwt.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-auth-jwt` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-05 |
 
 ## 1. Resumen y trazabilidad
@@ -18,7 +18,7 @@ Se agrega, sobre la cadena `@Order(1)` existente: (a) `IJwtService`/`JwtService`
 | HU-01 | `POST /rest/public/auth/login` (E1) | `AuthRestController#login`, `IAuthService#login`, `IJwtService#generateToken`, `RestExceptionHandler#handleAuthentication` |
 | HU-02 | Transversal en `/rest/**` | `JwtAuthenticationFilter#doFilterInternal`, `IJwtService#extractUsername`, `CustomUserDetailsService#loadUserByUsername` (existente) |
 | HU-03 | Colección Postman | carpeta `0 - Login` (§10) |
-| HU-04 | Sin cambios en MVC | pruebas de regresión (§8) y `./mvnw clean test` |
+| HU-04 | Sin cambios en MVC | verificación manual en T09 (§8) y `./mvnw clean test` |
 | HU-05 | `JwtService` (constructor), `application.properties`, `data.sql` | validación del secreto al construir el bean; cuenta inactiva en la semilla |
 
 ## 2. Contrato de la API
@@ -220,15 +220,7 @@ Fixtures y convención en §9.
 | Token de una cuenta inexistente (`sub` que no está en la BD, firmado con la clave correcta) | CA-18 | 401 |
 | Cambio de rol aplicado de inmediato | RN-05 | la autoridad efectiva sigue a la BD (cubierto por la prueba del filtro) |
 
-**Regresión MVC** (en `MvcRegressionTest`, mismo paquete)
-
-| Caso | Cubre | Resultado esperado |
-|------|-------|--------------------|
-| `GET /mvc/admin/users` con `Authorization: Bearer <token de admin>` | CA-20 | redirige (302) a `/mvc/auth/login` |
-| `GET /mvc/auth/login` sin token | CA-25 | 200 |
-| `GET /mvc/admin/users` sin sesión | CA-25 | redirige al login |
-| `GET /h2-console/` y ruta desconocida fuera de `/rest` y `/mvc` | CA-26 | igual que antes (`permitAll` / `denyAll`) |
-| `RestSecurityIntegrationTest` existente | CA-27 | sin cambios, sigue verde |
+**Sin pruebas de regresión del MVC** (decisión de la persona, 2026-11-05): no se agrega `MvcRegressionTest`. CA-20, CA-25, CA-26 y CA-30 (lado MVC) se verifican a mano en T09 (login MVC, `/mvc/admin/users`, un token JWT contra `/mvc/**`). CA-27 se cubre con las pruebas existentes en verde.
 
 CA-13 (403 de extremo a extremo con `@PreAuthorize`) queda para el primer feature con controlador (spec §7); aquí solo lo cubre `RestExceptionHandlerTest`. CA-21 a CA-24 se validan con el Collection Runner (§10); CA-27 con `./mvnw clean test`.
 
