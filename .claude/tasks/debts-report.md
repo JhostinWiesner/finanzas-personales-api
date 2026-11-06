@@ -67,3 +67,11 @@ La prueba usa transacciones coordinadas: obtiene el estado previo, confirma un p
 - No se ejecutan operaciones de git push, PR ni merge.
 - Sin cambios a entidades, MVC, JWT, M6 ni dependencias Maven. La memoria técnica solo refleja los servicios/consultas M5 ahora existentes.
 - Antes de desplegar con PostgreSQL, comprobar el bloqueo/concurrencia con ese motor; los resultados de H2 no lo certifican.
+
+## Continuación REST autorizada — 2026-11-05
+
+Se reutilizan SecurityUser, RestExceptionHandler, servicios M5 y MapStruct existente. No se necesitan cambios de entidades, configuración ni dependencias. T04–T09 autorizadas; Postman/JWT y Swagger se verifican por separado antes de declarar entrega completa.
+
+| Tarea | Evidencia |
+|-------|-----------|
+| T04 | DTOs/mapper y 13 pruebas nuevas; RED por contratos ausentes; clean test GREEN: 284 pruebas, 0 fallos/errores/omitidas. Códigos, campos ignorados, límites y validación cubiertos. Commit identificado por `(debts T04)` en git. |
