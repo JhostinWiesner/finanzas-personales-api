@@ -58,4 +58,11 @@
 | T08 | `63887fb` | 2 | 16 | La primera versión no cubría los casos de la tabla §8 del plan. Antes del commit se agregaron: 403 al actualizar sin `FINANCE_WRITE`, monto cero y con tres decimales (crear y actualizar), y 404 al borrar un movimiento ajeno o inexistente. |
 | T09 | `03df31c` | 2 | 22 | Igual que T08. Antes del commit se agregaron: 403 al actualizar y al borrar sin `FINANCE_WRITE`, y 400 con monto no positivo al crear y al actualizar. |
 | T10 | `c645c1e` | 1 | 0 | Ninguna. Se verificaron contra la semilla los ids de la cuenta de Laura (`2`) y de la categoría Transporte (`2`), y que el arranque en `dev` carga los datos. |
-| T11 | — | — | — | Pendiente. Bloqueada por `auth-jwt`. Se preparó la especificación de la carpeta en `.claude/tasks/transactions-postman.md`. La colección no se edita a mano, según el plan §10. |
+| T11 | `(este commit)` | 2 | 71 aserciones en Newman (39 peticiones) | `auth-jwt` ya integrado: el campo del token es `accessToken`. Como no se podía exportar desde el workspace de Postman, la carpeta se generó con un script y se fusionó en la colección; conviene reimportarla y reexportarla desde el workspace compartido. Corrección a la especificación: la petición 20 usa `occurrence` = `fechaSiguienteOcurrencia`, porque tras la 9 la `nextDate` ya avanzó y con la ocurrencia anterior respondía 409. No se agregaron comprobaciones de saldo: `GET /accounts/{id}/balance` aún no existe. |
+
+## 3. Verificación final (T12)
+
+- `./mvnw clean verify`: sin fallos. Cobertura JaCoCo: `TransactionServiceImpl` 100 % instrucciones / 95 % ramas; `RecurringTransactionServiceImpl` 98 % / 95 %.
+- En Windows, `AuthRestControllerIntegrationTest.loginSuccess` (de `auth-jwt`) falla por codificación (`Laura Pérez`) si el JDK 17 usa cp1252; pasa con `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8`. Avisar a Jhostin.
+- Carpeta `Transactions` en Newman sobre base `dev` recién iniciada: 71/71 aserciones, y queda limpia (se puede repetir).
+- Pendiente (no depende de este feature): documentación en Swagger, hasta que `rest-docs` esté en `develop`.

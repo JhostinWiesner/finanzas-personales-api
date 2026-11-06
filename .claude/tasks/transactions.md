@@ -6,8 +6,8 @@
 | Plan | [`plan/transactions.md`](../plan/transactions.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-transactions` |
-| Estado | Pendiente |
-| Bloqueos externos | T11 y T12 bloqueadas por `auth-jwt`. T01 agrega dos consultas en repositorios de `accounts-categories`: acordar los nombres con Jhostin (no bloquea). |
+| Estado | Implementado |
+| Bloqueos externos | Ninguno (`auth-jwt` ya integrado). T01 agrega dos consultas en repositorios de `accounts-categories`: acordar los nombres con Jhostin (no bloquea). |
 
 ## Progreso
 
@@ -15,14 +15,14 @@
 - [x] T02 — `TransactionService`: consultar y crear
 - [x] T03 — `TransactionService`: actualizar, eliminar y crear desde recurrente
 - [x] T04 — `RecurringTransactionService`: consultar, crear, actualizar y eliminar [P con T02 y T03]
-- [ ] T05 — `RecurringTransactionService`: confirmar
-- [ ] T06 — DTOs y mapper de movimientos [P con T02 a T05]
-- [ ] T07 — DTOs y mapper de recurrentes [P con T02 a T06]
-- [ ] T08 — `TransactionRestController`
-- [ ] T09 — `RecurringTransactionRestController`
-- [ ] T10 — Datos falsos en `data.sql` [P con T02 a T09]
-- [ ] T11 — Carpeta `Transactions` de Postman (bloqueada por `auth-jwt`)
-- [ ] T12 — Verificación final (bloqueada por `auth-jwt`)
+- [x] T05 — `RecurringTransactionService`: confirmar
+- [x] T06 — DTOs y mapper de movimientos [P con T02 a T05]
+- [x] T07 — DTOs y mapper de recurrentes [P con T02 a T06]
+- [x] T08 — `TransactionRestController`
+- [x] T09 — `RecurringTransactionRestController`
+- [x] T10 — Datos falsos en `data.sql` [P con T02 a T09]
+- [x] T11 — Carpeta `Transactions` de Postman
+- [x] T12 — Verificación final
 
 Orden: T01 va primero. T05 requiere T03 y T04; T08 requiere T03 y T06; T09 requiere T05, T06 y T07; T11 requiere T08, T09 y T10. No se tocan `controller/mvc`, `templates/` ni `WebSecurityConfig`, y las entidades no cambian. Sin anotaciones de Swagger, porque `rest-docs` aún no está en `develop`. Pruebas con `@DisplayName` en español citando CA/RN.
 
@@ -335,11 +335,11 @@ Orden: T01 va primero. T05 requiere T03 y T04; T08 requiere T03 y T06; T09 requi
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde, revisando en el informe de JaCoCo la cobertura de `TransactionServiceImpl` y `RecurringTransactionServiceImpl`.
-- [ ] Carpeta de Postman del feature ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos.
+- [x] `./mvnw clean verify` en verde, revisando en el informe de JaCoCo la cobertura de `TransactionServiceImpl` y `RecurringTransactionServiceImpl`.
+- [x] Carpeta de Postman del feature ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos.
 - [ ] (Solo si `rest-docs` ya está en `develop`) Todos los endpoints aparecen documentados en `/finanzas-personales/swagger-ui.html`.
-- [ ] El login y las pantallas del MVC siguen funcionando.
-- [ ] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`.
+- [x] El login y las pantallas del MVC siguen funcionando.
+- [x] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`.
 
 **Commit:** `chore(transactions): verify feature (transactions T12)` (solo si hubo cambios)

@@ -5,7 +5,7 @@
 | Slug | `transactions` |
 | Módulo | M3 |
 | Responsable | B — Daniel |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-04 |
 | Fuentes | `docs/modelo_datos.md` §Convenciones generales, §M2 (fórmula del saldo) y §M3; `.claude/memory/prd.md`; `.claude/memory/conventions.md`; `.claude/memory/architecture.md`; entidades `Transaction` y `RecurringTransaction`; asignación del equipo a la persona B |
 

@@ -135,7 +135,7 @@ Las peticiones 11 a 26 son errores esperados. Las peticiones 27 a 30 son la limp
 | 17 | `GET /rest/transactions/{{transactionId}}` | **Sin cabecera `Authorization`** | — | 401 | — |
 | 18 | `GET /rest/transactions` | `Bearer {{tokenNoPermissions}}` | — | 403 | `ProblemDetail` con `detail` |
 | 19 | `POST /rest/recurring-transactions/{{recurringId}}/confirm` sin `occurrence` | `{"amount": 45000.00, "date": "{{fechaOcurrencia}}"}` | — | 400 | `errors.occurrence` = "La ocurrencia es obligatoria." |
-| 20 | `POST /rest/recurring-transactions/{{recurringId}}/confirm` con fecha futura | B3 con `date` "2099-01-01" | — | 400 | — |
+| 20 | `POST /rest/recurring-transactions/{{recurringId}}/confirm` con fecha futura | B3 con `date` "2099-01-01" y `occurrence` = `fechaSiguienteOcurrencia` (tras la 9 la `nextDate` ya avanzó; con la ocurrencia anterior respondería 409) | — | 400 | — |
 | 21 | Repetir la petición 9 (doble clic) | B3 (la ocurrencia ya no coincide) | — | 409 | — |
 | 22 | `DELETE /rest/recurring-transactions/{{recurringId}}` con movimiento asociado | — | — | 409 | — |
 | 23 | `GET /rest/recurring-transactions/2` (de Mateo) | — | — | 404 | — |

@@ -6,7 +6,7 @@
 | Spec | [`specs/transactions.md`](../specs/transactions.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-transactions` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-04 |
 
 ## 1. Resumen y trazabilidad
