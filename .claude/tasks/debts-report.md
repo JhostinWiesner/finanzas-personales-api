@@ -5,8 +5,8 @@
 | Slug | `debts` |
 | Rama | `feature/rest-debts` |
 | Fecha de inicio | 2026-11-04 |
-| Alcance autorizado | T00–T03; cuatro commits locales, sin push |
-| Estado | Lote T00–T03 verificado; feature parcial, T04–T09 pendientes |
+| Alcance autorizado | T00–T09; ejecución ampliada el 2026-11-05, sin push |
+| Estado | T00–T07 verificados; feature parcial, T08/T09 pendientes |
 
 ## 1. Análisis de reutilización
 
@@ -38,7 +38,7 @@ Una revisión independiente identificó saldo inconsistente por leer entidad y s
 
 La prueba usa transacciones coordinadas: obtiene el estado previo, confirma un pago desde otra transacción y verifica la coherencia del saldo. La nueva implementación conserva una instantánea consistente sin bloquear lecturas ni mezclar dos momentos.
 
-## 3. Verificación de esta tanda
+## 3. Verificación histórica de T00–T03
 
 | Verificación | Resultado |
 |--------------|-----------|
@@ -60,7 +60,7 @@ La prueba usa transacciones coordinadas: obtiene el estado previo, confirma un p
 - CA-24: regresión de instantánea y agregados de `DebtRepositoryTest`.
 - CA-18..20 requieren endpoints y se validarán en T06/T07; no se dan por completados aquí.
 
-## 4. Límites de esta tanda
+## 4. Límites históricos de T00–T03
 
 - No hay endpoints REST, DTOs, mappers ni pruebas Postman nuevos todavía.
 - El feature no está Implementado; T04–T09 siguen pendientes.
@@ -77,3 +77,14 @@ Se reutilizan SecurityUser, RestExceptionHandler, servicios M5 y MapStruct exist
 | T04 | DTOs/mapper y 13 pruebas nuevas; RED por contratos ausentes; clean test GREEN: 284 pruebas, 0 fallos/errores/omitidas. Códigos, campos ignorados, límites y validación cubiertos. Commit identificado por `(debts T04)` en git. |
 | T05 | Request/response y mapper de pagos, 6 pruebas nuevas; RED por contratos ausentes; clean test GREEN: 290 pruebas sin fallos/errores/omitidas. Commit identificado por `(debts T05)` en git. |
 | T06 | Controlador de deuda y 16 pruebas MockMvc con servicios reales: RED 404 por rutas ausentes; clean test GREEN: 306 pruebas sin fallos/errores/omitidas. CRUD, saldo, aislamiento, permisos por endpoint, Location contextual y ProblemDetail. Swagger diferido a rest-docs. Commit identificado por `(debts T06)` en git. |
+| T07 | Controlador anidado y 14 pruebas MockMvc con servicios/repositorios reales: RED 404 por rutas ausentes; clean test GREEN: 320 pruebas sin fallos/errores/omitidas. Parcial/exacto/sobrepago, corrección y reapertura, pagos bajo otro padre, permisos en cada ruta, validación y Location contextual. Commit identificado por `(debts T07)` en git. |
+
+### Estado actual tras T07
+
+- T04 `fcb8474`; T05 `c1de266`; T06 `2b3cd2e`; T07 identificable por el mensaje `feat(debts): expose nested payment endpoints (debts T07)`.
+- Se agregaron 49 pruebas en T04–T07 (13 de deuda DTO/mapper, 6 de pagos DTO/mapper, 16 de controlador de deuda y 14 de controlador de pagos).
+- Última suite ejecutada: `.\mvnw.cmd clean test`, 320 pruebas, 0 fallos, 0 errores, 0 omitidas. Comprobación de permisos con SecurityUser real; servicios y repositorios reales en H2, sin mocks en las pruebas HTTP.
+- CA-18/19/20 se comprueban para las rutas nuevas con seguridad activa; CA-01..17 se complementan con integración HTTP de ciclo de deuda y pago, aislamiento y saldo.
+- T08 continúa pendiente: no se ha ejecutado Runner ni exportado la colección desde el workspace compartido. JWT no está integrado en esta rama y estas pruebas no certifican tokens reales.
+- T09 continúa pendiente de verificación final global y de sus dependencias. No se cambia spec/plan/tasks a Implementado. Swagger espera rest-docs; PostgreSQL y despliegue no se ejecutaron.
+- No se tocaron entidades, MVC, configuración de seguridad, servicios existentes ni dependencias; sin push, PR ni merge.

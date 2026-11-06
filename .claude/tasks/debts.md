@@ -7,7 +7,7 @@
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
 | Estado | En curso — completar T04–T09 autorizado el 2026-11-05 |
-| Última actualización | 2026-11-04 |
+| Última actualización | 2026-11-05 |
 | Rama | `feature/rest-debts` |
 
 ## Condición de ejecución
@@ -30,7 +30,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T04 — DTOs y mapper de deudas
 - [x] T05 — DTOs y mapper de abonos
 - [x] T06 — Controlador REST de deudas
-- [ ] T07 — Controlador REST anidado de abonos
+- [x] T07 — Controlador REST anidado de abonos
 - [ ] T08 — Carpeta de Postman de deudas
 - [ ] T09 — Verificación e informe final
 
