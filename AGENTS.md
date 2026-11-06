@@ -45,7 +45,7 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 | Feature | Spec | Plan | Tareas | Estado inicial |
 |---------|------|------|--------|----------------|
 | `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Spec clarificada; T00–T03 verificados. REST y tareas posteriores pendientes. |
-| `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Borradores para revisión; preguntas abiertas. |
+| `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Spec clarificada y plan aprobado; ejecución autorizada el 2026-11-05. |
 
 Informe parcial de ejecución de M5: [debts-report](.claude/tasks/debts-report.md).
 

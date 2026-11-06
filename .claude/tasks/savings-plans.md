@@ -6,13 +6,13 @@
 | Plan | [Planes de ahorro, participantes y aportes](../plan/savings-plans.md) |
 | Spec | [Planes de ahorro, participantes y aportes](../specs/savings-plans.md) |
 | Responsable | C — Juan José Aponza |
-| Estado | Borrador — tareas propuestas y bloqueadas; no ejecutables |
-| Última actualización | 2026-11-04 |
+| Estado | Pendiente — implementación autorizada el 2026-11-05 |
+| Última actualización | 2026-11-05 |
 | Rama | `feature/rest-savings-plans` |
 
 ## Condición de ejecución
 
-Este checklist completa el primer commit documental solicitado por la persona. No declara la spec Clarificada ni el plan Aprobado. Todas las tareas de código dependen de T00 y de una autorización posterior para iniciar implementación.
+Políticas C-01..C-09 y petición de terminar registradas el 2026-11-05: spec Clarificada y plan aprobado. Ejecutar las tareas con pruebas sin marcar trabajo futuro como implementado.
 
 Orden: repositorios → servicios y pruebas → DTOs/mappers → controladores → Postman → verificación.
 Una tarea autorizada por iteración, pruebas en el mismo commit. Antes de cada commit de implementación: `./mvnw clean test` (PowerShell: `.\mvnw.cmd clean test`); al cerrar: `./mvnw clean verify`. No tocar MVC, módulos ajenos ni archivos generados a mano.
@@ -44,7 +44,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 
 ## T00 — Aclarar la spec y aprobar el plan
 
-**Cubre:** C-01/C-02b/C-03..08
+**Cubre:** C-01/C-02b/C-03..09
 
 **Depende de:** —
 
@@ -56,7 +56,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 
 **Cambios**
 
-Conservar C-02 aprobada: aportes quedan activos y se permiten retiros propios tras retirada. Resolver las demás preguntas por rondas y actualizar criterios/estados/endpoints antes de implementar. Confirmar suma ofrecida con M2 y firma de BalanceService solo si se exige validar fondos.
+Conservar C-02 aprobada y la ronda 2: cierre manual al alcanzar meta, exceso permitido, cuentas activas sin validar fondos por ahora, privacidad por accepted, reinvitación con misma fila, propietario no retirado, bloqueo C/R con retiros propios, retiro idempotente, aporte R no editable, borrado seguro y modalidad protegida tras aportar. Resolver C-09 y revisar el diseño actualizado. Confirmar con M2 la suma ofrecida; BalanceService no bloquea este feature con la política aprobada.
 
 **Validación**
 
@@ -205,7 +205,7 @@ Ejecutar `./mvnw clean test` antes de cerrar. No marcar la tarea hecha con prueb
 
 **Cubre:** E14..19; CA-14..23
 
-**Depende de:** T05; BalanceService solo si C-03 lo exige
+**Depende de:** T05; sin dependencia actual de BalanceService
 
 **Archivos previstos** (crear si no existen; modificar si ya existen al ejecutar)
 

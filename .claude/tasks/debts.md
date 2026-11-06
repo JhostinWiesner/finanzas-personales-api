@@ -6,13 +6,13 @@
 | Plan | [Deudas y abonos](../plan/debts.md) |
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
-| Estado | En curso — lote T00–T03 autorizado el 2026-11-04 |
+| Estado | En curso — completar T04–T09 autorizado el 2026-11-05 |
 | Última actualización | 2026-11-04 |
 | Rama | `feature/rest-debts` |
 
 ## Condición de ejecución
 
-El primer commit creó este checklist. Juan José autorizó ahora tres o cuatro commits y resolvió C-02/C-03. La tanda actual comprende T00–T03; no incluye DTOs, controladores ni M6. La spec está Clarificada y el plan aprobado para este lote.
+T00–T03 se completaron el 2026-11-04. El 2026-11-05 Juan José pidió terminar lo asignado y autorizó continuar T04–T09, con dependencias externas verificadas antes de afirmar entrega completa.
 
 Orden: repositorios → servicios y pruebas → DTOs/mappers → controladores → Postman → verificación.
 Una tarea autorizada por iteración, pruebas en el mismo commit. Antes de cada commit de implementación: `./mvnw clean test` (PowerShell: `.\mvnw.cmd clean test`); al cerrar: `./mvnw clean verify`. No tocar MVC, módulos ajenos ni archivos generados a mano.
