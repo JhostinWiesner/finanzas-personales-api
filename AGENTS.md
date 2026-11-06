@@ -44,10 +44,12 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 | Feature | Spec | Plan | Tareas | Estado inicial |
 |---------|------|------|--------|----------------|
-| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Spec clarificada; T00–T03 verificados. REST y tareas posteriores pendientes. |
+| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | T00–T07 verificados; Postman y cierre de entrega pendientes. |
 | `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Spec clarificada y plan aprobado; ejecución autorizada el 2026-11-05. |
 
 Informe parcial de ejecución de M5: [debts-report](.claude/tasks/debts-report.md).
+
+Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/tasks/debts-postman.md). Preparada; no acredita exportación ni Runner.
 
 Estos seis documentos se preparan juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 

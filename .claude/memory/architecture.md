@@ -36,13 +36,13 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 |---------|-----------|--------|
 | `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
 | `repository` | `I<Entidad>Repository extends JpaRepository`; proyecciones de lectura en `repository/projection`. | M5 tiene consultas de propiedad, sumas, fechas y bloqueo de deuda; M2–M4/M6 pendientes en esta base. |
-| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Módulo 1 y servicios M5 de deudas/abonos; REST de M5 todavía pendiente. |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Módulo 1 y servicios M5 de deudas/abonos. |
 | `service/result` | Valores calculados internos, sin DTOs de entrada ni entidades expuestas. | `DebtBalance`: snapshot de saldo, total y estado desde una consulta agregada. |
 | `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
-| `controller/rest` | `<Entidad>RestController`. | **(objetivo)** |
+| `controller/rest` | `<Entidad>RestController`. | M5: deudas y abonos implementados; demás features pendientes en esta base. |
 | `dto` | `RegisterForm` (MVC). | Existente. |
-| `dto/request`, `dto/response` | Records de la API. | **(objetivo)** |
-| `mapper` | Mappers MapStruct. | **(objetivo)** |
+| `dto/request`, `dto/response` | Records de la API. | M5 implementado. |
+| `mapper` | Mappers MapStruct. | M5 implementado, sin relaciones de entrada ni datos sensibles de salida. |
 | `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`. | Parcial. |
 | `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |

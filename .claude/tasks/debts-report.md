@@ -8,6 +8,8 @@
 | Alcance autorizado | T00–T09; ejecución ampliada el 2026-11-05, sin push |
 | Estado | T00–T07 verificados; feature parcial, T08/T09 pendientes |
 
+La validación técnica de T09 se ejecutó el 2026-11-05; su cierre sigue condicionado a la exportación y Runner de T08.
+
 ## 1. Análisis de reutilización
 
 | Elemento existente | Uso |
@@ -71,6 +73,16 @@ La prueba usa transacciones coordinadas: obtiene el estado previo, confirma un p
 ## Continuación REST autorizada — 2026-11-05
 
 Se reutilizan SecurityUser, RestExceptionHandler, servicios M5 y MapStruct existente. No se necesitan cambios de entidades, configuración ni dependencias. T04–T09 autorizadas; Postman/JWT y Swagger se verifican por separado antes de declarar entrega completa.
+
+## Verificación técnica de la continuación
+
+- `./mvnw clean verify`: 320 pruebas, cero fallos, errores u omitidas; WAR generado. Log local `.git/m5-final-verify.log`.
+- JaCoCo: `DebtServiceImpl` 72/72 líneas y 44/44 ramas; `DebtPaymentServiceImpl` 60/60 líneas y 26/26 ramas. Controladores: 11/11 y 8/8 líneas. Mappers generados: 27/29 y 20/23 líneas; no se alteran exclusiones para aumentar cobertura.
+- Revisión independiente read-only de `c099d3b..4cf9e14`: sin hallazgos accionables en DTOs, mappers, permisos, propiedad/padre, saldo y Location contextual.
+- Copia temporal de integración con PR #19 `bbdb855` y PR #20 `d91be67`: sus 347 pruebas de base pasan juntas. Conflicto aditivo de semillas en `data.sql` resuelto conservando ambos bloques solo en esa copia; no se cambian ramas ajenas ni esta rama.
+- Smoke HTTP con JWT real: 22 requests M5 correctos, incluidos login, cuenta inactiva, 401/403, aislamiento404, abono parcial/exacto, sobrepago400, reapertura al editar y borrado con dependientes409. Los tokens no se imprimen. La aplicación temporal se detuvo al terminar.
+- [Guía de Postman](debts-postman.md) preparada con variables, calendario Bogotá, scripts y orden de limpieza. No se encontró Postman/workspace disponible: exportación y Collection Runner pendientes. El smoke HTTP no se presenta como Runner.
+- Swagger sigue diferido a `rest-docs`; PostgreSQL y despliegue no ejecutados. MVC, entidades, seguridad y módulos ajenos no se modificaron.
 
 | Tarea | Evidencia |
 |-------|-----------|

@@ -259,6 +259,7 @@ Ejecutar `./mvnw clean test` antes de cerrar. No marcar la tarea hecha con prueb
 **Archivos previstos** (crear si no existen; modificar si ya existen al ejecutar)
 
 - `src/test/postman/finanzas-personales.postman_collection.json`
+- `.claude/tasks/debts-postman.md` (preparación de escenarios mientras se obtiene acceso al workspace; no sustituye el Runner)
 
 **Cambios**
 
@@ -286,6 +287,7 @@ Ejecutar `./mvnw clean test` antes de cerrar. No marcar la tarea hecha con prueb
 - `.claude/specs/debts.md`
 - `.claude/plan/debts.md`
 - `.claude/tasks/debts.md`
+- `AGENTS.md` y `.claude/memory/architecture.md` (índice y estado real de las capas implementadas)
 
 **Cambios**
 
