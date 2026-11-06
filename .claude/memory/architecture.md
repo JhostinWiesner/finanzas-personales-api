@@ -36,13 +36,13 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 |---------|-----------|--------|
 | `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
 | `repository` | `I<Entidad>Repository extends JpaRepository`. | Módulos 2–6 vacíos: cada feature agrega sus consultas. |
-| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Solo módulo 1. |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. `IAuthService` + `AuthServiceImpl` (login). | Módulo 1 y login. |
 | `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
-| `controller/rest` | `<Entidad>RestController`. | **(objetivo)** |
+| `controller/rest` | `<Entidad>RestController`; `AuthRestController` (`auth-jwt`). | Parcial: solo `AuthRestController`; el resto lo crea cada feature. |
 | `dto` | `RegisterForm` (MVC). | Existente. |
-| `dto/request`, `dto/response` | Records de la API. | **(objetivo)** |
+| `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`). | Parcial: solo los de login; el resto lo crea cada feature. |
 | `mapper` | Mappers MapStruct. | **(objetivo)** |
-| `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`. | Parcial. |
+| `security` | `SecurityUser`, `CustomUserDetailsService`; `IJwtService`, `JwtService`, `JwtAuthenticationFilter`. | Completo. |
 | `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
 | `util` | `PasswordPolicy`. | Existente. |
@@ -59,17 +59,17 @@ Responsabilidades:
 
 | Orden | Matcher | Para qué | Estado |
 |-------|---------|----------|--------|
-| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Parcial (falta el filtro JWT, **(objetivo, `auth-jwt`)**). |
+| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Existente (`auth-jwt`). |
 | `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
 | `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(diferido, `rest-docs`)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
 
-### Cadena de la API (objetivo)
+### Cadena de la API
 
 - `sessionCreationPolicy(STATELESS)`, `csrf` deshabilitado. CORS queda diferido (decisión: nada de React por ahora).
 - Públicos: todo lo que esté bajo `/rest/public/**` (un solo `permitAll`), empezando por `POST /rest/public/auth/login` (y `register` si `auth-jwt` lo aprueba). Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
-- `JwtAuthenticationFilter extends OncePerRequestFilter`, antes de `UsernamePasswordAuthenticationFilter`: lee `Authorization: Bearer <token>`, valida firma y expiración con `JwtService`, recarga el usuario con `CustomUserDetailsService` (así una cuenta desactivada deja de funcionar aunque su token siga vigente) y pone un `SecurityUser` como principal.
-- Token: HS256; claims `sub` (email), `accountId`, `roles`, `authorities`, `iat`, `exp`. Secreto en `app.jwt.secret` (variable de entorno `JWT_SECRET` en despliegue) y vigencia en `app.jwt.expiration-ms`.
-- Login: `AuthenticationManager` con `DaoAuthenticationProvider` (`CustomUserDetailsService` + `BCryptPasswordEncoder`).
+- `JwtAuthenticationFilter extends OncePerRequestFilter`, antes de `UsernamePasswordAuthenticationFilter`: lee `Authorization: Bearer <token>`, valida firma y expiración con `IJwtService`, recarga el usuario con `CustomUserDetailsService` (así una cuenta desactivada deja de funcionar aunque su token siga vigente) y pone un `SecurityUser` como principal. Si el token es inválido o vencido, el usuario ya no existe o la cuenta está inactiva, no autentica y deja seguir la petición (termina en 401); nunca lanza excepciones fuera del filtro. Se instancia con `new` dentro de la cadena `@Order(1)`, **no** como `@Bean` ni `@Component`: Spring Boot registra automáticamente todo bean `Filter` para todas las rutas, incluido el MVC.
+- Token: HS256; claims `sub` (email), `accountId`, `name` (nombre completo), `authorities` (roles con `ROLE_` y permisos), `iat` y `exp`. Secreto en Base64 de al menos 256 bits en `app.jwt.secret` (en `application.properties` como `${JWT_SECRET:<clave de desarrollo>}`) y vigencia en `app.jwt.expiration-ms` (24 h por defecto).
+- Login (`IAuthService`/`AuthServiceImpl`, como en el proyecto de ejemplo): carga el usuario con `CustomUserDetailsService`, compara la contraseña con `PasswordEncoder.matches` y verifica que la cuenta esté activa; si algo falla lanza `BadCredentialsException` con un mensaje único ("Credenciales inválidas."), sin revelar si el correo existe. No se usa `AuthenticationManager`. `RestExceptionHandler` convierte `AuthenticationException` en 401 con `ProblemDetail`. Respuesta: `TokenResponse(accessToken)`.
 - Errores de seguridad, sin clases propias:
   - Sin autenticación: `.exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))`, clase que ya trae Spring. Responde 401 sin cuerpo.
   - Sin permiso: `@PreAuthorize` lanza `AccessDeniedException`, que atrapa `RestExceptionHandler` y responde 403 con `ProblemDetail` (igual que el proyecto de ejemplo).
@@ -118,7 +118,7 @@ finanzas-personales/
 └── src/test/java/com/icesi/
     ├── mocks/                     # Pruebas unitarias de servicios (Mockito)
     ├── exception/  security/  util/
-└── src/test/postman/              # (objetivo) colección de Postman (variables de colección)
+└── src/test/postman/              # colección de Postman (variables de colección)
 ```
 
 ## Despliegue
