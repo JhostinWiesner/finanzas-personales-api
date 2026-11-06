@@ -76,3 +76,4 @@ Se reutilizan SecurityUser, RestExceptionHandler, servicios M5 y MapStruct exist
 |-------|-----------|
 | T04 | DTOs/mapper y 13 pruebas nuevas; RED por contratos ausentes; clean test GREEN: 284 pruebas, 0 fallos/errores/omitidas. Códigos, campos ignorados, límites y validación cubiertos. Commit identificado por `(debts T04)` en git. |
 | T05 | Request/response y mapper de pagos, 6 pruebas nuevas; RED por contratos ausentes; clean test GREEN: 290 pruebas sin fallos/errores/omitidas. Commit identificado por `(debts T05)` en git. |
+| T06 | Controlador de deuda y 16 pruebas MockMvc con servicios reales: RED 404 por rutas ausentes; clean test GREEN: 306 pruebas sin fallos/errores/omitidas. CRUD, saldo, aislamiento, permisos por endpoint, Location contextual y ProblemDetail. Swagger diferido a rest-docs. Commit identificado por `(debts T06)` en git. |

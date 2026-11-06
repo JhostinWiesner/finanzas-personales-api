@@ -29,7 +29,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T03 — Servicio de pagos, cierre y reapertura
 - [x] T04 — DTOs y mapper de deudas
 - [x] T05 — DTOs y mapper de abonos
-- [ ] T06 — Controlador REST de deudas
+- [x] T06 — Controlador REST de deudas
 - [ ] T07 — Controlador REST anidado de abonos
 - [ ] T08 — Carpeta de Postman de deudas
 - [ ] T09 — Verificación e informe final
