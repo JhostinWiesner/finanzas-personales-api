@@ -16,3 +16,4 @@ Estado: en curso. Rama: `feature/rest-savings-plans`. Fecha: 2026-11-06.
 La evidencia se añadirá después de cada validación real. No se declara Implementado mientras queden entregables pendientes.
 
 - T01: consultas de planes/membresías y pruebas JPA. `bash mvnw clean test`: 324 pruebas, 0 fallos/errores/omitidas, BUILD SUCCESS (2026-11-06).
+- T02: agregados activos/proyección e historial propio. RED real: faltaban métodos de repositorio; GREEN `bash mvnw clean test`: 325 pruebas, 0 fallos/errores/omitidas.
