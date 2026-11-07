@@ -31,3 +31,4 @@ La evidencia se añadirá después de cada validación real. No se declara Imple
 - T05: enforce plan lifecycle rules. `bash mvnw clean test`: Tests run: 348, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-05-clean-test.log`.
 - T06: implement private contributions and withdrawals. `bash mvnw clean test`: Tests run: 361, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-06-clean-test.log`.
 - T07: add plan DTOs and mapper. `bash mvnw clean test`: Tests run: 376, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-07-clean-test.log`.
+- T08: add participant DTOs and mapper. `bash mvnw clean test`: Tests run: 387, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-08-clean-test.log`.
