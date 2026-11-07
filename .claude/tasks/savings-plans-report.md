@@ -17,3 +17,12 @@ La evidencia se añadirá después de cada validación real. No se declara Imple
 
 - T01: consultas de planes/membresías y pruebas JPA. `bash mvnw clean test`: 324 pruebas, 0 fallos/errores/omitidas, BUILD SUCCESS (2026-11-06).
 - T02: agregados activos/proyección e historial propio. RED real: faltaban métodos de repositorio; GREEN `bash mvnw clean test`: 325 pruebas, 0 fallos/errores/omitidas.
+
+## Decisiones de implementación y evidencia RED/GREEN
+
+- RN-07 es vinculante para retiro de **membresías**: solo propietario; incluso un miembro accepted no se retira a sí mismo mediante estos endpoints. El texto ambiguo de T04 se interpreta frente a la spec. El retiro de **aportes propios** sigue permitido tras retiro/reinvitación y planes C/R.
+- El contrato existente de `invite` conserva firma: en alta persiste el candidato recibido (asignándole id); en reinvitación devuelve la fila existente sin persistir el candidato. El controlador usa el id del candidato para responder 201 o 200 sin consultas de repositorio.
+- RED real T02: métodos de repositorio ausentes (`/tmp/m6-t02-red.log`). RED de ensamblado de servicios/DTOs: símbolos aún ausentes (`/tmp/m6-t03-dto-red.log`, `/tmp/m6-services-red.log`); esos logs demuestran ausencia de contrato, no un fallo de negocio ejecutado.
+- RED de regresión de CA-17: 1 fallo por 404 en vez de 400 (`/tmp/m6-ca17-red.log`). RED de privacidad: 3 fallos por 400 en vez de 404 (`/tmp/m6-privacy-red.log`). Se corrigieron estado de membresía y orden de autorización; suite posterior 430 pruebas sin fallos/errores/omitidas (`/tmp/m6-all-green2.log`).
+- Concurrencia/atomicidad: cuatro pruebas H2 reales verifican espera del bloqueo al cerrar/crear, retiros concurrentes idempotentes, rollback de creación si falla membresía automática y rollback de retiro tras flush. No se presenta H2 como prueba PostgreSQL.
+- T03: implement plan creation and progress. `bash mvnw clean test`: Tests run: 329, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-03-clean-test.log`.
