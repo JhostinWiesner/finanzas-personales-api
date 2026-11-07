@@ -29,3 +29,4 @@ La evidencia se añadirá después de cada validación real. No se declara Imple
 - Interpretación técnica C-07: sin aportes, cambiar S→N se bloquea por otras membresías invited/accepted, no por filas rejected/withdrawn históricas. No se añade una restricción que la spec no exige; se conserva historial y se añade regresión.
 - T04: implement participant lifecycle. `bash mvnw clean test`: Tests run: 341, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-04-clean-test.log`.
 - T05: enforce plan lifecycle rules. `bash mvnw clean test`: Tests run: 348, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-05-clean-test.log`.
+- T06: implement private contributions and withdrawals. `bash mvnw clean test`: Tests run: 361, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-06-clean-test.log`.
