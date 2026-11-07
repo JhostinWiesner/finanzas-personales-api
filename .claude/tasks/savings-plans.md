@@ -30,7 +30,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T04 — Servicio de participantes e invitaciones
 - [x] T05 — Actualización, borrado, cierre y archivo de planes
 - [x] T06 — Servicio CRUD y retiro lógico de aportes
-- [ ] T07 — DTOs y mapper de planes
+- [x] T07 — DTOs y mapper de planes
 - [ ] T08 — DTOs y mapper de participantes
 - [ ] T09 — DTOs y mapper de aportes
 - [ ] T10 — Respuestas de progreso e invitaciones
