@@ -13,7 +13,7 @@ Plataforma web para que la comunidad Icesi (estudiantes y colaboradores) registr
 
 Permisos existentes (`data.sql`): `USER_READ`, `USER_WRITE`, `FINANCE_READ`, `FINANCE_WRITE`, `SAVINGS_MANAGE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE`. `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`; `ADMIN` los tiene todos.
 
-Usuarios semilla en `dev` (contraseña `password123`): `admin.sistema@icesi.edu.co` (ADMIN), `laura.perez@icesi.edu.co` y `mateo.rios@icesi.edu.co` (USER).
+Usuarios semilla en `dev` (contraseña `password123`): `admin.sistema@icesi.edu.co` (ADMIN), `laura.perez@icesi.edu.co` y `mateo.rios@icesi.edu.co` (USER). Además, una cuenta `USER` inactiva (estado 'I') para probar el rechazo de login; es `camilo.inactivo@icesi.edu.co` (se agrega en `auth-jwt`).
 
 ## Dominio
 
@@ -45,11 +45,11 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 **Fuera del alcance**
 
-- La gestión de usuarios, roles y permisos: se queda en el MVC (`/mvc/admin/**`) y **no** se expone por la API.
+- La administración de usuarios, roles y permisos (`/mvc/admin/**`): se queda en el MVC y **no** se expone por la API. El perfil propio, las preferencias y el autorregistro sí van en la API (feature `user-profile`); el MVC conserva su propio login y registro.
 - El frontend en React (otro taller); CORS queda diferido por ahora.
 - Cambios al modelo de datos que no pida una spec aprobada.
 
-**Por decidir** (resolver con `sdd-clarify` en la spec `auth-jwt`): si React necesita autorregistro (`POST /rest/public/auth/register`) y consulta/edición de preferencias propias (`/rest/me/settings`), o si eso se considera gestión de usuarios y se queda en el MVC.
+**Decidido** (clarificación de `auth-jwt`, 2026-11-05): el autorregistro (`POST /rest/public/auth/register`), el perfil propio (`/rest/me`: nombre, contraseña, moneda, programa académico) y las preferencias (`/rest/me/settings`) van en la API, en el feature `user-profile`. Habrá dos logins y dos registros: el del MVC y el de la API.
 
 ## Backlog de features (slugs SDD)
 
@@ -57,6 +57,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 |------|-----------|-------------|------------|
 | `rest-foundation` | `RestExceptionHandler`, separación del handler MVC, cadena `/rest/**` (stateless, `/rest/public/**` público, 401 sin cuerpo). (Dependencias y nombre del WAR ya agregados a mano.) | A — Jhostin | — |
 | `auth-jwt` | `JwtService`, `JwtAuthenticationFilter`, `POST /rest/public/auth/login`, carpeta `0 - Login` y variables de la colección de Postman. | A — Jhostin | `rest-foundation` |
+| `user-profile` | Registro por API (`POST /rest/public/auth/register`), perfil propio (`/rest/me`), cambio de contraseña y preferencias (`/rest/me/settings`). | A — Jhostin | `auth-jwt` |
 | `accounts-categories` | M2: tipos de cuenta (catálogo ADMIN), cuentas financieras, categorías globales + propias (reglas RF13 y nombre único), `BalanceService` y `GET /accounts/{id}/balance`. | A — Jhostin | `rest-foundation` |
 | `transactions` | M3: movimientos y recurrentes; soporte solo en gastos (RF14); confirmar recurrente (copia categoría, avanza `next_date`); consulta de suma con signo por cuenta para el saldo. | B — Daniel | `accounts-categories` (solo entidades) |
 | `budgets` | M4: presupuestos solo sobre gastos (RF18), ejecución (consumido / disponible / %) (RF19), sugerencia del mes anterior con confirmación. | B — Daniel | `transactions` (consulta de consumido) |
