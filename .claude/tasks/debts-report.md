@@ -100,3 +100,9 @@ Se reutilizan SecurityUser, RestExceptionHandler, servicios M5 y MapStruct exist
 - T08 continúa pendiente: no se ha ejecutado Runner ni exportado la colección desde el workspace compartido. JWT no está integrado en esta rama y estas pruebas no certifican tokens reales.
 - T09 continúa pendiente de verificación final global y de sus dependencias. No se cambia spec/plan/tasks a Implementado. Swagger espera rest-docs; PostgreSQL y despliegue no se ejecutaron.
 - No se tocaron entidades, MVC, configuración de seguridad, servicios existentes ni dependencias; sin push, PR ni merge.
+
+## Reanudación en Linux — 2026-11-06
+
+Se recuperó el historial local de `Documentos/PROYECTO` hasta `abecc24` en el workspace Cnet. La copia original no se modifica. La primera suite completa de continuación (`bash mvnw clean test`, `/tmp/m6-validation.log`) terminó con 324 pruebas, cero fallos, errores u omitidas: conserva las 320 pruebas existentes y agrega cuatro consultas M6. No se reimplementaron T04–T07 de deudas.
+
+Postman CLI 1.76.0 está instalado; `postman whoami` informa que no existe sesión autenticada. No hay herramientas Postman MCP expuestas. Se solicitó a la persona iniciar sesión y facilitar el workspace compartido, mientras continúa el trabajo de M6. T08 no se marca completa: la guía y las pruebas HTTP anteriores no equivalen a exportar la colección compartida ni ejecutar su Runner. T09 mantiene pendientes externos explícitos. Swagger continúa diferido a `rest-docs`; no se agregan anotaciones que no compilan sin su dependencia. No se acredita PostgreSQL ni despliegue.
