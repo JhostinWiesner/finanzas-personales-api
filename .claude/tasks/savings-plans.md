@@ -35,7 +35,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T09 — DTOs y mapper de aportes
 - [x] T10 — Respuestas de progreso e invitaciones
 - [x] T11 — Controlador de planes
-- [ ] T12 — Controlador de participantes e invitaciones
+- [x] T12 — Controlador de participantes e invitaciones
 - [ ] T13 — Controlador de aportes
 - [ ] T14 — Postman de planes y coordinación de saldo
 - [ ] T15 — Verificación, JaCoCo e informe

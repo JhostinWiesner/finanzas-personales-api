@@ -35,3 +35,4 @@ La evidencia se añadirá después de cada validación real. No se declara Imple
 - T09: add contribution DTOs and mapper. `bash mvnw clean test`: Tests run: 396, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-09-clean-test.log`.
 - T10: define progress and invitation responses. `bash mvnw clean test`: Tests run: 396, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-10-clean-test.log`.
 - T11: expose plan REST endpoints. `bash mvnw clean test`: Tests run: 409, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-11-clean-test.log`.
+- T12: expose participation REST endpoints. `bash mvnw clean test`: Tests run: 421, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-12-clean-test.log`.
