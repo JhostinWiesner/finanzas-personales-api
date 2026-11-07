@@ -33,4 +33,5 @@ build/
 .vscode/
 
 /specs/
+/src/specs/
 PROMPT.md
