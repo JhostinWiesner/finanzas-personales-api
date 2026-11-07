@@ -32,3 +32,4 @@ La evidencia se añadirá después de cada validación real. No se declara Imple
 - T06: implement private contributions and withdrawals. `bash mvnw clean test`: Tests run: 361, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-06-clean-test.log`.
 - T07: add plan DTOs and mapper. `bash mvnw clean test`: Tests run: 376, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-07-clean-test.log`.
 - T08: add participant DTOs and mapper. `bash mvnw clean test`: Tests run: 387, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-08-clean-test.log`.
+- T09: add contribution DTOs and mapper. `bash mvnw clean test`: Tests run: 396, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-09-clean-test.log`.
