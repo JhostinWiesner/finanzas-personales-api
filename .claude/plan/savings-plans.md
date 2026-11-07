@@ -8,7 +8,7 @@
 | Rama de implementación | `feature/rest-savings-plans` desde `develop`, cuando incluya este SDD |
 | Primer commit documental | `feature/rest-debts`; incluye el SDD de ambos módulos, sin implementación |
 | Estado | Aprobado para implementación por petición de terminar del 2026-11-05 |
-| Última actualización | 2026-11-05 |
+| Última actualización | 2026-11-06 |
 
 ## 1. Objetivo, arquitectura y trazabilidad
 
@@ -236,3 +236,7 @@ La parte de evolución del ahorro de `reports` es otro feature del backlog; no s
 - Se descarta retirar automáticamente aportes al retirar participantes: contradice la decisión C-02.
 - C-01..C-09 registradas y ejecución autorizada por la petición de terminar. No inventar cambios a la asignación del equipo.
 - Mantener evidencia separada de pruebas locales, PostgreSQL, Postman y Swagger. Swagger sigue condicionado a rest-docs, salvo autorización explícita posterior.
+
+## Seguimiento de ejecución — 2026-11-06
+
+T00–T13 completados y verificados con commits por tarea; `bash mvnw clean test` y `bash mvnw clean verify`: 431 pruebas sin fallos/errores/omitidas. T15 tiene verificación técnica/JaCoCo/MVC registrada. T14 (Postman compartido, exportación y Runner autenticado) y cierre integral de T15 permanecen pendientes; el estado global no se cambia a Implementado. Véase [informe](../tasks/savings-plans-report.md).

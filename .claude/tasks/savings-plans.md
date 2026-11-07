@@ -6,8 +6,8 @@
 | Plan | [Planes de ahorro, participantes y aportes](../plan/savings-plans.md) |
 | Spec | [Planes de ahorro, participantes y aportes](../specs/savings-plans.md) |
 | Responsable | C — Juan José Aponza |
-| Estado | Pendiente — implementación autorizada el 2026-11-05 |
-| Última actualización | 2026-11-05 |
+| Estado | En curso — T00–T13 verificados; T14 y cierre integral de T15 pendientes |
+| Última actualización | 2026-11-06 |
 | Rama | `feature/rest-savings-plans` |
 
 ## Condición de ejecución
@@ -167,7 +167,7 @@ Implementar firmas del §6 con dueño, correo destinatario y transiciones aproba
 
 **Validación**
 
-Happy/error por método; participante retirado no crea aportes; id bajo otro plan404; permisos de owner y propietario propio según C-02b.
+Happy/error por método; participante retirado no crea aportes; id bajo otro plan404; permisos del owner para retirar membresías según RN-07/RF30; el autor conserva retiro de sus aportes propios según C-02b.
 Ejecutar `./mvnw clean test` antes de cerrar. No marcar la tarea hecha con pruebas en rojo.
 
 
@@ -465,3 +465,7 @@ Ejecutar además `./mvnw clean verify` y registrar la cobertura medida, sin excl
 - Dependencias de auth-jwt/Swagger/Postman se verifican en el momento de ejecutar; las secciones objetivo de memory no prueban que existan.
 - Si aparece un caso no especificado, volver a clarify; no ampliar el alcance por cuenta propia.
 - Estados finales y reporte solo reflejan trabajo realizado. Este primer commit no completa ninguna tarea de implementación.
+
+## Seguimiento de ejecución — 2026-11-06
+
+T00–T13 completados y verificados con commits por tarea; `bash mvnw clean test` y `bash mvnw clean verify`: 431 pruebas sin fallos/errores/omitidas. T15 tiene verificación técnica/JaCoCo/MVC registrada. T14 (Postman compartido, exportación y Runner autenticado) y cierre integral de T15 permanecen pendientes; el estado global no se cambia a Implementado. Véase [informe](../tasks/savings-plans-report.md).

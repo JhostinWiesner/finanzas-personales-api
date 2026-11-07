@@ -35,14 +35,14 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | Paquete | Contenido | Estado |
 |---------|-----------|--------|
 | `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
-| `repository` | `I<Entidad>Repository extends JpaRepository`; proyecciones de lectura en `repository/projection`. | M5 tiene consultas de propiedad, sumas, fechas y bloqueo de deuda; M2–M4/M6 pendientes en esta base. |
-| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Módulo 1 y servicios M5 de deudas/abonos. |
-| `service/result` | Valores calculados internos, sin DTOs de entrada ni entidades expuestas. | `DebtBalance`: snapshot de saldo, total y estado desde una consulta agregada. |
+| `repository` | `I<Entidad>Repository extends JpaRepository`; proyecciones de lectura en `repository/projection`. | M5/M6 tienen consultas de propiedad/visibilidad, sumas y bloqueo pesimista de deuda/plan; M2–M4 pendientes en esta base. |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. | Módulo 1, servicios M5 de deudas/abonos y M6 de planes/participantes/aportes. |
+| `service/result` | Valores calculados internos, sin DTOs de entrada ni entidades expuestas. | `DebtBalance`, `PlanProgress` y `ParticipantProgress`: saldos/avances calculados mediante agregados. |
 | `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
-| `controller/rest` | `<Entidad>RestController`. | M5: deudas y abonos implementados; demás features pendientes en esta base. |
+| `controller/rest` | `<Entidad>RestController`. | M5: deudas/abonos; M6: planes, invitaciones/participantes y aportes implementados; demás features pendientes en esta base. |
 | `dto` | `RegisterForm` (MVC). | Existente. |
-| `dto/request`, `dto/response` | Records de la API. | M5 implementado. |
-| `mapper` | Mappers MapStruct. | M5 implementado, sin relaciones de entrada ni datos sensibles de salida. |
+| `dto/request`, `dto/response` | Records de la API. | M5/M6 implementados. |
+| `mapper` | Mappers MapStruct. | M5/M6 implementados, sin relaciones de entrada ni datos sensibles de salida. |
 | `security` | `SecurityUser`, `CustomUserDetailsService`; **(objetivo)** `JwtService`, `JwtAuthenticationFilter`. | Parcial. |
 | `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
@@ -100,6 +100,8 @@ Toda entidad financiera pertenece a una `AccessAccount`, directa (`FinancialAcco
 | Acumulado de plan / participante | `SUM(plan_contributions.amount WHERE status = 'A')` | `savings-plans` |
 
 Siempre con consultas agregadas en el repositorio (`COALESCE(SUM(...), 0)`), nunca cargando colecciones en Java.
+
+M6 toma `ISavingsPlanRepository.findByIdForUpdate` antes de toda escritura de estado, membresía o aporte; cierre/archivo y aportes comparten ese bloqueo. La creación del plan y membresía accepted del propietario es atómica. Visibilidad completa requiere accepted; las consultas de aportes propios históricos no usan ese filtro. `sumActiveContributionsByAccount(financialAccountId)` filtra solo aportes A, también en planes C/R o membresías retiradas. M2 aún debe integrar este contrato: M6 no valida disponibilidad de fondos. Las fechas usan America/Bogota.
 
 ## Estructura de carpetas
 

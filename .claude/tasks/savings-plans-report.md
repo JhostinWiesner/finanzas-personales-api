@@ -1,39 +1,93 @@
 # Informe de implementación: Planes de ahorro
 
-Estado: en curso. Rama: `feature/rest-savings-plans`. Fecha: 2026-11-06.
+Fecha: 2026-11-06. Rama: `feature/rest-savings-plans`.
+
+**Código M6 completo y verificado localmente (T00–T13). Entrega externa pendiente:** T14 y cierre integral de T15 requieren Postman compartido/exportación/Runner y autenticación JWT integrada. No se declara el feature `Implementado` mientras falte esa evidencia.
 
 ## Análisis de reutilización
 
-- Se reutilizan las entidades SavingsPlan, PlanParticipant y PlanContribution sin cambios; SecurityUser, las excepciones y RestExceptionHandler; el patrón REST/MapStruct y las pruebas HTTP de M5.
-- Se extienden exclusivamente los tres repositorios M6 con las consultas del plan. Las cuentas financieras se resuelven con findById y se comprueba su propietario en el servicio, sin modificar M2.
-- Se crean los tres servicios, records de resultados, DTOs, mappers y controladores previstos: no existen implementaciones M6 reutilizables.
-- La spec está Clarificada y el plan Aprobado; C-01..C-09 ya están resueltas. El texto de T00 que dice «Resolver C-09» quedó desactualizado frente a la ronda 3. Se aplica la decisión existente, sin volver a pedirla.
-- Se recuperaron los commits hasta abecc24 desde Documentos/PROYECTO; esa copia se conserva intacta.
-- Postman CLI está instalado pero no tiene sesión autenticada ni herramientas MCP de Postman disponibles. No se puede acreditar edición/exportación del workspace compartido con acceso local solamente. Swagger sigue diferido, JWT no está integrado en esta rama.
+- Se reutilizaron SavingsPlan, PlanParticipant y PlanContribution sin cambiar entidades; SecurityUser, excepciones y RestExceptionHandler; patrón REST/MapStruct, pruebas HTTP y seguridad existentes de M5.
+- Se ampliaron exclusivamente los tres repositorios M6. Las cuentas financieras se resuelven con findById y validación explícita de propietario, sin modificar M2.
+- Se crearon los tres servicios, resultados calculados, DTOs, mappers y controladores previstos. No se implementaron BalanceService, JWT ni infraestructura Swagger.
+- Se recuperaron los commits hasta abecc24 de Documentos/PROYECTO; esa copia quedó intacta.
+- C-01..C-09 ya estaban resueltas y la ejecución autorizada. El texto de T00 «Resolver C-09» estaba desactualizado frente a la ronda 3; no se volvió a preguntar.
 
-## Bitácora
+## Bitácora por tarea
 
-La evidencia se añadirá después de cada validación real. No se declara Implementado mientras queden entregables pendientes.
+Cada commit se hizo después de su propio `bash mvnw clean test` verde. El wrapper no tiene permiso ejecutable en esta copia; invocarlo con bash ejecuta el mismo Maven Wrapper. Java 21 disponible, compilación configurada para Java 17.
 
-- T01: consultas de planes/membresías y pruebas JPA. `bash mvnw clean test`: 324 pruebas, 0 fallos/errores/omitidas, BUILD SUCCESS (2026-11-06).
-- T02: agregados activos/proyección e historial propio. RED real: faltaban métodos de repositorio; GREEN `bash mvnw clean test`: 325 pruebas, 0 fallos/errores/omitidas.
+| Tarea | Commit | Pruebas de toda la suite | Cambio |
+|-------|--------|--------------------------|--------|
+| T01 | `de88b8b` | 324 | add owned plan and membership queries |
+| T02 | `8e4c574` | 325 | add active contribution aggregates |
+| T03 | `df6acca` | 329 | implement plan creation and progress |
+| T04 | `b1f9bf1` | 341 | implement participant lifecycle |
+| T05 | `f0cdca7` | 348 | enforce plan lifecycle rules |
+| T06 | `788e07d` | 361 | implement private contributions and withdrawals |
+| T07 | `afd32e0` | 376 | add plan DTOs and mapper |
+| T08 | `b21c1d4` | 387 | add participant DTOs and mapper |
+| T09 | `bfc91d8` | 396 | add contribution DTOs and mapper |
+| T10 | `4067a09` | 396 | define progress and invitation responses |
+| T11 | `41ec295` | 409 | expose plan REST endpoints |
+| T12 | `eb83300` | 421 | expose participation REST endpoints |
+| T13 | `663caf2` | 431 | expose contribution REST endpoints |
 
-## Decisiones de implementación y evidencia RED/GREEN
+T00 se verificó contra la aprobación existente. T14 sigue pendiente. T15 tiene completa su comprobación técnica local y pendiente el cierre de entrega asociado a Runner.
 
-- RN-07 es vinculante para retiro de **membresías**: solo propietario; incluso un miembro accepted no se retira a sí mismo mediante estos endpoints. El texto ambiguo de T04 se interpreta frente a la spec. El retiro de **aportes propios** sigue permitido tras retiro/reinvitación y planes C/R.
-- El contrato existente de `invite` conserva firma: en alta persiste el candidato recibido (asignándole id); en reinvitación devuelve la fila existente sin persistir el candidato. El controlador usa el id del candidato para responder 201 o 200 sin consultas de repositorio.
-- RED real T02: métodos de repositorio ausentes (`/tmp/m6-t02-red.log`). RED de ensamblado de servicios/DTOs: símbolos aún ausentes (`/tmp/m6-t03-dto-red.log`, `/tmp/m6-services-red.log`); esos logs demuestran ausencia de contrato, no un fallo de negocio ejecutado.
-- RED de regresión de CA-17: 1 fallo por 404 en vez de 400 (`/tmp/m6-ca17-red.log`). RED de privacidad: 3 fallos por 400 en vez de 404 (`/tmp/m6-privacy-red.log`). Se corrigieron estado de membresía y orden de autorización; suite posterior 430 pruebas sin fallos/errores/omitidas (`/tmp/m6-all-green2.log`).
-- Concurrencia/atomicidad: cuatro pruebas H2 reales verifican espera del bloqueo al cerrar/crear, retiros concurrentes idempotentes, rollback de creación si falla membresía automática y rollback de retiro tras flush. No se presenta H2 como prueba PostgreSQL.
-- T03: implement plan creation and progress. `bash mvnw clean test`: Tests run: 329, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-03-clean-test.log`.
-- Interpretación técnica C-07: sin aportes, cambiar S→N se bloquea por otras membresías invited/accepted, no por filas rejected/withdrawn históricas. No se añade una restricción que la spec no exige; se conserva historial y se añade regresión.
-- T04: implement participant lifecycle. `bash mvnw clean test`: Tests run: 341, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-04-clean-test.log`.
-- T05: enforce plan lifecycle rules. `bash mvnw clean test`: Tests run: 348, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-05-clean-test.log`.
-- T06: implement private contributions and withdrawals. `bash mvnw clean test`: Tests run: 361, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-06-clean-test.log`.
-- T07: add plan DTOs and mapper. `bash mvnw clean test`: Tests run: 376, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-07-clean-test.log`.
-- T08: add participant DTOs and mapper. `bash mvnw clean test`: Tests run: 387, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-08-clean-test.log`.
-- T09: add contribution DTOs and mapper. `bash mvnw clean test`: Tests run: 396, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-09-clean-test.log`.
-- T10: define progress and invitation responses. `bash mvnw clean test`: Tests run: 396, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-10-clean-test.log`.
-- T11: expose plan REST endpoints. `bash mvnw clean test`: Tests run: 409, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-11-clean-test.log`.
-- T12: expose participation REST endpoints. `bash mvnw clean test`: Tests run: 421, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-12-clean-test.log`.
-- T13: expose contribution REST endpoints. `bash mvnw clean test`: Tests run: 431, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS. Log local `/tmp/m6-task-13-clean-test.log`.
+## Evidencia de pruebas
+
+- `bash mvnw clean test`: **431 pruebas, 0 fallos, 0 errores, 0 omitidas**, BUILD SUCCESS (`/tmp/m6-final-clean-test.log`).
+- `bash mvnw clean verify`: **431 pruebas, 0 fallos, 0 errores, 0 omitidas**, BUILD SUCCESS (`/tmp/m6-final-clean-verify.log`). Genera `target/finanzas-personales.war` y el reporte JaCoCo.
+- 111 casos M6 añadidos entre repositorios, servicios, mappers/validaciones, controladores y concurrencia. MockMvc usa `SecurityUser` con los servicios reales; no equivale a JWT real.
+- Cuatro pruebas H2 con transacciones reales: cierre confirmado serializa nuevas contribuciones; retiros concurrentes son idempotentes; falla de membresía automática revierte creación; rollback tras flush conserva aporte A y suma activa. Esto no acredita PostgreSQL.
+- RED T02: consultas inexistentes (`/tmp/m6-t02-red.log`). RED de ensamblado: contratos/DTOs/servicios ausentes (`/tmp/m6-t03-dto-red.log`, `/tmp/m6-services-red.log`); no se presentan como fallos de negocio ejecutados.
+- RED de regresión CA-17: un fallo por 404 en vez de 400 (`/tmp/m6-ca17-red.log`). RED de privacidad: tres fallos por 400 en vez de 404 (`/tmp/m6-privacy-red.log`). Las suites posteriores verificaron las correcciones.
+
+## Cobertura JaCoCo medida
+
+Reporte: `target/site/jacoco/index.html` / `jacoco.xml`, generado por clean verify. Se conservan las exclusiones preexistentes de entidades/aplicación; no se añadieron exclusiones ni se modificaron umbrales.
+
+| Clase M6 | Líneas | Ramas |
+|----------|--------|-------|
+| PlanContributionMapperImpl | 95.24% (40/42) | 87.50% (14/16) |
+| PlanContributionRestController | 100.00% (15/15) | No aplica |
+| PlanContributionServiceImpl | 96.47% (82/85) | 78.12% (25/32) |
+| PlanParticipantMapperImpl | 100.00% (28/28) | 100.00% (8/8) |
+| PlanParticipantRestController | 100.00% (26/26) | 100.00% (2/2) |
+| PlanParticipantServiceImpl | 95.24% (80/84) | 76.47% (26/34) |
+| SavingsPlanMapperImpl | 100.00% (32/32) | 100.00% (14/14) |
+| SavingsPlanRestController | 100.00% (23/23) | No aplica |
+| SavingsPlanServiceImpl | 94.39% (101/107) | 69.44% (50/72) |
+| **Total de estas nueve clases** | **96.61% (427/442)** | **78.09% (139/178)** |
+
+## Trazabilidad y decisiones
+
+| Reglas | Evidencia principal |
+|--------|--------------------|
+| CA-01..09, 24..26, 30, 33 | SavingsPlanServiceImplTest, SavingsPlanRepositoryTest y SavingsPlanRestControllerTest |
+| CA-10..14, 23, 31 | PlanParticipantServiceImplTest, PlanParticipantRepositoryTest y PlanParticipantRestControllerTest |
+| CA-15..23, 32, 33 | PlanContributionServiceImplTest, PlanContributionRepositoryTest y PlanContributionRestControllerTest |
+| CA-27..29 | Matrices de seguridad por método en los tres controladores, validación y ProblemDetail |
+| Precisión, relaciones y privacidad DTO | Los tres MapperTest con Bean Validation y códigos Character/String |
+| Atomicidad y serialización | PlanContributionConcurrencyTest |
+
+- RN-07/RF30 es vinculante para **membresías**: solo el propietario puede retirarlas; un miembro accepted recibe 403 si intenta retirarse. Nunca se retira al propietario. El texto ambiguo de T04 se interpreta frente a la spec/modelo.
+- **Aportes propios** conservan lectura/retiro tras withdrawn, reinvitación invited y planes C/R; el historial no concede lectura de aportes ajenos. Retirar membresía no altera sus aportes A.
+- C-07: con historial de aportes nunca cambia modalidad. Sin aportes, S→N se bloquea por otras membresías invited/accepted, no por rejected/withdrawn históricas; regresión incluida.
+- El contrato existente de invite conserva firma: el alta persiste el candidato recibido y le asigna id; reinvitar retorna la fila histórica y deja el candidato sin persistir. El controlador distingue 201+Location y 200 sin repositorios.
+- El cálculo usa agregados de aportes A y porcentaje real con HALF_UP a dos decimales, sin cierre automático. Las fechas usan America/Bogota.
+- El agregado ofrecido a M2 es `sumActiveContributionsByAccount(financialAccountId)`: incluye aportes A aunque el plan sea C/R o la membresía esté retirada. M6 valida cuenta propia activa al crear/editar; disponibilidad de fondos sigue diferida por decisión aprobada.
+
+## Regresión MVC y alcance
+
+Prueba HTTP local del WAR empaquetado en puerto 19086 con H2 aislada (`/tmp/m6-live-smoke.log`): `GET /finanzas-personales/mvc/auth/login` → 200, formulario con token CSRF; `GET /finanzas-personales/mvc/admin/users` sin sesión → 302 al login MVC; `GET /finanzas-personales/rest/savings-plans` sin autenticación → 401 sin cuerpo. Aplicación detenida después de comprobarlo. No se acredita un login JWT ni un recorrido MVC autenticado con este smoke.
+
+No se modificaron MVC, plantillas, entidades, seguridad global, data.sql, pom.xml ni módulos ajenos. Los controladores M6 cubren E1–E22 con permiso SAVINGS_MANAGE en cada método. Revisión final independiente de los archivos preparados: sin nuevos defectos funcionales; el update exitoso de aportes está cubierto por MockMvc con servicios reales.
+
+## Pendientes externos y cierre
+
+- Postman CLI instalado pero sin sesión autenticada/workspace accesible. No se editó JSON manualmente ni se acredita carpeta compartida, exportación o Runner.
+- JWT no está integrado en esta rama: las pruebas con SecurityUser no prueban firma/expiración/token real. Se necesita auth-jwt para el Runner autenticado.
+- Swagger continúa diferido a rest-docs, ausente del classpath. No se añadieron anotaciones/dependencias por cuenta propia.
+- Falta verificar el saldo real con el endpoint M2 cuando exista/integren el agregado; no se presenta la suma de aportes como prueba de BalanceService.
+- No hubo push, PR, merge ni publicación. El cierre `Implementado` se reserva para completar los entregables pendientes.

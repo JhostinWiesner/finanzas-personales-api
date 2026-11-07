@@ -6,7 +6,7 @@
 | Módulo | M6 |
 | Responsable | C — Juan José Aponza |
 | Estado | Clarificada |
-| Última actualización | 2026-11-05 |
+| Última actualización | 2026-11-06 |
 | Fuentes | `docs/modelo_datos.md` §M2/M6; `.claude/memory/{prd,architecture,conventions}.md`; reparto del equipo del 2026-10-31 |
 
 ## 1. Contexto y objetivo
@@ -167,3 +167,7 @@ Se incorporó RN-09 y se concretó CA-23.
 ### Ronda 3 — 2026-11-05
 
 C-09: Juan José respondió «hoy y terminar con lo que se nos asignó». Se anunció la interpretación: aportes hasta hoy; meta hoy o futura al crear. La petición autoriza ejecutar las tareas del diseño actualizado, con pruebas, sin declarar completados servicios del equipo ni publicar automáticamente.
+
+## Seguimiento de ejecución — 2026-11-06
+
+T00–T13 completados y verificados con commits por tarea; `bash mvnw clean test` y `bash mvnw clean verify`: 431 pruebas sin fallos/errores/omitidas. T15 tiene verificación técnica/JaCoCo/MVC registrada. T14 (Postman compartido, exportación y Runner autenticado) y cierre integral de T15 permanecen pendientes; el estado global no se cambia a Implementado. Véase [informe](../tasks/savings-plans-report.md).
