@@ -27,7 +27,7 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T01 — Consultas de planes y membresías
 - [x] T02 — Agregados y consulta de aportes para saldo
 - [x] T03 — Creación y consulta de planes con progreso
-- [ ] T04 — Servicio de participantes e invitaciones
+- [x] T04 — Servicio de participantes e invitaciones
 - [ ] T05 — Actualización, borrado, cierre y archivo de planes
 - [ ] T06 — Servicio CRUD y retiro lógico de aportes
 - [ ] T07 — DTOs y mapper de planes
