@@ -65,6 +65,7 @@ Orden: T01 va primero. T02 requiere T01; T03 y T04 requieren T02 (extienden `IBu
 - `[nuevo]` `src/main/java/com/icesi/service/IBudgetService.java`
 - `[nuevo]` `src/main/java/com/icesi/service/impl/BudgetServiceImpl.java`
 - `[nuevo]` `src/test/java/com/icesi/mocks/BudgetServiceImplTest.java`
+- `[nuevo]` `src/test/java/com/icesi/repository/BudgetFindAllFiltersTest.java` (agregado a pedido del responsable)
 
 **Cambios**
 
@@ -75,6 +76,7 @@ Orden: T01 va primero. T02 requiere T01; T03 y T04 requieren T02 (extienden `IBu
 - `create` (`@Transactional`): categoría con `findVisibleById` (no visible → `EntityNotFoundException`); categoría `I` → `ValidationException("Solo se pueden presupuestar categorías de gasto.")`; periodo existente → `ConflictException`; asigna propietario y categoría; guarda.
 - `update` (`@Transactional`): `findById` y copia solo `capAmount`.
 - `delete` (`@Transactional`): `findById` y borra.
+- `BudgetFindAllFiltersTest` (`@DataJpaTest` con `@Import(BudgetServiceImpl.class)`): ejecuta la `Specification` de `findAll` contra H2 (sin filtros, por mes y año, solo por año, solo por mes, otro usuario, periodo vacío, mes inválido) y comprueba el orden por año, mes y nombre de categoría.
 - Pruebas (`@ExtendWith(MockitoExtension.class)`) de los casos de `findAll`, `findById`, `create`, `update` y `delete` del plan §8, incluido el 404 por recurso ajeno, el rechazo de ingreso, el duplicado y la creación en años pasado y futuro.
 
 **Validación**
