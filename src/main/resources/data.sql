@@ -46,13 +46,13 @@ WHERE r.name = 'ADMIN' AND p.name IN ('ROLES_READ', 'ROLES_WRITE', 'PERMISSIONS_
 -- =============================================
 -- Contraseña de ejemplo para las tres cuentas: password123
 INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
-VALUES ('admin.sistema@icesi.edu.co', '$2a$12$BAUxatW.H4o8l7ka/L/VCepGBBjnUnklObN06IGPyyyhHm7o5J3r2', 'Carlos Gómez', 'admin.jpg', 'A', '2026-01-15');
+VALUES ('admin.sistema@icesi.edu.co', '$2a$12$BAUxatW.H4o8l7ka/L/VCepGBBjnUnklObN06IGPyyyhHm7o5J3r2', 'Carlos Gómez', 'https://example.com/avatars/admin.jpg', 'A', '2026-01-15');
 
 INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
-VALUES ('laura.perez@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Laura Pérez', 'laura.png', 'A', '2026-02-01');
+VALUES ('laura.perez@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Laura Pérez', 'https://example.com/avatars/laura.png', 'A', '2026-02-01');
 
 INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
-VALUES ('mateo.rios@icesi.edu.co', '$2a$12$GXt7W7MX0VKPoVRO.HrClOFP3nUVyCD9KhDAgCa5SdB82DpMdQT8.', 'Mateo Ríos', 'mateo.png', 'A', '2026-02-10');
+VALUES ('mateo.rios@icesi.edu.co', '$2a$12$GXt7W7MX0VKPoVRO.HrClOFP3nUVyCD9KhDAgCa5SdB82DpMdQT8.', 'Mateo Ríos', 'https://example.com/avatars/mateo.png', 'A', '2026-02-10');
 
 -- =============================================
 -- ACCESS_ACCOUNT_ROLES

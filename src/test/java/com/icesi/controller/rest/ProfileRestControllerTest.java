@@ -124,6 +124,23 @@ class ProfileRestControllerTest {
     }
 
     @Test
+    @DisplayName("CA-47 / CA-18: la foto de la semilla es una URL https y se puede reenviar tal cual en PUT /rest/me")
+    void seedPhotoRoundTrips() throws Exception {
+        AccessAccount laura = seeded("laura.perez@icesi.edu.co");
+        String token = token(laura);
+
+        MvcResult result = mockMvc.perform(authed(get(ME), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photo").value("https://example.com/avatars/laura.png"))
+                .andReturn();
+        String photo = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.photo");
+
+        mockMvc.perform(putJson(ME, token, profileBody(laura.getFullName(), photo)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photo").value(photo));
+    }
+
+    @Test
     @DisplayName("CA-19: cada persona ve su propia cuenta según su token")
     void getProfileDependsOnlyOnToken() throws Exception {
         AccessAccount laura = seeded("laura.perez@icesi.edu.co");

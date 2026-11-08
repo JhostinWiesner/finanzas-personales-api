@@ -19,7 +19,7 @@ Al aprobar el plan, la persona aceptó también sus propuestas: el ajuste de una
 - [x] T04 — `PublicCatalogRestController` (monedas y programas) [P]
 - [x] T05 — `POST /rest/public/auth/register`
 - [x] T06 — `ProfileRestController` (`/rest/me`)
-- [ ] T07 — Fotos de la semilla como URL
+- [x] T07 — Fotos de la semilla como URL
 - [ ] T08 — Carpeta de Postman `7 - Perfil`
 - [ ] T09 — Verificación final
 

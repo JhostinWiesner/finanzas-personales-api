@@ -63,6 +63,7 @@ Por la preferencia de la persona (la memoria del proyecto: «el usuario commitea
 | T04 | pendiente (sin commit) | 2 (`PublicCatalogRestController`, `PublicCatalogRestControllerTest`) | 4 (monedas, programas, Bearer inválido no bloquea, 405 en POST/PUT/DELETE) | Ninguna. |
 | T05 | pendiente (sin commit) | 2 (`AuthRestController` ampliado, `AuthRestControllerRegisterTest`) | 12 (registro válido y login posterior, COP por defecto, programa y moneda, dominio, duplicado 409, contraseñas distintas, política, 404, campos en blanco, JSON mal formado, normalización, Bearer inválido) | Ninguna. |
 | T06 | pendiente (sin commit) | 2 (`ProfileRestController`, `ProfileRestControllerTest`) | 20 (GET propio y por token, ADMIN sin preferencias, 401 en las 4 rutas con 4 tipos de token, PUT perfil, correo no editable, quitar foto, validaciones, solo el principal, settings: cambiar, quitar programa, 404, moneda en blanco, ADMIN sin y con rol USER; contraseña: éxito, actual incorrecta, débil/igual, confirmación, campos) | `./mvnw clean test` tras T04–T06: 814 pruebas, 0 fallos, 0 omitidas. Ninguna desviación. |
+| T07 | pendiente (sin commit) | 2 (`data.sql`, `ProfileRestControllerTest`) | 1 (la foto de `laura.perez` es `https://…` y se reenvía tal cual en `PUT /rest/me`) | `./mvnw clean test`: 815 pruebas, 0 fallos. Ninguna desviación. La búsqueda previa confirmó que ninguna otra prueba ni archivo de `src` dependía de `admin.jpg`, `laura.png` o `mateo.png`. |
 
 ## 3. Resultado
 
