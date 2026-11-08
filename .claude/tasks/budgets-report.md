@@ -72,7 +72,7 @@
 | `./mvnw clean verify` | OK (exit 0) |
 | Cobertura de servicios nuevos (JaCoCo) | `BudgetServiceImpl` 100 % de líneas y 99 % de instrucciones; `BudgetRestController` 100 %; DTOs y records 100 %; `BudgetMapperImpl` 86 % de líneas (código generado por MapStruct); total del proyecto 92 % |
 | Pruebas totales / nuevas | 651 / 128 (línea base 523) |
-| Carpeta de Postman en el Runner | `Budgets`: 26 peticiones, todas en verde tras corregir la 17. Corrida completa de la colección confirmada por el responsable |
+| Carpeta de Postman en el Runner | `3 - Presupuestos`: 25 peticiones en verde. Después de unir `develop`, la colección completa (`0 - Login`, `1 - Cuentas y categorías`, `2 - Movimientos` y `3 - Presupuestos`) pasó en el Runner sobre una base recién iniciada (confirmado por el responsable el 2026-11-08) |
 | Swagger (solo si `rest-docs` ya está en `develop`) | N/A: `springdoc` no está en ninguna rama |
 | MVC sin regresiones | OK. Pruebas automáticas en verde y comprobación contra la app en marcha: el login del admin redirige a `/mvc`; `/mvc/admin/users`, `roles` y `permissions` responden 200; una clave incorrecta vuelve al login con error |
 
@@ -111,7 +111,7 @@ Los 39 CA y los 18 RN de la spec tienen al menos una prueba que los cita en su `
 
 - El merge con `develop` (que trae `accounts-categories`) dejó `IBudgetRepository` con dos declaraciones de interfaz y no compilaba; se corrigió conservando `existsByCategory_Id` (que usa `accounts-categories`) y `JpaSpecificationExecutor`.
 - Se habían subido por error 75 archivos YAML de Postman (`postman/`, `.postman/`, generados por la app en modo local). Se quitaron del repositorio y se agregaron a `.gitignore`; la colección oficial sigue siendo el JSON de `src/test/postman/`.
-- La carpeta de Postman se adaptó a la convención nueva: se llama `3 - Presupuestos`, ya no hace login (lo hace `0 - Login`), usa variables `seed` para los ids de categoría y rotula los pasos `Limpieza:` y `Verificar:`. Quedan 25 peticiones.
+- La carpeta de Postman se adaptó a la convención nueva: se llama `3 - Presupuestos`, ya no hace login (lo hace `0 - Login`), usa variables `seed` para los ids de categoría y rotula los pasos `Limpieza:` y `Verificar:`. Quedan 25 peticiones. La colección completa pasó en el Runner después de estos ajustes.
 - `architecture.md` tenía filas duplicadas por el merge; se fusionaron. `AGENTS.md` tiene la sección de M3 y M4.
 
 ## 6. Cambios en la memoria
