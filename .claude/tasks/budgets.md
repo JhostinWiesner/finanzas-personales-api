@@ -16,7 +16,7 @@
 - [x] T03 — `BudgetService`: ejecución [P con T04 y T05]
 - [x] T04 — `BudgetService`: sugerencia y confirmación [P con T03 y T05]
 - [x] T05 — DTOs y mapper [P con T02 a T04]
-- [ ] T06 — `BudgetRestController`: CRUD (E1 a E5)
+- [x] T06 — `BudgetRestController`: CRUD (E1 a E5)
 - [ ] T07 — `BudgetRestController`: ejecución y sugerencia (E6 a E9)
 - [ ] T08 — Carpeta `Budgets` de Postman
 - [ ] T09 — Verificación final
@@ -161,6 +161,7 @@ Orden: T01 va primero. T02 requiere T01; T03 y T04 requieren T02 (extienden `IBu
 - `[nuevo]` `src/main/java/com/icesi/dto/response/BudgetSuggestionResponse.java`
 - `[nuevo]` `src/main/java/com/icesi/mapper/BudgetMapper.java`
 - `[nuevo]` `src/test/java/com/icesi/mapper/BudgetMapperTest.java`
+- `[modificar]` `src/main/resources/application-dev.properties` (agregado a pedido del responsable: `spring.sql.init.encoding=UTF-8`, porque `data.sql` se leía con la codificación del sistema y `AuthRestControllerIntegrationTest.loginSuccess` fallaba en Windows)
 
 **Cambios**
 
