@@ -106,6 +106,52 @@
           }
         },
         {
+          "name": "Login usuario sin permisos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('accessToken', () => pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('tokenNoPermissions', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rest/public/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "public",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{noPermissionsEmail}}\",\n  \"password\": \"{{noPermissionsPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Error - Contraseña incorrecta",
           "event": [
             {
@@ -384,1330 +430,7 @@
       ]
     },
     {
-      "name": "Transactions",
-      "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const ahora = new Date();",
-              "const iso = (anio, mes, dia) => {",
-              "    const f = new Date(anio, mes, dia);",
-              "    return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, \"0\")}-${String(f.getDate()).padStart(2, \"0\")}`;",
-              "};",
-              "const anio = ahora.getFullYear();",
-              "const mes = ahora.getMonth();",
-              "pm.collectionVariables.set(\"fechaHoy\", iso(anio, mes, ahora.getDate()));",
-              "pm.collectionVariables.set(\"fechaOcurrencia\", iso(anio, mes - 1, 1));",
-              "pm.collectionVariables.set(\"fechaDia10\", iso(anio, mes - 1, 10));",
-              "pm.collectionVariables.set(\"fechaSiguienteOcurrencia\", iso(anio, mes, 1));"
-            ]
-          }
-        }
-      ],
-      "item": [
-        {
-          "name": "Casos felices",
-          "item": [
-            {
-              "name": "1 - Crear gasto con soporte",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                      "const b = pm.response.json();",
-                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
-                      "pm.test('receiptImage', () => pm.expect(b.receiptImage).to.eql('taxi.jpg'));",
-                      "pm.collectionVariables.set('transactionId', b.id);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "2 - Listar con filtros",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const lista = pm.response.json();",
-                      "const items = Array.isArray(lista) ? lista : (lista.content || []);",
-                      "pm.test('filtrados por cuenta y fecha', () => items.forEach(t => {",
-                      "    pm.expect(t.financialAccountId).to.eql(2);",
-                      "    pm.expect(t.date >= pm.collectionVariables.get('fechaOcurrencia')).to.be.true;",
-                      "    pm.expect(t.date <= pm.collectionVariables.get('fechaHoy')).to.be.true;",
-                      "}));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions?accountId=2&from={{fechaOcurrencia}}&to={{fechaHoy}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ],
-                  "query": [
-                    {
-                      "key": "accountId",
-                      "value": "2"
-                    },
-                    {
-                      "key": "from",
-                      "value": "{{fechaOcurrencia}}"
-                    },
-                    {
-                      "key": "to",
-                      "value": "{{fechaHoy}}"
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "name": "3 - Consultar por id",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const b = pm.response.json();",
-                      "pm.test('monto y descripción', () => {",
-                      "    pm.expect(Number(b.amount)).to.eql(45000);",
-                      "    pm.expect(b.description).to.eql('Taxi al campus');",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions",
-                    "{{transactionId}}"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "4 - Actualizar monto",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "pm.test('monto actualizado', () => pm.expect(Number(pm.response.json().amount)).to.eql(50000));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions",
-                    "{{transactionId}}"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "5 - Crear recurrente",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                      "const b = pm.response.json();",
-                      "pm.test('estado A', () => pm.expect(b.status).to.eql('A'));",
-                      "pm.collectionVariables.set('recurringId', b.id);",
-                      "pm.collectionVariables.set('recurringNextDate', b.nextDate);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "6 - Listar recurrentes",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const lista = pm.response.json();",
-                      "const items = Array.isArray(lista) ? lista : (lista.content || []);",
-                      "pm.test('sin cuentas ajenas', () => items.forEach(r => pm.expect(r.financialAccountId).to.not.eql(3)));",
-                      "pm.test('incluye el creado', () => pm.expect(items.map(r => String(r.id))).to.include(String(pm.collectionVariables.get('recurringId'))));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "7 - Consultar recurrente",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "pm.test('id', () => pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('recurringId'))));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "8 - Actualizar recurrente",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "pm.test('nombre actualizado', () => pm.expect(pm.response.json().name).to.eql('Transporte mensual (actualizado)'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "9 - Confirmar recurrente",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                      "const b = pm.response.json();",
-                      "pm.test('categoría y recurrente', () => {",
-                      "    pm.expect(b.categoryId).to.eql(2);",
-                      "    pm.expect(String(b.recurringTransactionId)).to.eql(String(pm.collectionVariables.get('recurringId')));",
-                      "});",
-                      "pm.test('Location', () => pm.expect(pm.response.headers.get('Location')).to.include('/rest/transactions/'));",
-                      "pm.collectionVariables.set('confirmedTransactionId', b.id);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}",
-                    "confirm"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaOcurrencia}}\",\n  \"occurrence\": \"{{fechaOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "10 - Consultar recurrente avanzado",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const b = pm.response.json();",
-                      "pm.test('nextDate avanzó un mes', () => pm.expect(b.nextDate).to.eql(pm.collectionVariables.get('fechaSiguienteOcurrencia')));",
-                      "pm.collectionVariables.set('recurringNextDate', b.nextDate);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}"
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "name": "Casos de error",
-          "item": [
-            {
-              "name": "11 - Login sin permisos",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "pm.test('accessToken', () => pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty);",
-                      "pm.collectionVariables.set('tokenNoPermissions', pm.response.json().accessToken);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/public/auth/login",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "public",
-                    "auth",
-                    "login"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"email\": \"{{noPermissionsEmail}}\",\n  \"password\": \"{{noPermissionsPassword}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "12 - Ingreso con soporte",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 3,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "13 - Monto cero",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                      "pm.test('errors.amount', () => pm.expect(pm.response.json().errors.amount).to.eql('El monto debe ser mayor que cero.'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "14 - Fecha futura",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "15 - Cuenta archivada",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": \"{{archivedAccountId}}\",\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "16 - Cuenta de otro usuario",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 3,\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "17 - Sin token",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions",
-                    "{{transactionId}}"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "18 - Sin permisos",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
-                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenNoPermissions}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "19 - Confirmar sin occurrence",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                      "pm.test('errors.occurrence', () => pm.expect(pm.response.json().errors.occurrence).to.eql('La ocurrencia es obligatoria.'));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}",
-                    "confirm"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaOcurrencia}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "20 - Confirmar con fecha futura",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}",
-                    "confirm"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"occurrence\": \"{{fechaSiguienteOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "21 - Confirmar de nuevo",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}",
-                    "confirm"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaOcurrencia}}\",\n  \"occurrence\": \"{{fechaOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "22 - Eliminar recurrente con movimiento",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "23 - Recurrente ajeno",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/2",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "2"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "24 - Crear recurrente sin permisos",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenNoPermissions}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "25 - Suspender recurrente",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "26 - Confirmar recurrente suspendido",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}",
-                    "confirm"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaSiguienteOcurrencia}}\",\n  \"occurrence\": \"{{fechaSiguienteOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "27 - Eliminar movimiento confirmado",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions/{{confirmedTransactionId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions",
-                    "{{confirmedTransactionId}}"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "28 - Recurrente conserva nextDate",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "pm.test('nextDate sin cambio', () => pm.expect(pm.response.json().nextDate).to.eql(pm.collectionVariables.get('fechaSiguienteOcurrencia')));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "29 - Eliminar recurrente",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "recurring-transactions",
-                    "{{recurringId}}"
-                  ]
-                }
-              }
-            },
-            {
-              "name": "30 - Eliminar movimiento",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{tokenUser}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "transactions",
-                    "{{transactionId}}"
-                  ]
-                }
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Cuentas y categorías",
+      "name": "1 - Cuentas y categorías",
       "item": [
         {
           "name": "Casos felices",
@@ -2181,7 +904,7 @@
               ]
             },
             {
-              "name": "11 - Crear movimiento (ingreso 50000)",
+              "name": "11 - Preparar: crear movimiento (ingreso 50000)",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2223,14 +946,14 @@
                       "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                       "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
                       "const created = pm.response.json();",
-                      "pm.collectionVariables.set('transactionId', created.id);"
+                      "pm.collectionVariables.set('accTransactionId', created.id);"
                     ]
                   }
                 }
               ]
             },
             {
-              "name": "12 - Crear movimiento (gasto 20000, global Alimentación)",
+              "name": "12 - Preparar: crear movimiento (gasto 20000, global Alimentación)",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2255,7 +978,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": \"{{accountId}}\",\n  \"categoryId\": \"{{categoryIdGlobal}}\",\n  \"amount\": 20000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Gasto Postman\"\n}",
+                  "raw": "{\n  \"financialAccountId\": \"{{accountId}}\",\n  \"categoryId\": \"{{seedGlobalCategoryId}}\",\n  \"amount\": 20000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Gasto Postman\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2272,7 +995,7 @@
                       "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                       "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
                       "const created = pm.response.json();",
-                      "pm.collectionVariables.set('transactionId2', created.id);"
+                      "pm.collectionVariables.set('accTransactionId2', created.id);"
                     ]
                   }
                 }
@@ -2470,7 +1193,7 @@
                       "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                       "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
                       "const created = pm.response.json();",
-                      "pm.collectionVariables.set('categoryGlobalId', created.id);",
+                      "pm.collectionVariables.set('newGlobalCategoryId', created.id);",
                       "pm.test('es global', () => pm.expect(created.global).to.be.true);"
                     ]
                   }
@@ -2488,14 +1211,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/categories/{{categoryGlobalId}}",
+                  "raw": "{{baseUrl}}/rest/categories/{{newGlobalCategoryId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "categories",
-                    "{{categoryGlobalId}}"
+                    "{{newGlobalCategoryId}}"
                   ]
                 }
               },
@@ -2527,14 +1250,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/categories/{{categoryGlobalId}}",
+                  "raw": "{{baseUrl}}/rest/categories/{{newGlobalCategoryId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "categories",
-                    "{{categoryGlobalId}}"
+                    "{{newGlobalCategoryId}}"
                   ]
                 },
                 "body": {
@@ -2571,14 +1294,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/categories/{{categoryGlobalId}}",
+                  "raw": "{{baseUrl}}/rest/categories/{{newGlobalCategoryId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "categories",
-                    "{{categoryGlobalId}}"
+                    "{{newGlobalCategoryId}}"
                   ]
                 }
               },
@@ -2605,14 +1328,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
+                  "raw": "{{baseUrl}}/rest/transactions/{{accTransactionId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "transactions",
-                    "{{transactionId}}"
+                    "{{accTransactionId}}"
                   ]
                 }
               },
@@ -2639,14 +1362,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId2}}",
+                  "raw": "{{baseUrl}}/rest/transactions/{{accTransactionId2}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "transactions",
-                    "{{transactionId2}}"
+                    "{{accTransactionId2}}"
                   ]
                 }
               },
@@ -3022,14 +1745,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/account-types/1",
+                  "raw": "{{baseUrl}}/rest/account-types/{{seedAccountTypeId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "account-types",
-                    "1"
+                    "{{seedAccountTypeId}}"
                   ]
                 },
                 "body": {
@@ -3066,14 +1789,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/account-types/1",
+                  "raw": "{{baseUrl}}/rest/account-types/{{seedAccountTypeId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "account-types",
-                    "1"
+                    "{{seedAccountTypeId}}"
                   ]
                 }
               },
@@ -3760,7 +2483,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": \"{{errAccountId}}\",\n  \"categoryId\": \"{{categoryIdGlobal}}\",\n  \"amount\": 1000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Err Postman\"\n}",
+                  "raw": "{\n  \"financialAccountId\": \"{{errAccountId}}\",\n  \"categoryId\": \"{{seedGlobalCategoryId}}\",\n  \"amount\": 1000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Err Postman\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4163,14 +2886,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/categories/{{categoryIdGlobal}}",
+                  "raw": "{{baseUrl}}/rest/categories/{{seedGlobalCategoryId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "categories",
-                    "{{categoryIdGlobal}}"
+                    "{{seedGlobalCategoryId}}"
                   ]
                 },
                 "body": {
@@ -4207,14 +2930,14 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/categories/{{categoryIdGlobal}}",
+                  "raw": "{{baseUrl}}/rest/categories/{{seedGlobalCategoryId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "categories",
-                    "{{categoryIdGlobal}}"
+                    "{{seedGlobalCategoryId}}"
                   ]
                 }
               },
@@ -4554,7 +3277,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": \"{{errCategoryId}}\",\n  \"amount\": 1000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Err Postman\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": \"{{errCategoryId}}\",\n  \"amount\": 1000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Err Postman\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4744,6 +3467,1283 @@
           }
         }
       ]
+    },
+    {
+      "name": "2 - Movimientos",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ahora = new Date();",
+              "const iso = (anio, mes, dia) => {",
+              "    const f = new Date(anio, mes, dia);",
+              "    return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, \"0\")}-${String(f.getDate()).padStart(2, \"0\")}`;",
+              "};",
+              "const anio = ahora.getFullYear();",
+              "const mes = ahora.getMonth();",
+              "pm.collectionVariables.set(\"fechaHoy\", iso(anio, mes, ahora.getDate()));",
+              "pm.collectionVariables.set(\"fechaOcurrencia\", iso(anio, mes - 1, 1));",
+              "pm.collectionVariables.set(\"fechaDia10\", iso(anio, mes - 1, 10));",
+              "pm.collectionVariables.set(\"fechaSiguienteOcurrencia\", iso(anio, mes, 1));"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Casos felices",
+          "item": [
+            {
+              "name": "1 - Crear gasto con soporte",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const b = pm.response.json();",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "pm.test('receiptImage', () => pm.expect(b.receiptImage).to.eql('taxi.jpg'));",
+                      "pm.collectionVariables.set('transactionId', b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2 - Listar con filtros",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const lista = pm.response.json();",
+                      "const items = Array.isArray(lista) ? lista : (lista.content || []);",
+                      "pm.test('filtrados por cuenta y fecha', () => items.forEach(t => {",
+                      "    pm.expect(t.financialAccountId).to.eql(2);",
+                      "    pm.expect(t.date >= pm.collectionVariables.get('fechaOcurrencia')).to.be.true;",
+                      "    pm.expect(t.date <= pm.collectionVariables.get('fechaHoy')).to.be.true;",
+                      "}));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions?accountId={{seedUserAccountId}}&from={{fechaOcurrencia}}&to={{fechaHoy}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "accountId",
+                      "value": "{{seedUserAccountId}}"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{fechaOcurrencia}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{fechaHoy}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "3 - Consultar por id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('monto y descripción', () => {",
+                      "    pm.expect(Number(b.amount)).to.eql(45000);",
+                      "    pm.expect(b.description).to.eql('Taxi al campus');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{transactionId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "4 - Actualizar monto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('monto actualizado', () => pm.expect(Number(pm.response.json().amount)).to.eql(50000));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{transactionId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "5 - Crear recurrente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const b = pm.response.json();",
+                      "pm.test('estado A', () => pm.expect(b.status).to.eql('A'));",
+                      "pm.collectionVariables.set('recurringId', b.id);",
+                      "pm.collectionVariables.set('recurringNextDate', b.nextDate);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6 - Listar recurrentes",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const lista = pm.response.json();",
+                      "const items = Array.isArray(lista) ? lista : (lista.content || []);",
+                      "pm.test('sin cuentas ajenas', () => items.forEach(r => pm.expect(r.financialAccountId).to.not.eql(3)));",
+                      "pm.test('incluye el creado', () => pm.expect(items.map(r => String(r.id))).to.include(String(pm.collectionVariables.get('recurringId'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "7 - Consultar recurrente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('id', () => pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('recurringId'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8 - Actualizar recurrente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('nombre actualizado', () => pm.expect(pm.response.json().name).to.eql('Transporte mensual (actualizado)'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "9 - Confirmar recurrente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const b = pm.response.json();",
+                      "pm.test('categoría y recurrente', () => {",
+                      "    pm.expect(b.categoryId).to.eql(2);",
+                      "    pm.expect(String(b.recurringTransactionId)).to.eql(String(pm.collectionVariables.get('recurringId')));",
+                      "});",
+                      "pm.test('Location', () => pm.expect(pm.response.headers.get('Location')).to.include('/rest/transactions/'));",
+                      "pm.collectionVariables.set('confirmedTransactionId', b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaOcurrencia}}\",\n  \"occurrence\": \"{{fechaOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "10 - Consultar recurrente avanzado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('nextDate avanzó un mes', () => pm.expect(b.nextDate).to.eql(pm.collectionVariables.get('fechaSiguienteOcurrencia')));",
+                      "pm.collectionVariables.set('recurringNextDate', b.nextDate);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Casos de error",
+          "item": [
+            {
+              "name": "11 - Ingreso con soporte",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 3,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "12 - Monto cero",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('errors.amount', () => pm.expect(pm.response.json().errors.amount).to.eql('El monto debe ser mayor que cero.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "13 - Fecha futura",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "14 - Cuenta archivada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": \"{{archivedAccountId}}\",\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "15 - Cuenta de otro usuario",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{accountIdOtroUsuario}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "16 - Sin token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{transactionId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "17 - Sin permisos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "18 - Confirmar sin occurrence",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('errors.occurrence', () => pm.expect(pm.response.json().errors.occurrence).to.eql('La ocurrencia es obligatoria.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaOcurrencia}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "19 - Confirmar con fecha futura",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"occurrence\": \"{{fechaSiguienteOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "20 - Confirmar de nuevo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaOcurrencia}}\",\n  \"occurrence\": \"{{fechaOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "21 - Eliminar recurrente con movimiento",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "22 - Recurrente ajeno",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringIdOtroUsuario}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "23 - Crear recurrente sin permisos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "24 - Preparar: suspender recurrente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "25 - Confirmar recurrente suspendido",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaSiguienteOcurrencia}}\",\n  \"occurrence\": \"{{fechaSiguienteOcurrencia}}\",\n  \"description\": \"Bus noviembre\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "26 - Preparar: eliminar movimiento confirmado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{confirmedTransactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{confirmedTransactionId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "27 - Verificar: el recurrente conserva nextDate tras eliminar el movimiento",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('nextDate sin cambio', () => pm.expect(pm.response.json().nextDate).to.eql(pm.collectionVariables.get('fechaSiguienteOcurrencia')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "28 - Limpieza: eliminar recurrente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions",
+                    "{{recurringId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "29 - Limpieza: eliminar movimiento",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{transactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{transactionId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -4838,6 +4838,10 @@
       "type": "string"
     },
     {
+      "key": "accTransactionId",
+      "value": ""
+    },
+    {
       "key": "recurringId",
       "value": "",
       "type": "string"
@@ -4868,12 +4872,12 @@
       "type": "string"
     },
     {
-      "key": "categoryGlobalId",
+      "key": "newGlobalCategoryId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "transactionId2",
+      "key": "accTransactionId2",
       "value": "",
       "type": "string"
     },
@@ -4908,9 +4912,21 @@
       "type": "string"
     },
     {
-      "key": "categoryIdGlobal",
+      "key": "seedGlobalCategoryId",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "seedUserAccountId",
+      "value": "2"
+    },
+    {
+      "key": "recurringIdOtroUsuario",
+      "value": "2"
+    },
+    {
+      "key": "seedAccountTypeId",
+      "value": "1"
     }
   ]
 }

@@ -403,11 +403,11 @@ Controladores (`controller/rest`): `AccountTypeRestController` (`/rest/account-t
 |-----------------------|---------------|--------|
 | `accountIdOtroUsuario` | `3` | "Cuenta Ahorros Bancolombia", de `mateo.rios` |
 | `categoryIdOtroUsuario` | `5` | "Suscripciones Streaming", propia de `mateo.rios` |
-| `categoryIdGlobal` | `1` | "Alimentación" (global) |
+| `seedGlobalCategoryId` | `1` | "Alimentación" (global) |
 
 Verificar los ids contra `data.sql` al implementar (la numeración depende del orden de los `INSERT`).
 
-## 10. Postman (carpeta `Cuentas y categorías` con `Casos felices` y `Casos de error`)
+## 10. Postman (carpeta `1 - Cuentas y categorías` con `Casos felices` y `Casos de error`)
 
 Todas las rutas completas con `{{baseUrl}}`; cada request lleva su `Authorization`. Los recursos creados se eliminan al final, en el orden inverso al de creación.
 
@@ -426,14 +426,14 @@ Todas las rutas completas con `{{baseUrl}}`; cada request lleva su `Authorizatio
 | 9 | `GET /rest/accounts/{{accountId}}/balance` | — | 200, `currentBalance` = 100000, neto 0, aportes 0 |
 | 10 | `POST /rest/categories` (`tokenUser`) `{"name":"Postman Cat","type":"I"}` | guarda `categoryId` | 201, `global` = false |
 | 11 | `POST /rest/transactions` ingreso 50000 con `categoryId` y `accountId` | guarda `transactionId` | 201 |
-| 12 | `POST /rest/transactions` gasto 20000 con `categoryIdGlobal` (Alimentación) | guarda `transactionId2` | 201 |
+| 12 | `POST /rest/transactions` gasto 20000 con `seedGlobalCategoryId` (Alimentación) | guarda `transactionId2` | 201 |
 | 13 | `GET /rest/accounts/{{accountId}}/balance` | — | 200, neto 30000, `currentBalance` = 130000 |
 | 14 | `GET /rest/categories` y `GET /rest/categories?type=I` | — | 200, incluye globales y la propia; el filtro solo trae `I` |
 | 15 | `GET /rest/categories/{{categoryId}}` | — | 200 |
-| 16 | `POST /rest/categories` (`tokenAdmin`) `{"name":"Postman Global","type":"G","global":true}` | guarda `categoryGlobalId` | 201, `global` = true |
-| 17 | `GET /rest/categories/{{categoryGlobalId}}` (`tokenUser`) | — | 200, `global` = true |
-| 18 | `PUT /rest/categories/{{categoryGlobalId}}` (`tokenAdmin`) nombre nuevo | — | 200 |
-| 19 | `DELETE /rest/categories/{{categoryGlobalId}}` (`tokenAdmin`) | — | 204 |
+| 16 | `POST /rest/categories` (`tokenAdmin`) `{"name":"Postman Global","type":"G","global":true}` | guarda `newGlobalCategoryId` | 201, `global` = true |
+| 17 | `GET /rest/categories/{{newGlobalCategoryId}}` (`tokenUser`) | — | 200, `global` = true |
+| 18 | `PUT /rest/categories/{{newGlobalCategoryId}}` (`tokenAdmin`) nombre nuevo | — | 200 |
+| 19 | `DELETE /rest/categories/{{newGlobalCategoryId}}` (`tokenAdmin`) | — | 204 |
 | 20 | Limpieza: `DELETE` de `transactionId` y `transactionId2`, luego `PUT /rest/categories/{{categoryId}}` (nombre y tipo nuevos, ya sin usos) y `DELETE` de `categoryId` | — | 200 / 204 |
 | 21 | `DELETE /rest/accounts/{{accountId}}` (sin historial tras la limpieza) | — | 204 |
 | 22 | `DELETE /rest/account-types/{{accountTypeId}}` (`tokenAdmin`, sin cuentas) | — | 204 |
@@ -462,7 +462,7 @@ Todas las rutas completas con `{{baseUrl}}`; cada request lleva su `Authorizatio
 | `POST /rest/categories` propia con el nombre de la global "Alimentación" | 409 |
 | `POST /rest/categories` con `global: true` y `tokenUser` | 403 |
 | `POST /rest/categories` global con un nombre global repetido (`tokenAdmin`) | 409 |
-| `PUT` / `DELETE /rest/categories/{{categoryIdGlobal}}` con `tokenUser` | 403 |
+| `PUT` / `DELETE /rest/categories/{{seedGlobalCategoryId}}` con `tokenUser` | 403 |
 | `GET /rest/categories/{{categoryIdOtroUsuario}}` | 404 |
 | `PUT` / `DELETE /rest/categories/{{categoryIdOtroUsuario}}` con `tokenUser` y con `tokenAdmin` | 404 |
 | `PUT` / `DELETE` de una propia con un movimiento (se crea categoría + movimiento, se intenta, se limpia) | 409 |
