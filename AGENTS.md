@@ -46,6 +46,8 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 |---------|------|------|--------|----------------|
 | `accounts-categories` | [spec](.claude/specs/accounts-categories.md) | [plan](.claude/plan/accounts-categories.md) | [tareas](.claude/tasks/accounts-categories.md) | T01–T16 verificados (670 pruebas en verde); código REST completo y carpeta de Postman agregada al JSON. Exportación/Runner de Postman y cierre de entrega pendientes. |
 
+| `user-profile` | [spec](.claude/specs/user-profile.md) | [plan](.claude/plan/user-profile.md) | [tareas](.claude/tasks/user-profile.md) | Plan aprobado; T01–T09 pendientes (sin implementar). |
+
 Informe de ejecución de M2: [accounts-categories-report](.claude/tasks/accounts-categories-report.md).
 
 ### SDD de M5 y M6 — Juan José

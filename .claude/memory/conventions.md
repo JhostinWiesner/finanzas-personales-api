@@ -49,6 +49,7 @@ La API expone los mismos códigos que el modelo; cada spec los documenta (y Swag
 | Feature | Rutas base |
 |---------|-----------|
 | `auth-jwt` | `/rest/public/auth/login` |
+| `user-profile` | `/rest/public/auth/register`, `/rest/public/currencies`, `/rest/public/academic-programs`, `/rest/me`, `/rest/me/settings`, `/rest/me/password` |
 | `accounts-categories` | `/rest/account-types`, `/rest/accounts`, `/rest/accounts/{id}/balance`, `/rest/categories` |
 | `transactions` | `/rest/transactions`, `/rest/recurring-transactions`, `/rest/recurring-transactions/{id}/confirm` |
 | `budgets` | `/rest/budgets`, `/rest/budgets/{id}/execution` |
@@ -118,6 +119,9 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 | `categories` propias, `accounts`, `transactions`, `recurring-transactions`, `budgets`, `debts` | `FINANCE_READ` | `FINANCE_WRITE` |
 | `savings-plans` y sub-recursos | `SAVINGS_MANAGE` | `SAVINGS_MANAGE` |
 | `reports` | `FINANCE_READ` | — |
+| `/rest/me/**` (perfil propio) | `isAuthenticated()` | `isAuthenticated()` |
+
+`/rest/me/**` es la excepción a «los permisos existentes»: opera solo sobre la cuenta del token, así que basta estar autenticado (lo mismo para USER y ADMIN).
 
 Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) van en el servicio, no en `@PreAuthorize`.
 

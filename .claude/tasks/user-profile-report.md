@@ -1,0 +1,76 @@
+# Informe de implementación: Registro y perfil propio por la API
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `user-profile` |
+| Rama | `feature/rest-user-profile` |
+| Fecha de inicio | 2026-11-08 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `EntityNotFoundException`, `ValidationException`, `ConflictException` | `exception/` | 404, 400 y 409 vía `RestExceptionHandler` (ya mapea las tres; `ConflictException` responde con el mensaje del servicio) |
+| `IAccessAccountService.registerStudentOrStaff`, `findById`, `changePassword` | `service/` | registro, lectura del perfil y cambio de contraseña |
+| `IUserSettingsService.createOrUpdateSettings` | `service/` | `PUT /rest/me/settings`: ya acepta programa nulo y rechaza cuentas sin rol `USER` |
+| `ICurrencyService.findAll`, `IAcademicProgramService.findAll` | `service/` | catálogos públicos (la moneda ya ordena por `code`) |
+| `PasswordPolicy`, `PasswordEncoder` (BCrypt) | `util/`, `WebSecurityConfig` | política de contraseña y hash; no se tocan |
+| `RestExceptionHandler`, `WebSecurityConfig` | `exception/`, `config/` | `/rest/public/**` ya es `permitAll`; `/rest/me/**` queda en `anyRequest().authenticated()` |
+| `SecurityUser` + `@AuthenticationPrincipal` | `security/` | id del usuario del token |
+| `TestAccounts`, `TestTokens`, `IJwtService.generateToken` | `src/test/.../security/` | fixtures y tokens de las pruebas de controlador |
+| Estilo de `AuthRestControllerIntegrationTest` (`@SpringBootTest @AutoConfigureMockMvc`, `@Transactional` en lo que escribe) | `src/test/.../security/` | patrón de las pruebas de integración |
+| `MvcExceptionHandler` (ya maneja `ConflictException`) | `exception/` | comprobado: sin ajuste en el MVC, un duplicado redirigiría al Referer sin conservar el formulario |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `AccessAccountServiceImpl.registerStudentOrStaff` | `service/impl/` | duplicado → `ConflictException` (T01) |
+| `IAccessAccountService` / `AccessAccountServiceImpl` | `service/` | método nuevo `updateProfile` (T02) |
+| `AuthController` (MVC) | `controller/mvc/` | `ConflictException` en el `catch` del registro (T01, autorizado por la tarea) |
+| `AuthRestController` | `controller/rest/` | `POST /register` (T05) |
+| `AccessAccountServiceImplTest` | `src/test/.../mocks/` | prueba de duplicado + pruebas de `updateProfile` |
+| `data.sql` | `src/main/resources/` | fotos de las 3 cuentas semilla como URL (T07) |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| `RegisterRequest`, `ProfileUpdateRequest`, `SettingsRequest`, `ChangePasswordRequest`, `ProfileResponse`, `CurrencyResponse`, `AcademicProgramResponse` | no hay DTOs de perfil ni de catálogos; `RegisterForm` es del MVC |
+| `ProfileMapper`, `CurrencyMapper`, `AcademicProgramMapper` | no existe ningún mapper de M1 |
+| `PublicCatalogRestController`, `ProfileRestController` | no hay controladores REST de M1 |
+| Pruebas de controlador MVC de registro | no existe ninguna prueba de `AuthController` del MVC |
+
+### Contradicciones entre el código y la memoria
+
+- Ninguna. Las fotos de la semilla (`admin.jpg`, ...) no son URL; ya estaba previsto en el plan (T07).
+
+### Impacto en el plan
+
+- Ninguno.
+
+## 2. Bitácora
+
+Por la preferencia de la persona (la memoria del proyecto: «el usuario commitea él mismo tras revisar»), el agente **no hace `git commit` ni `git push`**: deja los cambios sin commitear, marca la tarea `[x]` y sugiere el mensaje de commit.
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
+| T01 | pendiente (sin commit por preferencia de la persona) | 5 (`AccessAccountServiceImpl`, `AuthController` del MVC, `AccessAccountServiceImplTest`, nueva `AuthControllerRegisterTest`, informe) | 3 nuevas (MVC: duplicado, contraseñas distintas, registro válido) + 1 ajustada (duplicado en el servicio, ahora con `ConflictException`, sin guardar nada y con correo en mayúsculas) | `./mvnw clean test`: 673 pruebas, 0 fallos. Ninguna desviación. |
+
+## 3. Resultado
+
+_Se completa en T09._
+
+## 4. Trazabilidad final
+
+_Se completa en T09._
+
+## 5. Hallazgos y pendientes
+
+_Se completa durante la implementación._
+
+## 6. Cambios en la memoria
+
+_Se completa en T09._

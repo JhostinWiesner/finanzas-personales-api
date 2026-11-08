@@ -1,5 +1,6 @@
 package com.icesi.mocks;
 
+import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
@@ -187,17 +188,19 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("Falla si el correo ya existe")
+        @DisplayName("RN-18 / CA-08: falla con ConflictException si el correo ya existe, sin guardar nada")
         void testRegisterEmailAlreadyExists() {
             AccessAccount input = AccessAccount.builder()
-                    .email("existente@u.icesi.edu.co")
+                    .email("Existente@U.icesi.edu.co ")
                     .fullName("Existente")
                     .build();
             when(accessAccountRepository.existsByEmail("existente@u.icesi.edu.co")).thenReturn(true);
 
-            ValidationException ex = assertThrows(ValidationException.class,
+            ConflictException ex = assertThrows(ConflictException.class,
                     () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
             assertTrue(ex.getMessage().contains("ya se encuentra registrado"));
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+            verify(userSettingsRepository, never()).save(any(UserSettings.class));
         }
 
         @Test
