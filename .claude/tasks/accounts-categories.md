@@ -7,7 +7,7 @@
 | Spec | [`specs/accounts-categories.md`](../specs/accounts-categories.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-accounts-categories` (desde `develop`) |
-| Estado | Pendiente |
+| Estado | Implementado (Runner de Postman pendiente) |
 | Última actualización | 2026-11-07 |
 | Bloqueos externos | Ninguno. `transactions` y `savings-plans` ya están en `develop` (sus sumas y entidades se reutilizan). |
 
@@ -38,7 +38,7 @@
 - [x] T13 — Controlador de cuentas y saldo
 - [x] T14 — Controlador de categorías
 - [x] T15 — Carpeta de Postman del feature (agregada al JSON principal)
-- [ ] T16 — Verificación final
+- [x] T16 — Verificación final
 
 **Paralelismo:** T01, T02, T03, T05, T09, T10 y T11 no dependen entre sí (T05 y T09–T11 tampoco necesitan repositorios nuevos). Dependencias: T04 ← T01; T06 ← T01, T03; T07 ← T02; T08 ← T03, T07; T12 ← T04, T09; T13 ← T05, T06, T10; T14 ← T08, T11; T15 ← T12–T14; T16 ← todas.
 
@@ -462,13 +462,13 @@
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
+- [x] `./mvnw clean verify` en verde (670 pruebas, 0 fallos).
 - [ ] Carpeta de Postman `Cuentas y categorías` ejecutada en el Collection Runner sobre una base recién iniciada (`dev`), sin fallos *(la ejecuta la persona; el agente no la acredita)*.
-- [ ] El login y las pantallas del MVC siguen funcionando; `git diff develop -- src/main/java/com/icesi/controller/mvc src/main/resources/templates` vacío.
-- [ ] Los métodos existentes de los repositorios no cambiaron (`git diff` solo muestra líneas agregadas en los cinco repositorios existentes que se tocaron) y las pruebas de `transactions` y `savings-plans` siguen en verde.
-- [ ] Toda HU, RN y CA de la spec está cubierta (tabla de trazabilidad del plan §1).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
-- [ ] Proponer a la persona, sin aplicar hasta que confirme: `architecture.md` (M2 completo, saldo ya no "Pendiente"), `conventions.md` (nota sobre las categorías globales aplicadas en el servicio) y `docs/modelo_datos.md` §M2 (RF13 con recurrentes y presupuestos; unicidad de globales en el servicio).
-- [ ] Informe `.claude/tasks/accounts-categories-report.md` con la evidencia real de cada tarea.
+- [x] `git diff develop -- src/main/java/com/icesi/controller/mvc src/main/resources/templates` vacío (las pruebas de seguridad y del MVC siguen en verde).
+- [x] Los métodos existentes de los repositorios no cambiaron (`git diff` solo muestra líneas agregadas en los cinco repositorios existentes que se tocaron) y las pruebas de `transactions` y `savings-plans` siguen en verde.
+- [x] Toda HU, RN y CA de la spec está cubierta (tabla de trazabilidad del plan §1).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
+- [x] Propuestos y aplicados con la confirmación de la persona:  hasta que confirme: `architecture.md` (M2 completo, saldo ya no "Pendiente"), `conventions.md` (nota sobre las categorías globales aplicadas en el servicio) y `docs/modelo_datos.md` §M2 (RF13 con recurrentes y presupuestos; unicidad de globales en el servicio).
+- [x] Informe `.claude/tasks/accounts-categories-report.md` con la evidencia real de cada tarea.
 
 **Commit:** `chore(accounts-categories): verify feature (accounts-categories T16)` (solo si hubo cambios)

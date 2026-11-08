@@ -44,7 +44,7 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `accounts-categories` | [spec](.claude/specs/accounts-categories.md) | [plan](.claude/plan/accounts-categories.md) | [tareas](.claude/tasks/accounts-categories.md) | Plan aprobado; 16 tareas pendientes (2026-11-07), listas para `sdd-implement`. |
+| `accounts-categories` | [spec](.claude/specs/accounts-categories.md) | [plan](.claude/plan/accounts-categories.md) | [tareas](.claude/tasks/accounts-categories.md) | T01–T16 verificados (670 pruebas en verde); código REST completo y carpeta de Postman agregada al JSON. Exportación/Runner de Postman y cierre de entrega pendientes. |
 
 Informe de ejecución de M2: [accounts-categories-report](.claude/tasks/accounts-categories-report.md).
 

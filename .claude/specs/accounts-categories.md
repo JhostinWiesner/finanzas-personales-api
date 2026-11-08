@@ -5,7 +5,7 @@
 | Slug | `accounts-categories` |
 | Módulo | M2 |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-07 |
 | Fuentes | `docs/modelo_datos.md` §Convenciones generales, §M2 (fórmula del saldo, RF13) y §M6 (aportes activos); `.claude/memory/prd.md`; `.claude/memory/conventions.md`; `.claude/memory/architecture.md`; entidades `FinancialAccountType`, `FinancialAccount` y `Category`; spec de `transactions`; indicaciones de la persona en la petición |
 

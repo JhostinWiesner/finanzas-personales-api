@@ -6,7 +6,7 @@
 | Spec | [`specs/accounts-categories.md`](../specs/accounts-categories.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-accounts-categories` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-07 |
 
 ## 1. Resumen y trazabilidad

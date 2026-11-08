@@ -121,6 +121,8 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) van en el servicio, no en `@PreAuthorize`.
 
+**Categorías globales (M2).** `categories` entra por `FINANCE_WRITE` y la distinción global/propia se aplica en el servicio, porque una cuenta puede tener los roles ADMIN y USER a la vez (el filtro JWT carga los roles de la base en cada petición). `POST /rest/categories` recibe `global` (por defecto `false`); `global: true` exige ADMIN y, si no lo es, el servicio lanza `AccessDeniedException` (403). El controlador calcula `admin` buscando `ROLE_ADMIN` en las autoridades y lo pasa al servicio. Un USER sobre una global recibe 403; una categoría propia de otro usuario es siempre 404, también para un ADMIN. Como la restricción única no cubre `NULL`, el nombre único entre globales se valida en el servicio (sin distinguir mayúsculas).
+
 ## DTOs
 
 - Java `record` en `dto/request` y `dto/response`.
