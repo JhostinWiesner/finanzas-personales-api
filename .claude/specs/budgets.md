@@ -106,6 +106,7 @@ Como USER quiero confirmar la sugerencia, con los cambios que le haga, para crea
 - **CA-34** — Dado que alguna propuesta duplica un presupuesto propio ya existente del mes, cuando confirma, entonces recibe `409` y no se crea ninguno. *(todo o nada)*
 - **CA-35** — Dado una lista vacía, cuando confirma, entonces recibe `400`. *(validación)*
 - **CA-36** — Dado un usuario sin `FINANCE_WRITE`, cuando confirma, entonces recibe `403`. *(sin permiso)*
+- **CA-39** — Dado una categoría de gasto visible que no estaba en el mes anterior, cuando la incluye al confirmar, entonces recibe `201` y el presupuesto se crea.
 
 ## 4. Reglas de negocio
 
@@ -128,6 +129,7 @@ Como USER quiero confirmar la sugerencia, con los cambios que le haga, para crea
 | RN-15 | El porcentaje de avance se devuelve con 2 decimales y sin tope en 100. | C-07 |
 | RN-16 | Si el mes consultado tiene al menos un presupuesto propio, no hay sugerencia, aunque falten categorías. En la sugerencia se omiten las categorías que el usuario ya no puede ver. | C-03, C-05 |
 | RN-17 | La ejecución de un mes es una lista simple, una entrada por presupuesto, sin totales del mes y ordenada por nombre de categoría. | C-06, C-08 |
+| RN-18 | Confirmar la sugerencia equivale a crear en bloque: cada propuesta se valida como un presupuesto nuevo (RN-03 a RN-06) y no se compara con el mes anterior, así que se acepta cualquier categoría de gasto visible. | C-10 |
 
 ## 5. Datos calculados
 
@@ -199,13 +201,16 @@ Surgieron durante `budgets T03`, al implementar la ejecución mensual.
 
 | # | Pregunta | Opciones consideradas | Decisión | Afecta a |
 |---|----------|-----------------------|----------|----------|
-| C-08 | ¿En qué orden se devuelve la ejecución de un mes? | A) Por nombre de categoría · B) Por porcentaje de avance · C) Por id | A. Por nombre de categoría, igual que el listado dentro de un mes. | HU-05, CA-23, RN-17 |
+| C-08 | ¿En qué orden se devuelve la ejecución de un mes? | A) Por nombre de categoría · B) Por porcentaje de avance · C) Por id | A. Por nombre de categoría, igual que el listado dentro de un mes; la sugerencia sigue el mismo orden. | HU-05, HU-06, CA-23, RN-17 |
 | C-09 | Si solo llega uno de `month` y `year`, ¿qué se hace? | A) Completar lo que falta con el valor en curso · B) Ignorar ambos y usar el mes en curso · C) Responder `400` | A. Cada parámetro ausente toma el valor actual. | HU-05, HU-06, CA-25, RN-17 |
+| C-10 | Al confirmar la sugerencia, ¿se aceptan categorías que no estaban en el mes anterior? | A) Cualquier categoría de gasto visible · B) Solo las de la sugerencia | A. La confirmación es una creación en bloque; no se compara con el mes anterior. | HU-07, CA-39, RN-18 |
 
 **Cambios aplicados a la spec**
 
 - CA-25 reescrito para cubrir el caso de un solo parámetro.
 - RN-17 precisa el orden por nombre de categoría.
+- CA-39 y RN-18 agregados (C-10).
+- C-08 se extiende a la sugerencia: también va ordenada por nombre de categoría.
 
 **Cambios pendientes fuera de la spec** (requieren confirmación)
 

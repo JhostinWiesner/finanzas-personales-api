@@ -13,6 +13,8 @@ import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.IBudgetService;
 import com.icesi.service.result.BudgetExecution;
+import com.icesi.service.result.BudgetProposal;
+import com.icesi.service.result.BudgetSuggestion;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -22,13 +24,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -78,17 +81,9 @@ public class BudgetServiceImpl implements IBudgetService {
     @Override
     @Transactional
     public Budget create(Long accessAccountId, Budget budget, Long categoryId) {
-        Category category = categoryRepository.findVisibleById(categoryId, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException("Categoría con ID " + categoryId + " no encontrada."));
-        if (!EXPENSE.equals(category.getType())) {
-            throw new ValidationException("Solo se pueden presupuestar categorías de gasto.");
-        }
-        if (budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(
-                accessAccountId, categoryId, budget.getMonth(), budget.getYear())) {
-            throw new ConflictException("Ya existe un presupuesto para esa categoría en ese mes y año.");
-        }
-        AccessAccount owner = accountRepository.findById(accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException("Cuenta de acceso no encontrada."));
+        Category category = findBudgetableCategory(accessAccountId, categoryId);
+        validateNotDuplicated(accessAccountId, categoryId, budget.getMonth(), budget.getYear());
+        AccessAccount owner = findOwner(accessAccountId);
 
         budget.setAccessAccount(owner);
         budget.setCategory(category);
@@ -138,6 +133,77 @@ public class BudgetServiceImpl implements IBudgetService {
                 .map(budget -> buildExecution(budget,
                         consumedByCategory.getOrDefault(budget.getCategory().getId(), BigDecimal.ZERO)))
                 .toList();
+    }
+
+    @Override
+    public List<BudgetSuggestion> getSuggestions(Long accessAccountId, Integer month, Integer year) {
+        validatePeriod(month, year);
+        YearMonth period = resolvePeriod(month, year);
+        if (budgetRepository.existsByAccessAccount_IdAndMonthAndYear(
+                accessAccountId, period.getMonthValue(), period.getYear())) {
+            return List.of();
+        }
+        YearMonth previous = period.minusMonths(1);
+        return budgetRepository.findByAccessAccount_IdAndMonthAndYear(
+                        accessAccountId, previous.getMonthValue(), previous.getYear())
+                .stream()
+                .filter(budget -> isVisible(budget.getCategory(), accessAccountId))
+                .sorted(Comparator.comparing(budget -> budget.getCategory().getName()))
+                .map(budget -> new BudgetSuggestion(budget.getCategory().getId(),
+                        budget.getCategory().getName(), budget.getCapAmount()))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public List<Budget> confirmSuggestions(Long accessAccountId, Integer month, Integer year,
+                                           List<BudgetProposal> proposals) {
+        validatePeriod(month, year);
+        AccessAccount owner = findOwner(accessAccountId);
+        Set<Long> requestedCategories = new HashSet<>();
+        List<Budget> budgets = new ArrayList<>();
+        for (BudgetProposal proposal : proposals) {
+            if (!requestedCategories.add(proposal.categoryId())) {
+                throw new ConflictException(
+                        "La categoría con ID " + proposal.categoryId() + " está repetida en la lista.");
+            }
+            Category category = findBudgetableCategory(accessAccountId, proposal.categoryId());
+            validateNotDuplicated(accessAccountId, proposal.categoryId(), month, year);
+            budgets.add(Budget.builder()
+                    .accessAccount(owner)
+                    .category(category)
+                    .month(month)
+                    .year(year)
+                    .capAmount(proposal.capAmount())
+                    .build());
+        }
+        return budgetRepository.saveAll(budgets);
+    }
+
+    private Category findBudgetableCategory(Long accessAccountId, Long categoryId) {
+        Category category = categoryRepository.findVisibleById(categoryId, accessAccountId)
+                .orElseThrow(() -> new EntityNotFoundException("Categoría con ID " + categoryId + " no encontrada."));
+        if (!EXPENSE.equals(category.getType())) {
+            throw new ValidationException("Solo se pueden presupuestar categorías de gasto.");
+        }
+        return category;
+    }
+
+    private void validateNotDuplicated(Long accessAccountId, Long categoryId, Integer month, Integer year) {
+        if (budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(
+                accessAccountId, categoryId, month, year)) {
+            throw new ConflictException("Ya existe un presupuesto para esa categoría en ese mes y año.");
+        }
+    }
+
+    private AccessAccount findOwner(Long accessAccountId) {
+        return accountRepository.findById(accessAccountId)
+                .orElseThrow(() -> new EntityNotFoundException("Cuenta de acceso no encontrada."));
+    }
+
+    private boolean isVisible(Category category, Long accessAccountId) {
+        return category.getAccessAccount() == null
+                || accessAccountId.equals(category.getAccessAccount().getId());
     }
 
     private BudgetExecution buildExecution(Budget budget, BigDecimal consumed) {

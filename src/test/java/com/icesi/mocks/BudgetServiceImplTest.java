@@ -13,6 +13,8 @@ import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.impl.BudgetServiceImpl;
 import com.icesi.service.result.BudgetExecution;
+import com.icesi.service.result.BudgetProposal;
+import com.icesi.service.result.BudgetSuggestion;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -421,6 +423,243 @@ class BudgetServiceImplTest {
         assertThrows(ValidationException.class, () -> service.getExecutions(USER_ID, 13, 2026));
         assertThrows(ValidationException.class, () -> service.getExecutions(USER_ID, 10, 26));
         verifyNoInteractions(budgetRepository, transactionRepository);
+    }
+
+    @Test
+    @DisplayName("CA-26 / RN-10: getSuggestions de un mes sin presupuestos propone los del mes anterior y no guarda")
+    void getSuggestionsFromPreviousMonth() {
+        Budget food = buildBudgetOf(1L, 20L, "Alimentación", "400000.00");
+        Budget gym = buildBudgetOf(2L, 21L, "Gimnasio y Deporte", "120000.00");
+        when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, 11, 2026)).thenReturn(false);
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 10, 2026))
+                .thenReturn(List.of(food, gym));
+
+        List<BudgetSuggestion> result = service.getSuggestions(USER_ID, 11, 2026);
+
+        assertEquals(2, result.size());
+        assertEquals(20L, result.get(0).categoryId());
+        assertEquals("Alimentación", result.get(0).categoryName());
+        assertAmount("400000.00", result.get(0).capAmount());
+        assertEquals(21L, result.get(1).categoryId());
+        assertAmount("120000.00", result.get(1).capAmount());
+        verify(budgetRepository, never()).save(any());
+        verify(budgetRepository, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("CA-27 / RN-16: getSuggestions con el mes ya presupuestado devuelve lista vacía sin mirar el mes anterior")
+    void getSuggestionsOfAlreadyBudgetedMonth() {
+        when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, 11, 2026)).thenReturn(true);
+
+        assertTrue(service.getSuggestions(USER_ID, 11, 2026).isEmpty());
+        verify(budgetRepository, never()).findByAccessAccount_IdAndMonthAndYear(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-28: getSuggestions con el mes anterior sin presupuestos devuelve lista vacía")
+    void getSuggestionsWithEmptyPreviousMonth() {
+        when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, 11, 2026)).thenReturn(false);
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 10, 2026)).thenReturn(List.of());
+
+        assertTrue(service.getSuggestions(USER_ID, 11, 2026).isEmpty());
+    }
+
+    @Test
+    @DisplayName("CA-29: getSuggestions de enero toma diciembre del año anterior")
+    void getSuggestionsOfJanuaryUsesPreviousDecember() {
+        when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, 1, 2027)).thenReturn(false);
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 12, 2026))
+                .thenReturn(List.of(buildBudgetOf(1L, 20L, "Alimentación", "400000.00")));
+
+        List<BudgetSuggestion> result = service.getSuggestions(USER_ID, 1, 2027);
+
+        assertEquals(1, result.size());
+        verify(budgetRepository).findByAccessAccount_IdAndMonthAndYear(USER_ID, 12, 2026);
+    }
+
+    @Test
+    @DisplayName("RN-16 / C-05: getSuggestions omite la categoría que el usuario no puede ver")
+    void getSuggestionsOmitsInvisibleCategory() {
+        Budget visible = buildBudgetOf(1L, 20L, "Alimentación", "400000.00");
+        Budget foreign = buildBudgetOf(2L, 21L, "Categoría ajena", "100000.00");
+        foreign.getCategory().setAccessAccount(AccessAccount.builder().id(99L).build());
+        Budget own = buildBudgetOf(3L, 22L, "Categoría propia", "50000.00");
+        own.getCategory().setAccessAccount(buildOwner());
+        when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, 11, 2026)).thenReturn(false);
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 10, 2026))
+                .thenReturn(List.of(visible, foreign, own));
+
+        List<BudgetSuggestion> result = service.getSuggestions(USER_ID, 11, 2026);
+
+        assertEquals(List.of("Alimentación", "Categoría propia"),
+                result.stream().map(BudgetSuggestion::categoryName).toList());
+    }
+
+    @Test
+    @DisplayName("C-08: getSuggestions ordena las propuestas por nombre de categoría")
+    void getSuggestionsAreOrderedByCategoryName() {
+        when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, 11, 2026)).thenReturn(false);
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 10, 2026)).thenReturn(List.of(
+                buildBudgetOf(1L, 22L, "Transporte", "100000.00"),
+                buildBudgetOf(2L, 20L, "Alimentación", "400000.00")));
+
+        assertEquals(List.of("Alimentación", "Transporte"),
+                service.getSuggestions(USER_ID, 11, 2026).stream().map(BudgetSuggestion::categoryName).toList());
+    }
+
+    @Test
+    @DisplayName("C-09: getSuggestions sin mes ni año usa el mes en curso y sugiere desde el anterior")
+    void getSuggestionsDefaultsToCurrentMonth() {
+        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        YearMonth previous = current.minusMonths(1);
+        when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), current.getYear()))
+                .thenReturn(false);
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, previous.getMonthValue(), previous.getYear()))
+                .thenReturn(List.of());
+
+        assertTrue(service.getSuggestions(USER_ID, null, null).isEmpty());
+        verify(budgetRepository).findByAccessAccount_IdAndMonthAndYear(
+                USER_ID, previous.getMonthValue(), previous.getYear());
+    }
+
+    @Test
+    @DisplayName("CA-09: getSuggestions rechaza un mes fuera de rango sin consultar")
+    void getSuggestionsRejectsInvalidPeriod() {
+        assertThrows(ValidationException.class, () -> service.getSuggestions(USER_ID, 13, 2026));
+        verifyNoInteractions(budgetRepository);
+    }
+
+    @Test
+    @DisplayName("CA-31: confirmSuggestions válido crea los presupuestos del mes con dueño y categoría")
+    void confirmSuggestionsCreatesTheBudgets() {
+        AccessAccount owner = buildOwner();
+        Category food = Category.builder().id(20L).name("Alimentación").type('G').build();
+        Category gym = Category.builder().id(21L).name("Gimnasio y Deporte").type('G').build();
+        when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(owner));
+        when(categoryRepository.findVisibleById(20L, USER_ID)).thenReturn(Optional.of(food));
+        when(categoryRepository.findVisibleById(21L, USER_ID)).thenReturn(Optional.of(gym));
+        when(budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(any(), any(), any(), any()))
+                .thenReturn(false);
+        when(budgetRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<Budget> result = service.confirmSuggestions(USER_ID, 11, 2026, List.of(
+                new BudgetProposal(20L, new BigDecimal("450000.00")),
+                new BudgetProposal(21L, new BigDecimal("130000.00"))));
+
+        assertEquals(2, result.size());
+        assertSame(owner, result.get(0).getAccessAccount());
+        assertSame(food, result.get(0).getCategory());
+        assertEquals(11, result.get(0).getMonth());
+        assertEquals(2026, result.get(0).getYear());
+        assertAmount("450000.00", result.get(0).getCapAmount());
+        assertSame(gym, result.get(1).getCategory());
+        assertAmount("130000.00", result.get(1).getCapAmount());
+    }
+
+    @Test
+    @DisplayName("CA-32: confirmSuggestions guarda solo las propuestas enviadas y con los topes enviados")
+    void confirmSuggestionsSavesOnlyWhatWasSent() {
+        Category gym = Category.builder().id(21L).name("Gimnasio y Deporte").type('G').build();
+        when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(buildOwner()));
+        when(categoryRepository.findVisibleById(21L, USER_ID)).thenReturn(Optional.of(gym));
+        when(budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(USER_ID, 21L, 11, 2026))
+                .thenReturn(false);
+        when(budgetRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<Budget> result = service.confirmSuggestions(USER_ID, 11, 2026,
+                List.of(new BudgetProposal(21L, new BigDecimal("90000.00"))));
+
+        assertEquals(1, result.size());
+        assertAmount("90000.00", result.get(0).getCapAmount());
+        verify(categoryRepository, never()).findVisibleById(eq(20L), any());
+    }
+
+    @Test
+    @DisplayName("C-10: confirmSuggestions acepta una categoría de gasto que no estaba en el mes anterior")
+    void confirmSuggestionsAcceptsCategoryNotInPreviousMonth() {
+        Category transport = Category.builder().id(22L).name("Transporte").type('G').build();
+        when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(buildOwner()));
+        when(categoryRepository.findVisibleById(22L, USER_ID)).thenReturn(Optional.of(transport));
+        when(budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(USER_ID, 22L, 11, 2026))
+                .thenReturn(false);
+        when(budgetRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<Budget> result = service.confirmSuggestions(USER_ID, 11, 2026,
+                List.of(new BudgetProposal(22L, new BigDecimal("70000.00"))));
+
+        assertEquals(1, result.size());
+        verify(budgetRepository, never()).findByAccessAccount_IdAndMonthAndYear(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-33 / RN-11: confirmSuggestions con una categoría de ingreso lanza ValidationException y no guarda nada")
+    void confirmSuggestionsWithIncomeCategoryThrows() {
+        Category food = Category.builder().id(20L).name("Alimentación").type('G').build();
+        Category salary = Category.builder().id(23L).name("Nómina").type('I').build();
+        when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(buildOwner()));
+        when(categoryRepository.findVisibleById(20L, USER_ID)).thenReturn(Optional.of(food));
+        when(categoryRepository.findVisibleById(23L, USER_ID)).thenReturn(Optional.of(salary));
+        when(budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(USER_ID, 20L, 11, 2026))
+                .thenReturn(false);
+
+        assertThrows(ValidationException.class, () -> service.confirmSuggestions(USER_ID, 11, 2026, List.of(
+                new BudgetProposal(20L, new BigDecimal("450000.00")),
+                new BudgetProposal(23L, new BigDecimal("100.00")))));
+        verify(budgetRepository, never()).saveAll(any());
+        verify(budgetRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-33 / RN-11: confirmSuggestions con una categoría ajena lanza EntityNotFoundException y no guarda nada")
+    void confirmSuggestionsWithForeignCategoryThrows() {
+        when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(buildOwner()));
+        when(categoryRepository.findVisibleById(99L, USER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> service.confirmSuggestions(USER_ID, 11, 2026,
+                List.of(new BudgetProposal(99L, new BigDecimal("1000.00")))));
+        verify(budgetRepository, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("CA-34 / RN-11: confirmSuggestions con un presupuesto ya existente lanza ConflictException y no guarda nada")
+    void confirmSuggestionsWithExistingBudgetThrows() {
+        Category food = Category.builder().id(20L).name("Alimentación").type('G').build();
+        Category gym = Category.builder().id(21L).name("Gimnasio y Deporte").type('G').build();
+        when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(buildOwner()));
+        when(categoryRepository.findVisibleById(20L, USER_ID)).thenReturn(Optional.of(food));
+        when(categoryRepository.findVisibleById(21L, USER_ID)).thenReturn(Optional.of(gym));
+        when(budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(USER_ID, 20L, 11, 2026))
+                .thenReturn(false);
+        when(budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(USER_ID, 21L, 11, 2026))
+                .thenReturn(true);
+
+        assertThrows(ConflictException.class, () -> service.confirmSuggestions(USER_ID, 11, 2026, List.of(
+                new BudgetProposal(20L, new BigDecimal("450000.00")),
+                new BudgetProposal(21L, new BigDecimal("130000.00")))));
+        verify(budgetRepository, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("CA-34: confirmSuggestions con una categoría repetida en la lista lanza ConflictException")
+    void confirmSuggestionsWithRepeatedCategoryThrows() {
+        Category food = Category.builder().id(20L).name("Alimentación").type('G').build();
+        when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(buildOwner()));
+        when(categoryRepository.findVisibleById(20L, USER_ID)).thenReturn(Optional.of(food));
+        when(budgetRepository.existsByAccessAccount_IdAndCategory_IdAndMonthAndYear(USER_ID, 20L, 11, 2026))
+                .thenReturn(false);
+
+        assertThrows(ConflictException.class, () -> service.confirmSuggestions(USER_ID, 11, 2026, List.of(
+                new BudgetProposal(20L, new BigDecimal("450000.00")),
+                new BudgetProposal(20L, new BigDecimal("500000.00")))));
+        verify(budgetRepository, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("CA-09: confirmSuggestions rechaza un mes fuera de rango sin consultar")
+    void confirmSuggestionsRejectsInvalidPeriod() {
+        assertThrows(ValidationException.class, () -> service.confirmSuggestions(USER_ID, 13, 2026,
+                List.of(new BudgetProposal(20L, new BigDecimal("1000.00")))));
+        verifyNoInteractions(budgetRepository, categoryRepository, accountRepository);
     }
 
     private void assertMonthRange(int month, int year, LocalDate lastDay) {
