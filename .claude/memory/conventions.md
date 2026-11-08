@@ -54,7 +54,7 @@ La API expone los mismos códigos que el modelo; cada spec los documenta (y Swag
 | `budgets` | `/rest/budgets`, `/rest/budgets/{id}/execution` |
 | `debts` | `/rest/debts`, `/rest/debts/{debtId}/payments` |
 | `savings-plans` | `/rest/savings-plans`, `/rest/savings-plans/{planId}/participants`, `/rest/savings-plans/{planId}/contributions` |
-| `reports` | `/rest/reports/...` |
+| `reports` | `/rest/reports/monthly-summary`, `/rest/reports/expenses-by-category`, `/rest/reports/income-vs-expenses`, `/rest/reports/savings-evolution` |
 
 La spec de cada feature puede agregar rutas de acción, pero siempre bajo su ruta base.
 
