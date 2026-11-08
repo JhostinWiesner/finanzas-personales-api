@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/recurring-transactions"
+method: POST
+headers:
+  Authorization: Bearer {{tokenUser}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "financialAccountId": 2,
+      "categoryId": 2,
+      "name": "Transporte mensual",
+      "description": "Bus universitario",
+      "amount": 99000.0,
+      "frequency": "M",
+      "cutoffDate": "{{fechaOcurrencia}}",
+      "nextDate": "{{fechaOcurrencia}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', () => pm.response.to.have.status(201));
+      const b = pm.response.json();
+      pm.test('estado A', () => pm.expect(b.status).to.eql('A'));
+      pm.collectionVariables.set('recurringId', b.id);
+      pm.collectionVariables.set('recurringNextDate', b.nextDate);
+    language: text/javascript
+order: 5000

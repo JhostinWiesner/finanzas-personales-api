@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/recurring-transactions/{{recurringId}}"
+method: GET
+headers:
+  Authorization: Bearer {{tokenUser}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', () => pm.response.to.have.status(200));
+      const b = pm.response.json();
+      pm.test('nextDate avanzó un mes', () => pm.expect(b.nextDate).to.eql(pm.collectionVariables.get('fechaSiguienteOcurrencia')));
+      pm.collectionVariables.set('recurringNextDate', b.nextDate);
+    language: text/javascript
+order: 10000

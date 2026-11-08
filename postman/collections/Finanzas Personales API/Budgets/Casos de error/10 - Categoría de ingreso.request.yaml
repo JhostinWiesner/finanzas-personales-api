@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/budgets"
+method: POST
+headers:
+  Authorization: Bearer {{tokenUser}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"categoryId": 3, "month": 10, "year": 2026, "capAmount": 1000.00}'
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 400', () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 1000

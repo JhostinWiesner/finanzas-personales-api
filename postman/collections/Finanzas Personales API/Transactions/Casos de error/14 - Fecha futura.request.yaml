@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/transactions"
+method: POST
+headers:
+  Authorization: Bearer {{tokenUser}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "financialAccountId": 2,
+      "categoryId": 2,
+      "amount": 45000.0,
+      "date": "2099-01-01",
+      "description": "Taxi al campus",
+      "receiptImage": "taxi.jpg"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 400', () => pm.response.to.have.status(400));
+      pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));
+    language: text/javascript
+order: 4000

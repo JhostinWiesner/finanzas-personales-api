@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/transactions"
+method: POST
+headers:
+  Authorization: Bearer {{tokenUser}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "financialAccountId": 2,
+      "categoryId": 2,
+      "amount": 45000.0,
+      "date": "{{fechaDia10}}",
+      "description": "Taxi al campus",
+      "receiptImage": "taxi.jpg"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', () => pm.response.to.have.status(201));
+      const b = pm.response.json();
+      pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);
+      pm.test('receiptImage', () => pm.expect(b.receiptImage).to.eql('taxi.jpg'));
+      pm.collectionVariables.set('transactionId', b.id);
+    language: text/javascript
+order: 1000

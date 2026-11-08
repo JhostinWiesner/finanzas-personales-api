@@ -1,0 +1,27 @@
+$kind: collection
+description: ""
+variables:
+  budgetId: ""
+  budgetNovId1: ""
+  budgetNovId2: ""
+  baseUrl: http://localhost:8080/finanzas-personales
+  adminEmail: admin.sistema@icesi.edu.co
+  adminPassword: password123
+  userEmail: laura.perez@icesi.edu.co
+  userPassword: password123
+  inactiveEmail: camilo.inactivo@icesi.edu.co
+  inactivePassword: password123
+  tokenAdmin: ""
+  tokenUser: ""
+  noPermissionsEmail: sin.permisos@icesi.edu.co
+  noPermissionsPassword: password123
+  archivedAccountId: "4"
+  tokenNoPermissions: ""
+  fechaHoy: ""
+  fechaOcurrencia: ""
+  fechaDia10: ""
+  fechaSiguienteOcurrencia: ""
+  transactionId: ""
+  recurringId: ""
+  recurringNextDate: ""
+  confirmedTransactionId: ""

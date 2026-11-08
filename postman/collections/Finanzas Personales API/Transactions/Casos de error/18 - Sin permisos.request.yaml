@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/transactions"
+method: GET
+headers:
+  Authorization: Bearer {{tokenNoPermissions}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 403', () => pm.response.to.have.status(403));
+      pm.test('detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));
+    language: text/javascript
+order: 8000

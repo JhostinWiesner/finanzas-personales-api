@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/public/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{adminEmail}}",
+      "password": "{{adminPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 OK', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('accessToken presente y no vacío', () => pm.expect(body.accessToken).to.be.a('string').and.not.empty);
+      pm.test('el cuerpo solo contiene accessToken', () => pm.expect(Object.keys(body)).to.eql(['accessToken']));
+      pm.test('no se expone la contraseña', () => pm.expect(pm.response.text().toLowerCase()).to.not.include('password'));
+      pm.collectionVariables.set('tokenAdmin', body.accessToken);
+    language: text/javascript
+order: 1000

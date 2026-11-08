@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/no-existe"
+method: GET
+headers:
+  Authorization: Bearer {{tokenUser}}x
+scripts:
+  - type: afterResponse
+    code: pm.test('401 Unauthorized', () => pm.response.to.have.status(401));
+    language: text/javascript
+order: 8000

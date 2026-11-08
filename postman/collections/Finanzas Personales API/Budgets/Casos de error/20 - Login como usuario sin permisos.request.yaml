@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/public/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{noPermissionsEmail}}",
+      "password": "{{noPermissionsPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', () => pm.response.to.have.status(200));
+      pm.test('accessToken', () => pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty);
+      pm.collectionVariables.set('tokenNoPermissions', pm.response.json().accessToken);
+    language: text/javascript
+order: 11000

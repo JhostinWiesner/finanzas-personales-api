@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/budgets"
+method: POST
+headers:
+  Authorization: Bearer {{tokenUser}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"categoryId": 1, "month": 10, "year": 2026, "capAmount": 100.00}'
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 409', () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 3000

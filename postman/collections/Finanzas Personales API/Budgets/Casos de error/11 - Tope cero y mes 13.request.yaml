@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/budgets"
+method: POST
+headers:
+  Authorization: Bearer {{tokenUser}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"categoryId": 1, "month": 13, "year": 2026, "capAmount": 0}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 400', () => pm.response.to.have.status(400));
+      const b = pm.response.json();
+      pm.test('errors.capAmount', () => pm.expect(b.errors.capAmount).to.eql('El tope debe ser mayor que cero.'));
+      pm.test('errors.month', () => pm.expect(b.errors.month).to.eql('El mes debe estar entre 1 y 12.'));
+    language: text/javascript
+order: 2000

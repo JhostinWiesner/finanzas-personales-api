@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/budgets/execution?month=10&year=2026"
+method: GET
+headers:
+  Authorization: Bearer {{tokenUser}}
+queryParams:
+  month: "10"
+  year: "2026"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', () => pm.response.to.have.status(200));
+      const lista = pm.response.json();
+      pm.test('2 entradas', () => pm.expect(lista.length).to.eql(2));
+      const gym = lista.find(e => e.categoryName === 'Gimnasio y Deporte');
+      pm.test('Gimnasio consumido 99000', () => pm.expect(gym.consumedAmount).to.eql(99000));
+      pm.test('Gimnasio porcentaje 82.5', () => pm.expect(gym.percentage).to.eql(82.5));
+    language: text/javascript
+order: 6000

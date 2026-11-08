@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/rest/budgets/suggestions/confirm"
+method: POST
+headers:
+  Authorization: Bearer {{tokenUser}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"month": 11, "year": 2026, "items": []}'
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 400', () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 9000
