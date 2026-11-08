@@ -40,6 +40,12 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 ## Flujo de trabajo
 
+### SDD de M2 — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `accounts-categories` | [spec](.claude/specs/accounts-categories.md) | [plan](.claude/plan/accounts-categories.md) | [tareas](.claude/tasks/accounts-categories.md) | Plan aprobado; 16 tareas pendientes (2026-11-07), listas para `sdd-implement`. |
+
 ### SDD de M5 y M6 — Juan José
 
 | Feature | Spec | Plan | Tareas | Estado actual |

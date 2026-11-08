@@ -1,0 +1,62 @@
+# Informe de implementación: Cuentas financieras y categorías
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `accounts-categories` |
+| Rama | `feature/rest-accounts-categories` |
+| Fecha de inicio | 2026-11-07 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `EntityNotFoundException`, `ValidationException`, `ConflictException` | `exception/` | 404, 400 y 409 de los servicios |
+| `RestExceptionHandler` | `exception/` | Traduce esas excepciones y `AccessDeniedException` (403) a `ProblemDetail` |
+| Cadena `@Order(1)` y `@EnableMethodSecurity` | `config/WebSecurityConfig` | 401 y `@PreAuthorize` sin cambios de configuración |
+| `SecurityUser` | `security/` | `getId()` da el `accessAccountId`; `getAuthorities()` da `ROLE_ADMIN` para `isAdmin` |
+| `IFinancialAccountRepository.findByIdAndAccessAccount_Id` | `repository/` | Cuenta propia o 404 (ya la usa `TransactionServiceImpl`); también para el saldo |
+| `ICategoryRepository.findVisibleById` | `repository/` | Categoría global o propia, o 404 |
+| `ITransactionRepository.sumSignedAmountByAccount` | `repository/` | Neto de movimientos del saldo (`COALESCE(SUM(...), 0)`) |
+| `IPlanContributionRepository.sumActiveContributionsByAccount` | `repository/` | Aportes activos del saldo |
+| `IAccessAccountRepository.findById` | `repository/` | Propietario al crear cuenta o categoría propia (patrón de `DebtServiceImpl`) |
+| `CurrencyServiceImpl` / `CurrencyServiceImplTest` | `service/impl/`, `src/test/.../mocks/` | Patrón de servicio de catálogo `@Transactional(readOnly = true)` y de sus pruebas Mockito |
+| `DebtBalance` / `DebtRestController.getBalance` | `service/result/`, `controller/rest/` | Patrón del record de resultado y del response armado en el controlador |
+| `AccessDeniedException` (Spring Security) | usado en `SavingsPlanServiceImpl` | 403 lanzado desde el servicio (USER sobre global) |
+| `TransactionRepositoryTest`, `TestAccounts`, `TestTokens`, `TransactionRestControllerTest` | `src/test/...` | Patrones de `@DataJpaTest` y de MockMvc con JWT real |
+| MapStruct, `spring-boot-starter-data-jpa-test`, `spring-security-test` | `pom.xml` | Ya están; no hacen falta dependencias nuevas |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `IFinancialAccountTypeRepository` | `repository/` | `existsByNameIgnoreCase`, `existsByNameIgnoreCaseAndIdNot` (hoy está vacío) |
+| `IFinancialAccountRepository` | `repository/` | Listados por propietario (con `@EntityGraph`) y `existsByFinancialAccountType_Id` |
+| `ICategoryRepository` | `repository/` | `findVisible`, `findVisibleByType` y los cuatro `exists` de nombre |
+| `ITransactionRepository`, `IRecurringTransactionRepository` | `repository/` | `existsByFinancialAccount_Id`, `existsByCategory_Id` (solo se agregan) |
+| `IPlanContributionRepository` | `repository/` | `existsByFinancialAccount_Id` |
+| `IBudgetRepository` | `repository/` | `existsByCategory_Id` (hoy está vacío) |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| Servicios `IFinancialAccountTypeService`, `IFinancialAccountService`, `IBalanceService`, `ICategoryService` y sus impl | No existe ningún servicio del Módulo 2 |
+| `AccountBalance` (`service/result`) | Es el cálculo derivado del saldo; no existe |
+| DTOs y mappers de tipos, cuentas, saldo y categorías | Ninguno existe para el M2 |
+| `AccountTypeRestController`, `FinancialAccountRestController`, `CategoryRestController` | No hay controladores REST del M2 |
+
+### Contradicciones entre el código y la memoria
+
+- Ninguna relevante. Nota: `FinancialAccount` y `Category` ya existen con las relaciones que asume el plan (`accessAccount` nulo = global; restricción única que no cubre NULL), de modo que la unicidad de globales se valida en el servicio como indica la spec.
+
+### Impacto en el plan
+
+- Ninguno. Las firmas existentes (`findByIdAndAccessAccount_Id`, `findVisibleById`, las dos sumas) coinciden con las del plan y no se modifican.
+
+## 2. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
+| T01 | pendiente | 4 | 6 | Ninguna. Se agregó una prueba de que el listado trae el tipo ya cargado (`@EntityGraph`). `./mvnw clean test`: 529 pruebas, 0 fallos. |
