@@ -104,7 +104,7 @@ Los 39 CA y los 18 RN de la spec tienen al menos una prueba que los cita en su `
 - **Postman:** la colección se generó con script y no se exportó desde el workspace (T08). El Postman en modo local ya no abre JSON v2.1 y propone convertir a YAML v3. El equipo debe acordar formato y quién exporta. La rama `feature/rest-accounts-categories` también modifica el archivo, así que habrá conflicto al unirla.
 - **Carpetas sin seguimiento** (`.postman/`, `postman/`, `src/test/postman/Finanzas Personales API/`): no se subieron; no están en `.gitignore`.
 - **`AGENTS.md`** no tiene sección para `transactions` ni `budgets`.
-- **Orden de la sugerencia:** por nombre de categoría, extendiendo C-08. Pendiente de confirmación explícita del responsable.
+- **Orden de la sugerencia:** por nombre de categoría, extendiendo C-08. Confirmado por el responsable el 2026-11-08; sin cambios de código.
 - **Fuera de este feature:** feature `reports` (gastos e ingresos) sin empezar, anotaciones de Swagger pendientes de `rest-docs`, PR de `budgets` sin abrir.
 
 ## 6. Cambios en la memoria

@@ -210,7 +210,7 @@ Surgieron durante `budgets T03`, al implementar la ejecución mensual.
 - CA-25 reescrito para cubrir el caso de un solo parámetro.
 - RN-17 precisa el orden por nombre de categoría.
 - CA-39 y RN-18 agregados (C-10).
-- C-08 se extiende a la sugerencia: también va ordenada por nombre de categoría.
+- C-08 se extiende a la sugerencia: también va ordenada por nombre de categoría. Confirmado por el responsable el 2026-11-08.
 
 **Cambios pendientes fuera de la spec** (requieren confirmación)
 
