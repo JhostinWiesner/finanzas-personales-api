@@ -11,10 +11,9 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import com.icesi.model.Budget;
 
-public interface IBudgetRepository extends JpaRepository<Budget, Long> {
+public interface IBudgetRepository extends JpaRepository<Budget, Long>, JpaSpecificationExecutor<Budget> {
 
     boolean existsByCategory_Id(Long categoryId);
-public interface IBudgetRepository extends JpaRepository<Budget, Long>, JpaSpecificationExecutor<Budget> {
 
     @EntityGraph(attributePaths = "category")
     Optional<Budget> findByIdAndAccessAccount_Id(Long id, Long accessAccountId);

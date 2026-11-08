@@ -48,6 +48,15 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 Informe de ejecución de M2: [accounts-categories-report](.claude/tasks/accounts-categories-report.md).
 
+### SDD de M3 y M4 — Daniel
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `transactions` | [spec](.claude/specs/transactions.md) | [plan](.claude/plan/transactions.md) | [tareas](.claude/tasks/transactions.md) | Implementado y unido a `develop`. Anotaciones de Swagger pendientes de `rest-docs`. |
+| `budgets` | [spec](.claude/specs/budgets.md) | [plan](.claude/plan/budgets.md) | [tareas](.claude/tasks/budgets.md) | T01–T09 verificados; código REST completo y carpeta `3 - Presupuestos` en el JSON de Postman. PR #23 a `develop`. Anotaciones de Swagger pendientes de `rest-docs`. |
+
+Informes de ejecución: [transactions-report](.claude/tasks/transactions-report.md) y [budgets-report](.claude/tasks/budgets-report.md). Guía de la carpeta de movimientos: [transactions-postman](.claude/tasks/transactions-postman.md).
+
 ### SDD de M5 y M6 — Juan José
 
 | Feature | Spec | Plan | Tareas | Estado actual |
