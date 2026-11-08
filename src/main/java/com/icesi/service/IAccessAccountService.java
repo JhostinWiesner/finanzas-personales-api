@@ -24,6 +24,9 @@ public interface IAccessAccountService {
 
     AccessAccount updateAccount(Long id, AccessAccount accountDetails);
 
+    /** Reemplaza nombre y foto de la propia cuenta; una foto nula o en blanco la quita. El correo no cambia. */
+    AccessAccount updateProfile(Long id, String fullName, String photo);
+
     void changePassword(Long id, String oldPassword, String newPassword);
 
     void activateAccount(Long id);

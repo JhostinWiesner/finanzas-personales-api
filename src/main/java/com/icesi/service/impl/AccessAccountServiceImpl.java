@@ -199,6 +199,17 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     }
 
     @Override
+    public AccessAccount updateProfile(Long id, String fullName, String photo) {
+        AccessAccount existing = findById(id);
+        if (fullName == null || fullName.trim().isEmpty()) {
+            throw new ValidationException("El nombre completo es obligatorio.");
+        }
+        existing.setFullName(fullName.trim());
+        existing.setPhoto(photo == null || photo.trim().isEmpty() ? null : photo.trim());
+        return accessAccountRepository.save(existing);
+    }
+
+    @Override
     public void changePassword(Long id, String oldPassword, String newPassword) {
         AccessAccount account = findById(id);
         if (oldPassword == null || oldPassword.trim().isEmpty()) {
