@@ -37,7 +37,7 @@
 - [x] T12 — Controlador de tipos de cuenta
 - [x] T13 — Controlador de cuentas y saldo
 - [x] T14 — Controlador de categorías
-- [ ] T15 — Guía de Postman de la carpeta del feature
+- [x] T15 — Carpeta de Postman del feature (agregada al JSON principal)
 - [ ] T16 — Verificación final
 
 **Paralelismo:** T01, T02, T03, T05, T09, T10 y T11 no dependen entre sí (T05 y T09–T11 tampoco necesitan repositorios nuevos). Dependencias: T04 ← T01; T06 ← T01, T03; T07 ← T02; T08 ← T03, T07; T12 ← T04, T09; T13 ← T05, T06, T10; T14 ← T08, T11; T15 ← T12–T14; T16 ← todas.
@@ -430,27 +430,28 @@
 
 ---
 
-## T15 — Guía de Postman de la carpeta del feature
+## T15 — Carpeta de Postman del feature (agregada al JSON principal)
 
 **Cubre:** plan §10; CA de los tres controladores
 **Depende de:** T12, T13, T14
+**Cambio respecto de lo planeado:** la persona pidió no mantener una guía en `.md` y agregar la carpeta directamente al JSON principal.
 
 **Archivos**
 
-- `[nuevo]` `.claude/tasks/accounts-categories-postman.md` (guía para la persona, como `debts-postman.md`)
+- `[modificar]` `src/test/postman/finanzas-personales.postman_collection.json` (solo se agregan: la carpeta `Cuentas y categorías` después de `Transactions` y las variables nuevas de colección)
 
 **Cambios**
 
-- Documentar la carpeta `Cuentas y categorías` con sus subcarpetas `Casos felices` y `Casos de error`, en orden de ejecución, con los 22 requests felices y los de error del plan §10: método y URL completa con `{{baseUrl}}`, header `Authorization`, cuerpo, script post-response (`pm.test` del código HTTP y del cuerpo, `pm.collectionVariables.set` de los ids creados) y limpieza al final.
-- Listar las variables nuevas de colección: `accountTypeId`, `accountId`, `categoryId`, `categoryGlobalId`, `transactionId`, `transactionId2` (vacías) y `accountIdOtroUsuario` = `3`, `categoryIdOtroUsuario` = `5`, `categoryIdGlobal` = `1` (verificar contra `data.sql`).
-- Indicar que la carpeta se arma en el workspace compartido de Postman y se exporta a `src/test/postman/finanzas-personales.postman_collection.json`: nadie edita ese JSON a mano. Esta tarea **no** acredita exportación ni Runner (los hace la persona).
+- Carpeta `Cuentas y categorías` con `Casos felices` (27 requests) y `Casos de error` (46, incluidos los de preparación y limpieza de los `409` que necesitan historial), con `Authorization`, cuerpo y `pm.test` de código y de cuerpo.
+- Variables nuevas: `accountTypeId`, `accountId`, `categoryId`, `categoryGlobalId`, `transactionId2`, `errTypeId`, `errAccountId`, `errCategoryId`, `errTransactionId` (vacías) y `accountIdOtroUsuario` = `3`, `categoryIdOtroUsuario` = `5`, `categoryIdGlobal` = `1` (verificadas contra `data.sql`). `transactionId` ya existía.
+- No se modifican las carpetas ajenas ni las variables existentes. Esta tarea **no** acredita el Collection Runner (lo ejecuta la persona).
 
 **Validación**
 
-- Cada request del plan §10 tiene su entrada en la guía, con al menos un `pm.test`.
-- Los ids de la semilla citados (3, 5 y 1) coinciden con `data.sql`.
+- El JSON se carga y conserva `0 - Login` y `Transactions` sin cambios (`git diff` solo muestra líneas agregadas).
+- Los scripts de la carpeta pasan `node --check`.
 
-**Commit:** `docs(accounts-categories): add Postman guide (accounts-categories T15)`
+**Commit:** `test(accounts-categories): add Postman folder for accounts and categories (accounts-categories T15)`
 
 ---
 
