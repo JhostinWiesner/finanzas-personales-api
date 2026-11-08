@@ -317,11 +317,11 @@ Ninguno. La cadena `@Order(1)` ya exige autenticación en `/rest/**` y el permis
 - Noviembre de 2026 está sin presupuestos, así que octubre se ofrece como sugerencia.
 - La categoría 3 es de ingreso (RF18) y la 5 pertenece a Mateo (404). El administrador no tiene presupuestos (404 sobre uno de Laura).
 
-## 10. Postman (carpeta `Budgets` con `Casos felices` y `Casos de error`)
+## 10. Postman (carpeta `3 - Presupuestos` con `Casos felices` y `Casos de error`)
 
 Colección: `src/test/postman/finanzas-personales.postman_collection.json`. Las rutas son completas (`{{baseUrl}}/rest/budgets`) y cada request lleva `Authorization: Bearer {{tokenUser}}`, salvo donde se indica. Las fechas son fijas.
 
-Variables de colección de este feature: `budgetId` (presupuesto de septiembre), `budgetNovId1`, `budgetNovId2` (confirmación de noviembre) y `tokenNoPermissions` (si la carpeta de transactions no la dejó ya).
+Variables de colección de este feature: `budgetId` (presupuesto de septiembre), `budgetNovId1`, `budgetNovId2` (confirmación de noviembre). Los ids de categoría de `data.sql` son variables: `seedGlobalCategoryId` (1), `seedTransportCategoryId` (2), `seedIncomeCategoryId` (3), `seedGymCategoryId` (4) y `categoryIdOtroUsuario` (5). `tokenNoPermissions` lo guarda `0 - Login`, según la convención de Postman actualizada en `accounts-categories`.
 
 **`Casos felices`**
 
@@ -351,13 +351,12 @@ Variables de colección de este feature: `budgetId` (presupuesto de septiembre),
 | 17 | `POST /rest/budgets/suggestions/confirm` con noviembre ya presupuestado | — | 409 |
 | 18 | `POST /rest/budgets/suggestions/confirm` con lista vacía | — | 400 |
 | 19 | `GET /rest/budgets` sin token | — | 401 |
-| 20 | `POST /rest/public/auth/login` como `sin.permisos` | guarda `tokenNoPermissions` | 200 |
-| 21 | `GET /rest/budgets` con `tokenNoPermissions` | — | 403 |
-| 22 | `POST /rest/budgets` con `tokenNoPermissions` | — | 403 |
-| 23 | `DELETE /rest/budgets/{{budgetNovId1}}` | — | 204 |
-| 24 | `DELETE /rest/budgets/{{budgetNovId2}}` | — | 204 |
-| 25 | `DELETE /rest/budgets/{{budgetId}}` | — | 204 |
-| 26 | `GET /rest/budgets/{{budgetId}}` | — | 404 (ya eliminado) |
+| 20 | `GET /rest/budgets` con `tokenNoPermissions` | — | 403 |
+| 21 | `POST /rest/budgets` con `tokenNoPermissions` | — | 403 |
+| 22 | Limpieza: `DELETE /rest/budgets/{{budgetNovId1}}` | — | 204 |
+| 23 | Limpieza: `DELETE /rest/budgets/{{budgetNovId2}}` | — | 204 |
+| 24 | Limpieza: `DELETE /rest/budgets/{{budgetId}}` | — | 204 |
+| 25 | Verificar: `GET /rest/budgets/{{budgetId}}` | — | 404 (ya eliminado) |
 
 ## 11. Riesgos y decisiones
 

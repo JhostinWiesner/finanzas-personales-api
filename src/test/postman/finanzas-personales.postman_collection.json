@@ -4744,9 +4744,9 @@
           ]
         }
       ]
-    }
-    ,{
-      "name": "Budgets",
+    },
+    {
+      "name": "3 - Presupuestos",
       "event": [],
       "item": [
         {
@@ -4754,114 +4754,415 @@
           "item": [
             {
               "name": "1 - Crear presupuesto de transporte (9/2026)",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
-                "const b = pm.response.json();",
-                "pm.test('categoryName Transporte', () => pm.expect(b.categoryName).to.eql('Transporte'));",
-                "pm.collectionVariables.set('budgetId', b.id);"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]},
-                "body": {"mode": "raw", "raw": "{\"categoryId\": 2, \"month\": 9, \"year\": 2026, \"capAmount\": 5000.00}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const b = pm.response.json();",
+                      "pm.test('categoryName Transporte', () => pm.expect(b.categoryName).to.eql('Transporte'));",
+                      "pm.collectionVariables.set('budgetId', b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"categoryId\": {{seedTransportCategoryId}}, \"month\": 9, \"year\": 2026, \"capAmount\": 5000.00}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "2 - Listar presupuestos de octubre 2026",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "const lista = pm.response.json();",
-                "pm.test('2 presupuestos propios', () => pm.expect(lista.length).to.eql(2));",
-                "pm.test('todos de 10/2026', () => lista.forEach(b => pm.expect(b.month).to.eql(10)));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets?month=10&year=2026", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"], "query": [{"key": "month", "value": "10"}, {"key": "year", "value": "2026"}]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const lista = pm.response.json();",
+                      "pm.test('2 presupuestos propios', () => pm.expect(lista.length).to.eql(2));",
+                      "pm.test('todos de 10/2026', () => lista.forEach(b => pm.expect(b.month).to.eql(10)));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets?month=10&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "10"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
             },
             {
               "name": "3 - Consultar presupuesto por id",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "const b = pm.response.json();",
-                "pm.test('categoryId 2 y tope 5000', () => { pm.expect(b.categoryId).to.eql(2); pm.expect(b.capAmount).to.eql(5000); });"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}"]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('categoryId 2 y tope 5000', () => { pm.expect(b.categoryId).to.eql(Number(pm.collectionVariables.get('seedTransportCategoryId'))); pm.expect(b.capAmount).to.eql(5000); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}"
+                  ]
+                }
+              }
             },
             {
               "name": "4 - Actualizar tope (intenta cambiar el mes)",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "const b = pm.response.json();",
-                "pm.test('tope 8000', () => pm.expect(b.capAmount).to.eql(8000));",
-                "pm.test('mes sigue en 9', () => pm.expect(b.month).to.eql(9));"
-              ]}}],
-              "request": {"method": "PUT",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}"]},
-                "body": {"mode": "raw", "raw": "{\"capAmount\": 8000.00, \"month\": 1}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('tope 8000', () => pm.expect(b.capAmount).to.eql(8000));",
+                      "pm.test('mes sigue en 9', () => pm.expect(b.month).to.eql(9));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"capAmount\": 8000.00, \"month\": 1}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "5 - Ejecución del presupuesto (sobrepasado)",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "const e = pm.response.json();",
-                "pm.test('consumido 10000', () => pm.expect(e.consumedAmount).to.eql(10000));",
-                "pm.test('disponible -2000', () => pm.expect(e.availableAmount).to.eql(-2000));",
-                "pm.test('porcentaje 125', () => pm.expect(e.percentage).to.eql(125));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}/execution", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}", "execution"]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const e = pm.response.json();",
+                      "pm.test('consumido 10000', () => pm.expect(e.consumedAmount).to.eql(10000));",
+                      "pm.test('disponible -2000', () => pm.expect(e.availableAmount).to.eql(-2000));",
+                      "pm.test('porcentaje 125', () => pm.expect(e.percentage).to.eql(125));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}/execution",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}",
+                    "execution"
+                  ]
+                }
+              }
             },
             {
               "name": "6 - Ejecución de octubre 2026",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "const lista = pm.response.json();",
-                "pm.test('2 entradas', () => pm.expect(lista.length).to.eql(2));",
-                "const gym = lista.find(e => e.categoryName === 'Gimnasio y Deporte');",
-                "pm.test('Gimnasio consumido 99000', () => pm.expect(gym.consumedAmount).to.eql(99000));",
-                "pm.test('Gimnasio porcentaje 82.5', () => pm.expect(gym.percentage).to.eql(82.5));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/execution?month=10&year=2026", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "execution"], "query": [{"key": "month", "value": "10"}, {"key": "year", "value": "2026"}]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const lista = pm.response.json();",
+                      "pm.test('2 entradas', () => pm.expect(lista.length).to.eql(2));",
+                      "const gym = lista.find(e => e.categoryName === 'Gimnasio y Deporte');",
+                      "pm.test('Gimnasio consumido 99000', () => pm.expect(gym.consumedAmount).to.eql(99000));",
+                      "pm.test('Gimnasio porcentaje 82.5', () => pm.expect(gym.percentage).to.eql(82.5));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/execution?month=10&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "execution"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "10"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
             },
             {
               "name": "7 - Sugerencia para noviembre 2026",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "pm.test('2 propuestas de octubre', () => pm.expect(pm.response.json().length).to.eql(2));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/suggestions?month=11&year=2026", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "suggestions"], "query": [{"key": "month", "value": "11"}, {"key": "year", "value": "2026"}]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('2 propuestas de octubre', () => pm.expect(pm.response.json().length).to.eql(2));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/suggestions?month=11&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "suggestions"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "11"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
             },
             {
               "name": "8 - Confirmar sugerencia de noviembre con topes editados",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                "const lista = pm.response.json();",
-                "pm.test('2 presupuestos de 11/2026', () => { pm.expect(lista.length).to.eql(2); lista.forEach(b => { pm.expect(b.month).to.eql(11); pm.expect(b.year).to.eql(2026); }); });",
-                "pm.collectionVariables.set('budgetNovId1', lista[0].id);",
-                "pm.collectionVariables.set('budgetNovId2', lista[1].id);"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/suggestions/confirm", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "suggestions", "confirm"]},
-                "body": {"mode": "raw", "raw": "{\"month\": 11, \"year\": 2026, \"items\": [{\"categoryId\": 1, \"capAmount\": 420000.00}, {\"categoryId\": 4, \"capAmount\": 130000.00}]}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const lista = pm.response.json();",
+                      "pm.test('2 presupuestos de 11/2026', () => { pm.expect(lista.length).to.eql(2); lista.forEach(b => { pm.expect(b.month).to.eql(11); pm.expect(b.year).to.eql(2026); }); });",
+                      "pm.collectionVariables.set('budgetNovId1', lista[0].id);",
+                      "pm.collectionVariables.set('budgetNovId2', lista[1].id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/suggestions/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "suggestions",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"month\": 11, \"year\": 2026, \"items\": [{\"categoryId\": {{seedGlobalCategoryId}}, \"capAmount\": 420000.00}, {\"categoryId\": {{seedGymCategoryId}}, \"capAmount\": 130000.00}]}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "9 - Sugerencia de noviembre ya presupuestado",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "pm.test('lista vacía', () => pm.expect(pm.response.json().length).to.eql(0));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/suggestions?month=11&year=2026", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "suggestions"], "query": [{"key": "month", "value": "11"}, {"key": "year", "value": "2026"}]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('lista vacía', () => pm.expect(pm.response.json().length).to.eql(0));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/suggestions?month=11&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "suggestions"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "11"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
             }
           ]
         },
@@ -4870,170 +5171,645 @@
           "item": [
             {
               "name": "10 - Categoría de ingreso",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]},
-                "body": {"mode": "raw", "raw": "{\"categoryId\": 3, \"month\": 10, \"year\": 2026, \"capAmount\": 1000.00}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"categoryId\": {{seedIncomeCategoryId}}, \"month\": 10, \"year\": 2026, \"capAmount\": 1000.00}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "11 - Tope cero y mes 13",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                "const b = pm.response.json();",
-                "pm.test('errors.capAmount', () => pm.expect(b.errors.capAmount).to.eql('El tope debe ser mayor que cero.'));",
-                "pm.test('errors.month', () => pm.expect(b.errors.month).to.eql('El mes debe estar entre 1 y 12.'));"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]},
-                "body": {"mode": "raw", "raw": "{\"categoryId\": 1, \"month\": 13, \"year\": 2026, \"capAmount\": 0}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const b = pm.response.json();",
+                      "pm.test('errors.capAmount', () => pm.expect(b.errors.capAmount).to.eql('El tope debe ser mayor que cero.'));",
+                      "pm.test('errors.month', () => pm.expect(b.errors.month).to.eql('El mes debe estar entre 1 y 12.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"categoryId\": {{seedGlobalCategoryId}}, \"month\": 13, \"year\": 2026, \"capAmount\": 0}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "12 - Presupuesto duplicado",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]},
-                "body": {"mode": "raw", "raw": "{\"categoryId\": 1, \"month\": 10, \"year\": 2026, \"capAmount\": 100.00}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"categoryId\": {{seedGlobalCategoryId}}, \"month\": 10, \"year\": 2026, \"capAmount\": 100.00}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "13 - Categoría de otro usuario",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]},
-                "body": {"mode": "raw", "raw": "{\"categoryId\": 5, \"month\": 10, \"year\": 2026, \"capAmount\": 100.00}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"categoryId\": {{categoryIdOtroUsuario}}, \"month\": 10, \"year\": 2026, \"capAmount\": 100.00}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "14 - Consultar presupuesto ajeno",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenAdmin}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}"]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}"
+                  ]
+                }
+              }
             },
             {
               "name": "15 - Ejecución de presupuesto ajeno",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenAdmin}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}/execution", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}", "execution"]}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}/execution",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}",
+                    "execution"
+                  ]
+                }
+              }
             },
             {
               "name": "16 - Actualizar presupuesto ajeno",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
-              ]}}],
-              "request": {"method": "PUT",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenAdmin}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}"]},
-                "body": {"mode": "raw", "raw": "{\"capAmount\": 100.00}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"capAmount\": 100.00}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "17 - Confirmar sugerencia en un mes ya presupuestado",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/suggestions/confirm", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "suggestions", "confirm"]},
-                "body": {"mode": "raw", "raw": "{\"month\": 11, \"year\": 2026, \"items\": [{\"categoryId\": 1, \"capAmount\": 100.00}]}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/suggestions/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "suggestions",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"month\": 11, \"year\": 2026, \"items\": [{\"categoryId\": {{seedGlobalCategoryId}}, \"capAmount\": 100.00}]}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "18 - Confirmar con lista vacía",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/suggestions/confirm", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "suggestions", "confirm"]},
-                "body": {"mode": "raw", "raw": "{\"month\": 11, \"year\": 2026, \"items\": []}", "options": {"raw": {"language": "json"}}}}
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/suggestions/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "suggestions",
+                    "confirm"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"month\": 11, \"year\": 2026, \"items\": []}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
               "name": "19 - Listar sin token",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
-              ]}}],
-              "request": {"method": "GET",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
                 "header": [],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]}}
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                }
+              }
             },
             {
-              "name": "20 - Login como usuario sin permisos",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                "pm.test('accessToken', () => pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty);",
-                "pm.collectionVariables.set('tokenNoPermissions', pm.response.json().accessToken);"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/public/auth/login", "host": ["{{baseUrl}}"], "path": ["rest", "public", "auth", "login"]},
-                "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{noPermissionsEmail}}\",\n  \"password\": \"{{noPermissionsPassword}}\"\n}", "options": {"raw": {"language": "json"}}}}
+              "name": "20 - Listar sin FINANCE_READ",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                }
+              }
             },
             {
-              "name": "21 - Listar sin FINANCE_READ",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenNoPermissions}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]}}
+              "name": "21 - Crear sin FINANCE_WRITE",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"categoryId\": {{seedGlobalCategoryId}}, \"month\": 12, \"year\": 2026, \"capAmount\": 100.00}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             },
             {
-              "name": "22 - Crear sin FINANCE_WRITE",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
-              ]}}],
-              "request": {"method": "POST",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenNoPermissions}}"}, {"key": "Content-Type", "value": "application/json"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets", "host": ["{{baseUrl}}"], "path": ["rest", "budgets"]},
-                "body": {"mode": "raw", "raw": "{\"categoryId\": 1, \"month\": 12, \"year\": 2026, \"capAmount\": 100.00}", "options": {"raw": {"language": "json"}}}}
+              "name": "22 - Limpieza: eliminar el primer presupuesto de noviembre",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetNovId1}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetNovId1}}"
+                  ]
+                }
+              }
             },
             {
-              "name": "23 - Eliminar presupuesto de noviembre 1 (limpieza)",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
-              ]}}],
-              "request": {"method": "DELETE",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetNovId1}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetNovId1}}"]}}
+              "name": "23 - Limpieza: eliminar el segundo presupuesto de noviembre",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetNovId2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetNovId2}}"
+                  ]
+                }
+              }
             },
             {
-              "name": "24 - Eliminar presupuesto de noviembre 2 (limpieza)",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
-              ]}}],
-              "request": {"method": "DELETE",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetNovId2}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetNovId2}}"]}}
+              "name": "24 - Limpieza: eliminar el presupuesto de septiembre",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}"
+                  ]
+                }
+              }
             },
             {
-              "name": "25 - Eliminar presupuesto de septiembre (limpieza)",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
-              ]}}],
-              "request": {"method": "DELETE",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}"]}}
-            },
-            {
-              "name": "26 - Consultar presupuesto eliminado",
-              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-                "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
-              ]}}],
-              "request": {"method": "GET",
-                "header": [{"key": "Authorization", "value": "Bearer {{tokenUser}}"}],
-                "url": {"raw": "{{baseUrl}}/rest/budgets/{{budgetId}}", "host": ["{{baseUrl}}"], "path": ["rest", "budgets", "{{budgetId}}"]}}
+              "name": "25 - Verificar: el presupuesto eliminado ya no existe",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/budgets/{{budgetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "budgets",
+                    "{{budgetId}}"
+                  ]
+                }
+              }
             }
           ]
         }
@@ -5236,6 +6012,21 @@
     {
       "key": "seedAccountTypeId",
       "value": "1"
+    },
+    {
+      "key": "seedTransportCategoryId",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "seedIncomeCategoryId",
+      "value": "3",
+      "type": "string"
+    },
+    {
+      "key": "seedGymCategoryId",
+      "value": "4",
+      "type": "string"
     }
   ]
 }

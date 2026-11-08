@@ -107,6 +107,13 @@ Los 39 CA y los 18 RN de la spec tienen al menos una prueba que los cita en su `
 - **Orden de la sugerencia:** por nombre de categoría, extendiendo C-08. Confirmado por el responsable el 2026-11-08; sin cambios de código.
 - **Fuera de este feature:** feature `reports` (gastos e ingresos) sin empezar, anotaciones de Swagger pendientes de `rest-docs`, PR de `budgets` sin abrir.
 
+## 5.1 Ajustes después de unir `develop` (2026-11-08)
+
+- El merge con `develop` (que trae `accounts-categories`) dejó `IBudgetRepository` con dos declaraciones de interfaz y no compilaba; se corrigió conservando `existsByCategory_Id` (que usa `accounts-categories`) y `JpaSpecificationExecutor`.
+- Se habían subido por error 75 archivos YAML de Postman (`postman/`, `.postman/`, generados por la app en modo local). Se quitaron del repositorio y se agregaron a `.gitignore`; la colección oficial sigue siendo el JSON de `src/test/postman/`.
+- La carpeta de Postman se adaptó a la convención nueva: se llama `3 - Presupuestos`, ya no hace login (lo hace `0 - Login`), usa variables `seed` para los ids de categoría y rotula los pasos `Limpieza:` y `Verificar:`. Quedan 25 peticiones.
+- `architecture.md` tenía filas duplicadas por el merge; se fusionaron. `AGENTS.md` tiene la sección de M3 y M4.
+
 ## 6. Cambios en la memoria
 
 - `conventions.md`: fila `budgets` de la tabla de rutas con los cinco endpoints (documentos, `1ce9c3c`).
