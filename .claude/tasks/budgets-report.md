@@ -72,9 +72,9 @@
 | `./mvnw clean verify` | OK (exit 0) |
 | Cobertura de servicios nuevos (JaCoCo) | `BudgetServiceImpl` 100 % de líneas y 99 % de instrucciones; `BudgetRestController` 100 %; DTOs y records 100 %; `BudgetMapperImpl` 86 % de líneas (código generado por MapStruct); total del proyecto 92 % |
 | Pruebas totales / nuevas | 651 / 128 (línea base 523) |
-| Carpeta de Postman en el Runner | `Budgets`: 26 peticiones, todas en verde tras corregir la 17. Corrida de `0 - Login` y `Budgets`. **Pendiente:** correr `0 - Login`, `Transactions` y `Budgets` juntas en una sola pasada |
+| Carpeta de Postman en el Runner | `Budgets`: 26 peticiones, todas en verde tras corregir la 17. Corrida completa de la colección confirmada por el responsable |
 | Swagger (solo si `rest-docs` ya está en `develop`) | N/A: `springdoc` no está en ninguna rama |
-| MVC sin regresiones | Pruebas automáticas en verde. **Pendiente:** recorrido manual del login y de las pantallas de usuarios, roles y permisos |
+| MVC sin regresiones | OK. Pruebas automáticas en verde y comprobación contra la app en marcha: el login del admin redirige a `/mvc`; `/mvc/admin/users`, `roles` y `permissions` responden 200; una clave incorrecta vuelve al login con error |
 
 ## 4. Trazabilidad final
 

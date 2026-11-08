@@ -19,7 +19,7 @@
 - [x] T06 — `BudgetRestController`: CRUD (E1 a E5)
 - [x] T07 — `BudgetRestController`: ejecución y sugerencia (E6 a E9)
 - [x] T08 — Carpeta `Budgets` de Postman
-- [ ] T09 — Verificación final (pendiente: corrida conjunta de Postman y recorrido manual del MVC)
+- [x] T09 — Verificación final
 
 Orden: T01 va primero. T02 requiere T01; T03 y T04 requieren T02 (extienden `IBudgetService` y `BudgetServiceImpl`); T06 requiere T02 y T05; T07 requiere T03, T04, T05 y T06; T08 requiere T06 y T07. `data.sql` no cambia: el plan §9 confirma que la semilla ya cubre los escenarios. No se tocan `controller/mvc`, `templates/` ni `WebSecurityConfig`, y las entidades no cambian. Sin anotaciones de Swagger, porque `rest-docs` aún no está en `develop`. Pruebas con `@DisplayName` en español citando CA/RN. Sin comentarios ni Javadoc en las clases.
 
@@ -263,9 +263,9 @@ Orden: T01 va primero. T02 requiere T01; T03 y T04 requieren T02 (extienden `IBu
 **Validación**
 
 - [x] `./mvnw clean verify` en verde (651 pruebas, `BudgetServiceImpl` 100 % de líneas), revisando en el informe de JaCoCo la cobertura de `BudgetServiceImpl`.
-- [ ] Carpeta de Postman del feature ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos. (`Budgets` 26/26 en verde; falta la corrida conjunta con `0 - Login` y `Transactions`.)
+- [x] Carpeta de Postman del feature ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos. (`Budgets` 26/26 en verde; corrida completa de la colección confirmada por el responsable.)
 - [x] (N/A: `rest-docs` no está en `develop`) Todos los endpoints aparecen documentados en `/finanzas-personales/swagger-ui.html`.
-- [ ] El login y las pantallas del MVC siguen funcionando. (Pruebas automáticas en verde; falta el recorrido manual.)
+- [x] El login y las pantallas del MVC siguen funcionando. (Pruebas automáticas en verde y comprobación contra la app en marcha: login del admin redirige a `/mvc`, `/mvc/admin/users`, `roles` y `permissions` responden 200, y una clave incorrecta se rechaza.)
 - [x] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
 - [x] `architecture.md` actualizado: M4 en las tablas de capas y quitado «Pendiente» de la fila *Consumido de presupuesto*; `AGENTS.md` sin cambios si no se agregaron archivos a `.claude/` distintos de spec, plan y tasks.
 - [x] Informe `tasks/budgets-report.md` escrito.
