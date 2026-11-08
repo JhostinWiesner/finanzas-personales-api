@@ -29,8 +29,8 @@
 - [x] T04 — Servicio de tipos de cuenta
 - [x] T05 — Servicio de saldo [P]
 - [x] T06 — Servicio de cuentas financieras
-- [ ] T07 — Servicio de categorías: lectura y creación
-- [ ] T08 — Servicio de categorías: actualización y eliminación
+- [x] T07 — Servicio de categorías: lectura y creación
+- [x] T08 — Servicio de categorías: actualización y eliminación
 - [ ] T09 — DTOs y mapper de tipos de cuenta [P]
 - [ ] T10 — DTOs y mapper de cuentas y del saldo [P]
 - [ ] T11 — DTOs y mapper de categorías [P]
