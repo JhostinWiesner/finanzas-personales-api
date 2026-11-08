@@ -59,6 +59,7 @@ Por la preferencia de la persona (la memoria del proyecto: «el usuario commitea
 |-------|--------|----------|-------------------|--------------|
 | T01 | pendiente (sin commit por preferencia de la persona) | 5 (`AccessAccountServiceImpl`, `AuthController` del MVC, `AccessAccountServiceImplTest`, nueva `AuthControllerRegisterTest`, informe) | 3 nuevas (MVC: duplicado, contraseñas distintas, registro válido) + 1 ajustada (duplicado en el servicio, ahora con `ConflictException`, sin guardar nada y con correo en mayúsculas) | `./mvnw clean test` en verde, 0 fallos. Ninguna desviación. (El «673» reportado al cerrar T01 salió de sumar los `.txt` de surefire, que no cuentan las clases `@Nested`; el total real, sumando los XML, es 758.) |
 | T02 | pendiente (sin commit por preferencia de la persona) | 3 (`IAccessAccountService`, `AccessAccountServiceImpl`, `AccessAccountServiceImplTest`) | 5 (`updateProfile`: éxito con recorte y correo intacto, foto nula, foto en blanco, nombre nulo/en blanco, cuenta inexistente) | `./mvnw clean test`: 758 pruebas, 0 fallos, 0 omitidas. Ninguna desviación; `updateAccount` intacto. |
+| T03 | pendiente (sin commit por preferencia de la persona) | 12 (4 requests, 3 responses, 3 mappers, 2 clases de prueba) | 20 (`ProfileMapperTest` 18 casos entre mapeo y validación de los 4 requests, `CatalogMappersTest` 2) | `./mvnw clean test`: 778 pruebas, 0 fallos, 0 omitidas; sin advertencias de propiedades sin mapear. Ninguna desviación. |
 
 ## 3. Resultado
 

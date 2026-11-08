@@ -15,7 +15,7 @@ Al aprobar el plan, la persona aceptó también sus propuestas: el ajuste de una
 
 - [x] T01 — Correo duplicado como `ConflictException` en el servicio y en el registro del MVC
 - [x] T02 — `updateProfile` en `IAccessAccountService`
-- [ ] T03 — DTOs y mappers del perfil y de los catálogos
+- [x] T03 — DTOs y mappers del perfil y de los catálogos
 - [ ] T04 — `PublicCatalogRestController` (monedas y programas) [P]
 - [ ] T05 — `POST /rest/public/auth/register`
 - [ ] T06 — `ProfileRestController` (`/rest/me`)
