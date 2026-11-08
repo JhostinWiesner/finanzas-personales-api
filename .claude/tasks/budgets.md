@@ -12,7 +12,7 @@
 ## Progreso
 
 - [x] T01 — Consultas de repositorio
-- [ ] T02 — `BudgetService`: consultar, crear, actualizar y eliminar
+- [x] T02 — `BudgetService`: consultar, crear, actualizar y eliminar
 - [ ] T03 — `BudgetService`: ejecución [P con T04 y T05]
 - [ ] T04 — `BudgetService`: sugerencia y confirmación [P con T03 y T05]
 - [ ] T05 — DTOs y mapper [P con T02 a T04]
