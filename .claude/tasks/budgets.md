@@ -15,7 +15,7 @@
 - [x] T02 — `BudgetService`: consultar, crear, actualizar y eliminar
 - [x] T03 — `BudgetService`: ejecución [P con T04 y T05]
 - [x] T04 — `BudgetService`: sugerencia y confirmación [P con T03 y T05]
-- [ ] T05 — DTOs y mapper [P con T02 a T04]
+- [x] T05 — DTOs y mapper [P con T02 a T04]
 - [ ] T06 — `BudgetRestController`: CRUD (E1 a E5)
 - [ ] T07 — `BudgetRestController`: ejecución y sugerencia (E6 a E9)
 - [ ] T08 — Carpeta `Budgets` de Postman
