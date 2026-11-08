@@ -139,7 +139,8 @@ Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) 
 - Las listas se convierten en el controlador: `.stream().map(mapper::entityToDto).toList()`.
 - Para actualizar, el controlador pasa `mapper.dtoToEntity(request)` al servicio, y el servicio copia los campos editables sobre la entidad existente.
 - En `dtoToEntity` se ignoran explícitamente (`@Mapping(target = ..., ignore = true)`) el `id`, el propietario, las relaciones y las colecciones: los resuelve el servicio.
-- Sin lógica de negocio en los mappers. Los campos calculados (saldo, consumido) los arma el servicio en un response propio o se pasan como parámetro adicional al mapper.
+- Sin lógica de negocio en los mappers.
+- **Datos calculados** (saldo, consumido, avance): no son entidades, así que no pasan por MapStruct. La consulta agregada vive en el repositorio (con una proyección de `repository/projection` si devuelve varias columnas); el servicio devuelve un `record` de `service/result` (`DebtBalance`, `PlanProgress`), y el controlador construye el `<Dato>Response`. Los servicios nunca devuelven DTOs de la API.
 
 ## Swagger (springdoc) — diferido
 
@@ -155,7 +156,8 @@ Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) 
 - Unitarias con JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`) en `src/test/java/com/icesi/mocks/<Entidad>ServiceImplTest.java`. Patrón de referencia: `CurrencyServiceImplTest`.
 - `@DisplayName` en español a nivel de clase y de método, citando la regla o el criterio cuando aplique: `"RN-03: rechaza un abono mayor al saldo pendiente"`.
 - Cada regla de negocio de la spec tiene como mínimo una prueba del caso válido y una del inválido, y cada método público del servicio tiene pruebas de su camino feliz y de sus excepciones (incluido el 404 por recurso ajeno).
-- Pruebas de controlador (opcionales): `@SpringBootTest @AutoConfigureMockMvc` con MockMvc, autenticando con un JWT real generado por `JwtService` (como `ExerciseRestControllerTest` del proyecto de ejemplo) o con `.with(user(new SecurityUser(...)))`; **no** `@WithMockUser`.
+- Pruebas de repositorio para consultas propias (agregados, filtros, bloqueos) en `src/test/java/com/icesi/repository/`, sobre H2; y de mappers en `src/test/java/com/icesi/mapper/`.
+- Pruebas de controlador en `src/test/java/com/icesi/controller/rest/`; usar los helpers `TestAccounts` y `TestTokens` de `src/test/java/com/icesi/security/`. Opcionales: `@SpringBootTest @AutoConfigureMockMvc` con MockMvc, autenticando con un JWT real generado por `JwtService` (como `ExerciseRestControllerTest` del proyecto de ejemplo) o con `.with(user(new SecurityUser(...)))`; **no** `@WithMockUser`.
 - Prohibido `@Disabled` o borrar pruebas para pasar el build.
 
 ## Postman

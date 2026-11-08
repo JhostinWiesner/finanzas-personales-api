@@ -25,7 +25,7 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 - Spring Boot 4.1.1, Java 17, Maven Wrapper (`./mvnw`), empaquetado WAR (`FinanzasPersonalesApplication extends SpringBootServletInitializer`).
 - Spring Security 7, Spring Data JPA, Bean Validation, Lombok, Thymeleaf + `thymeleaf-extras-springsecurity6`.
 - Spring Boot 4 usa **Jackson 3** (paquetes `tools.jackson.*`); las anotaciones siguen en `com.fasterxml.jackson.annotation`.
-- MapStruct 1.6.3 (`mapstruct`; `mapstruct-processor` y `lombok-mapstruct-binding` en `annotationProcessorPaths`) y jjwt 0.12.6 (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`). WAR con `<finalName>finanzas-personales</finalName>`. Verificar en el plan que `jjwt-jackson` no choque con Jackson 3 (alternativa: `jjwt-gson`).
+- MapStruct 1.6.3 (`mapstruct`; `mapstruct-processor` y `lombok-mapstruct-binding` en `annotationProcessorPaths`) y jjwt 0.12.6 (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`). WAR con `<finalName>finanzas-personales</finalName>`. `jjwt-jackson` funciona con Jackson 3 (verificado en `auth-jwt`).
 - **(diferido, `rest-docs`)** `springdoc-openapi-starter-webmvc-ui` **3.x** (la 2.x no funciona con Boot 4). No está en el classpath hasta ese feature.
 - Perfiles: `dev` por defecto (H2 en memoria, `create-drop`, carga `data.sql`); `prod` (PostgreSQL, `ddl-auto=update`, sin datos semilla).
 - `server.servlet.context-path=/finanzas-personales`, `spring.jpa.open-in-view=true`.
@@ -35,14 +35,14 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | Paquete | Contenido | Estado |
 |---------|-----------|--------|
 | `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
-| `repository` | `I<Entidad>Repository extends JpaRepository`; proyecciones de lectura en `repository/projection`. | M5/M6 tienen consultas de propiedad/visibilidad, sumas y bloqueo pesimista de deuda/plan; M2–M4 pendientes en esta base. |
-| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. `IAuthService` + `AuthServiceImpl` (login). | Módulo 1, login, servicios M5 de deudas/abonos y M6 de planes/participantes/aportes. |
-| `service/result` | Valores calculados internos, sin DTOs de entrada ni entidades expuestas. | `DebtBalance`, `PlanProgress` y `ParticipantProgress`: saldos/avances calculados mediante agregados. |
+| `repository` | `I<Entidad>Repository extends JpaRepository`. Las consultas agregadas que devuelven varias columnas usan **proyecciones** (interfaces) en `repository/projection` (`DebtBalanceView`, `ParticipantContributionTotal`). | M3 (filtros de movimientos, `sumSignedAmountByAccount`), M5 y M6 (propiedad/visibilidad, sumas y bloqueo pesimista `...ForUpdate`). M2 y M4 sin consultas propias todavía (M3 usa `findByIdAndAccessAccount_Id` y `findVisibleById`). |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. `IAuthService` + `AuthServiceImpl` (login). | Módulo 1, login, M3 (movimientos y recurrentes), M5 (deudas y abonos) y M6 (planes, participantes y aportes). M2 y M4 pendientes. |
+| `service/result` | **Records con valores calculados que no son entidades** (saldos, avances, ejecuciones). Es lo que devuelve un servicio cuando el dato no existe como tabla; así el servicio no depende de los DTOs de la API. El controlador construye el response a partir de él. | `DebtBalance`, `PlanProgress`, `ParticipantProgress`. Los próximos datos calculados (saldo de cuenta, ejecución de presupuesto, reportes) siguen el mismo patrón. |
 | `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
-| `controller/rest` | `<Entidad>RestController`; `AuthRestController` (`auth-jwt`). | M5: deudas/abonos; M6: planes, invitaciones/participantes y aportes implementados; demás features pendientes en esta base. |
+| `controller/rest` | `<Entidad>RestController`; `AuthRestController` (`auth-jwt`). | M3 (`Transaction`, `RecurringTransaction`), M5 (`Debt`, `DebtPayment`) y M6 (`SavingsPlan`, `PlanParticipant`, `PlanContribution`). M2, M4, reportes y perfil pendientes. |
 | `dto` | `RegisterForm` (MVC). | Existente. |
-| `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`). | M5/M6 y auth-jwt implementados. |
-| `mapper` | Mappers MapStruct. | M5/M6 implementados, sin relaciones de entrada ni datos sensibles de salida. |
+| `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`). | auth-jwt, M3, M5 y M6. |
+| `mapper` | Mappers MapStruct (`entityToDto`, `dtoToEntity`). | M3, M5 y M6, sin relaciones de entrada ni datos sensibles de salida. |
 | `security` | `SecurityUser`, `CustomUserDetailsService`; `IJwtService`, `JwtService`, `JwtAuthenticationFilter`. | Completo. |
 | `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
@@ -67,7 +67,7 @@ Responsabilidades:
 ### Cadena de la API
 
 - `sessionCreationPolicy(STATELESS)`, `csrf` deshabilitado. CORS queda diferido (decisión: nada de React por ahora).
-- Públicos: todo lo que esté bajo `/rest/public/**` (un solo `permitAll`), empezando por `POST /rest/public/auth/login` (y `register` si `auth-jwt` lo aprueba). Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
+- Públicos: todo lo que esté bajo `/rest/public/**` (un solo `permitAll`), empezando por `POST /rest/public/auth/login` (y `POST /rest/public/auth/register`, feature `user-profile`). Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
 - `JwtAuthenticationFilter extends OncePerRequestFilter`, antes de `UsernamePasswordAuthenticationFilter`: lee `Authorization: Bearer <token>`, valida firma y expiración con `IJwtService`, recarga el usuario con `CustomUserDetailsService` (así una cuenta desactivada deja de funcionar aunque su token siga vigente) y pone un `SecurityUser` como principal. Si el token es inválido o vencido, el usuario ya no existe o la cuenta está inactiva, no autentica y deja seguir la petición (termina en 401); nunca lanza excepciones fuera del filtro. Se instancia con `new` dentro de la cadena `@Order(1)`, **no** como `@Bean` ni `@Component`: Spring Boot registra automáticamente todo bean `Filter` para todas las rutas, incluido el MVC.
 - Token: HS256; claims `sub` (email), `accountId`, `name` (nombre completo), `authorities` (roles con `ROLE_` y permisos), `iat` y `exp`. Secreto en Base64 de al menos 256 bits en `app.jwt.secret` (en `application.properties` como `${JWT_SECRET:<clave de desarrollo>}`) y vigencia en `app.jwt.expiration-ms` (24 h por defecto).
 - Login (`IAuthService`/`AuthServiceImpl`, como en el proyecto de ejemplo): carga el usuario con `CustomUserDetailsService`, compara la contraseña con `PasswordEncoder.matches` y verifica que la cuenta esté activa; si algo falla lanza `BadCredentialsException` con un mensaje único ("Credenciales inválidas."), sin revelar si el correo existe. No se usa `AuthenticationManager`. `RestExceptionHandler` convierte `AuthenticationException` en 401 con `ProblemDetail`. Respuesta: `TokenResponse(accessToken)`.
@@ -94,10 +94,10 @@ Toda entidad financiera pertenece a una `AccessAccount`, directa (`FinancialAcco
 
 | Dato | Fórmula | Dónde |
 |------|---------|-------|
-| Saldo de cuenta financiera | `initial_balance + SUM(ingresos) − SUM(gastos) − SUM(aportes activos)` | `IBalanceService` (feature `accounts-categories`), apoyado en una consulta de `ITransactionRepository` (`transactions`) y otra de `IPlanContributionRepository` (`savings-plans`). |
-| Consumido de presupuesto | `SUM(transactions.amount)` de la categoría, del usuario, en el mes/año del presupuesto | `budgets` |
-| Saldo pendiente de deuda | `total_amount − SUM(debt_payments.amount)` | `debts` |
-| Acumulado de plan / participante | `SUM(plan_contributions.amount WHERE status = 'A')` | `savings-plans` |
+| Saldo de cuenta financiera | `initial_balance + SUM(ingresos) − SUM(gastos) − SUM(aportes activos)` | **Pendiente** (`accounts-categories`): `IBalanceService`, con `ITransactionRepository.sumSignedAmountByAccount` e `IPlanContributionRepository.sumActiveContributionsByAccount`, que ya existen. |
+| Consumido de presupuesto | `SUM(transactions.amount)` de la categoría, del usuario, en el mes/año del presupuesto | **Pendiente** (`budgets`). |
+| Saldo pendiente de deuda | `total_amount − SUM(debt_payments.amount)` | `IDebtService.getBalance` → `DebtBalance` (`GET /rest/debts/{id}/balance`). |
+| Acumulado de plan / participante | `SUM(plan_contributions.amount WHERE status = 'A')` | `ISavingsPlanService.getProgress` → `PlanProgress` (`GET /rest/savings-plans/{planId}/progress`). |
 
 Siempre con consultas agregadas en el repositorio (`COALESCE(SUM(...), 0)`), nunca cargando colecciones en Java.
 
@@ -111,22 +111,30 @@ finanzas-personales/
 ├── .claude/                       # SDD: memory, skills, specs, plan, tasks
 ├── docs/                          # modelo_datos.md (fuente de verdad del dominio), modelo_relacional.pdf
 ├── src/main/java/com/icesi/
-│   ├── config/  controller/{mvc,rest}/  dto/{request,response}/  exception/
-│   ├── mapper/  model/  repository/  security/  service/{impl}/  util/
+│   ├── config/  controller/{mvc,rest}/  dto/{request,response}/  exception/  mapper/  model/
+│   ├── repository/  repository/projection/   # proyecciones de consultas agregadas
+│   ├── security/  service/  service/impl/  service/result/   # records de datos calculados
+│   └── util/
 ├── src/main/resources/
-│   ├── application.properties, application-dev.properties, application-prod.properties
+│   ├── application.properties     # incluye app.jwt.secret y app.jwt.expiration-ms
+│   ├── application-dev.properties, application-prod.properties
 │   ├── data.sql                   # Semilla de dev
 │   ├── static/css/app.css
 │   └── templates/                 # Thymeleaf (MVC)
-└── src/test/java/com/icesi/
-    ├── mocks/                     # Pruebas unitarias de servicios (Mockito)
-    ├── exception/  security/  util/
-└── src/test/postman/              # colección de Postman (variables de colección)
+├── src/test/java/com/icesi/
+│   ├── mocks/                     # Unitarias de servicios (Mockito)
+│   ├── mapper/                    # Unitarias de mappers
+│   ├── repository/                # Integración de consultas propias, agregados y concurrencia (H2)
+│   ├── controller/rest/           # Integración de controladores REST (MockMvc + JWT)
+│   ├── security/                  # JWT, filtro, login; helpers TestAccounts y TestTokens
+│   └── exception/  util/
+└── src/test/postman/              # finanzas-personales.postman_collection.json (variables de colección)
 ```
 
 ## Despliegue
 
 - Tomcat **11** (Servlet 6.1; el 10.1 no sirve para Boot 4) en `computacion@192.168.131.26`, puerto **8082**.
-- El WAR debe llamarse `finanzas-personales.war` (define el context path): `<finalName>finanzas-personales</finalName>` en el `pom.xml` **(objetivo)**.
+- El WAR se llama `finanzas-personales.war` (define el context path): `<finalName>finanzas-personales</finalName>` en el `pom.xml`.
+- En Tomcat, definir `JWT_SECRET` (Base64, ≥ 256 bits) en `bin/setenv.sh`; si no, se usa la clave de desarrollo de `application.properties`.
 - Perfil `dev` vía `bin/setenv.sh`: `JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"`. H2 pierde los datos al reiniciar Tomcat.
 - URL base de la API desplegada: `http://192.168.131.26:8082/finanzas-personales/rest`.
