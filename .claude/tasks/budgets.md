@@ -17,7 +17,7 @@
 - [x] T04 — `BudgetService`: sugerencia y confirmación [P con T03 y T05]
 - [x] T05 — DTOs y mapper [P con T02 a T04]
 - [x] T06 — `BudgetRestController`: CRUD (E1 a E5)
-- [ ] T07 — `BudgetRestController`: ejecución y sugerencia (E6 a E9)
+- [x] T07 — `BudgetRestController`: ejecución y sugerencia (E6 a E9)
 - [ ] T08 — Carpeta `Budgets` de Postman
 - [ ] T09 — Verificación final
 

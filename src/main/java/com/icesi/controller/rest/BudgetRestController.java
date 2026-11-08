@@ -2,11 +2,16 @@ package com.icesi.controller.rest;
 
 import com.icesi.dto.request.BudgetRequest;
 import com.icesi.dto.request.BudgetUpdateRequest;
+import com.icesi.dto.request.ConfirmBudgetSuggestionRequest;
+import com.icesi.dto.response.BudgetExecutionResponse;
 import com.icesi.dto.response.BudgetResponse;
+import com.icesi.dto.response.BudgetSuggestionResponse;
 import com.icesi.mapper.BudgetMapper;
 import com.icesi.model.Budget;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IBudgetService;
+import com.icesi.service.result.BudgetExecution;
+import com.icesi.service.result.BudgetProposal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -78,5 +83,60 @@ public class BudgetRestController {
                                        @PathVariable Long id) {
         budgetService.delete(user.getId(), id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/execution")
+    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    public BudgetExecutionResponse getExecution(@AuthenticationPrincipal SecurityUser user,
+                                                @PathVariable Long id) {
+        return toResponse(budgetService.getExecution(user.getId(), id));
+    }
+
+    @GetMapping("/execution")
+    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    public List<BudgetExecutionResponse> getExecutions(@AuthenticationPrincipal SecurityUser user,
+                                                       @RequestParam(name = "month", required = false) Integer month,
+                                                       @RequestParam(name = "year", required = false) Integer year) {
+        return budgetService.getExecutions(user.getId(), month, year).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @GetMapping("/suggestions")
+    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    public List<BudgetSuggestionResponse> getSuggestions(@AuthenticationPrincipal SecurityUser user,
+                                                         @RequestParam(name = "month", required = false) Integer month,
+                                                         @RequestParam(name = "year", required = false) Integer year) {
+        return budgetService.getSuggestions(user.getId(), month, year).stream()
+                .map(suggestion -> new BudgetSuggestionResponse(suggestion.categoryId(),
+                        suggestion.categoryName(), suggestion.capAmount()))
+                .toList();
+    }
+
+    @PostMapping("/suggestions/confirm")
+    @PreAuthorize("hasAuthority('FINANCE_WRITE')")
+    public ResponseEntity<List<BudgetResponse>> confirmSuggestions(
+            @AuthenticationPrincipal SecurityUser user,
+            @Valid @RequestBody ConfirmBudgetSuggestionRequest request) {
+        List<BudgetProposal> proposals = request.items().stream()
+                .map(item -> new BudgetProposal(item.categoryId(), item.capAmount()))
+                .toList();
+        List<BudgetResponse> created = budgetService
+                .confirmSuggestions(user.getId(), request.month(), request.year(), proposals).stream()
+                .map(mapper::entityToDto)
+                .toList();
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/rest/budgets")
+                .queryParam("month", request.month())
+                .queryParam("year", request.year())
+                .build()
+                .toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    private BudgetExecutionResponse toResponse(BudgetExecution execution) {
+        return new BudgetExecutionResponse(execution.budgetId(), execution.categoryId(),
+                execution.categoryName(), execution.month(), execution.year(), execution.capAmount(),
+                execution.consumedAmount(), execution.availableAmount(), execution.percentage());
     }
 }
