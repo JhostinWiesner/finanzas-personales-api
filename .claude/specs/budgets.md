@@ -5,7 +5,7 @@
 | Slug | `budgets` |
 | Módulo | M4 |
 | Responsable | B — Daniel |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-07 |
 | Fuentes | `docs/modelo_datos.md` §Convenciones generales, §M4 y regla 7 del resumen; `.claude/memory/prd.md`; `.claude/memory/conventions.md`; entidad `Budget`; spec `transactions` |
 

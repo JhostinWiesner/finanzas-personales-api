@@ -55,6 +55,15 @@
 
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
+| T01 | `eac2d5c` | `IBudgetRepository`, `ITransactionRepository`, `CategoryAmountTotal`, `Budget` (repositorios) | 14 (`BudgetRepositoryTest` 7, `TransactionBudgetQueriesTest` 7) | Ninguna. Subido al remoto junto con los documentos (`1ce9c3c`). |
+| T02 | `17c5769`, `751fbbf`, `be48ab4` | `IBudgetService`, `BudgetServiceImpl` (CRUD), `BudgetServiceImplTest` | 15 + 7 (`BudgetFindAllFiltersTest`, agregado a pedido del responsable) | `BudgetServiceImpl` no tenía `ITransactionRepository` hasta T03. Se agregó el `BudgetFindAllFiltersTest` extra; su trazado quedó en `be48ab4`. Import sin usar retirado en T04. |
+| T03 | `4a40106` | `BudgetExecution`, `getExecution`, `getExecutions` | 14 | Ninguna. |
+| T04 | `3950543` | `BudgetSuggestion`, `BudgetProposal`, `getSuggestions`, `confirmSuggestions` | 16 | Se extrajeron `findBudgetableCategory`, `validateNotDuplicated` y `findOwner` para compartir con `create`. La ordenación de sugerencias por nombre extiende C-08, decisión marcada para revisión. Se agregó C-10 (confirmar acepta cualquier categoría de gasto visible). |
+| T05 | `e18c26c` | 4 requests, 3 responses, `BudgetMapper`, `BudgetMapperTest` | 10 | Se agregó `spring.sql.init.encoding=UTF-8` en `application-dev.properties` (no estaba en la tarea; trazado en T05). Investigado `project.build.sourceEncoding`: no era necesario, ya lo hereda de `spring-boot-starter-parent`. Commit corregido con `--amend` antes de subir. |
+| T06 | `dbe63a3`, `9436ef7` | `BudgetRestController` (E1 a E5), `BudgetRestControllerTest` | 29 | Ninguna. CA-37 cumple sin `@JsonIgnoreProperties`; Jackson ignora campos desconocidos. Commit de documentos separado en `9436ef7`. |
+| T07 | `9e18d40` | `BudgetRestController` (E6 a E9), `BudgetRestControllerTest` | 23 | Ninguna. El `Location` de E9 apunta a la lista del mes `/rest/budgets?month=&year=`. |
+| T08 | `9915a8d` | `finanzas-personales.postman_collection.json` (carpeta `Budgets`, 26 peticiones) | Postman (26 peticiones con tests; no es JUnit) | **Desvío:** la colección se generó con script y no se exportó desde el workspace de Postman (la exportación no estaba disponible en la app/web). Validada con el Runner. Petición 17 corregida (mes 11, categoría 1). Otras carpetas no cambiaron (verificado con `git`: solo se agregaron líneas). Pendiente: el equipo debe decidir si exporta desde el workspace compartido antes de la entrega. |
+| T09 | — | `architecture.md` (M4), este informe | — | `./mvnw clean verify` en verde: 651 pruebas, 0 fallos, cobertura JaCoCo 92 % total; clases de presupuestos entre 86 % y 100 % (la de 86 % es código generado por MapStruct). |
 
 ## 3. Hallazgos fuera del alcance
 

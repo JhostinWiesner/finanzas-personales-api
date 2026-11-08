@@ -6,7 +6,7 @@
 | Spec | [`specs/budgets.md`](../specs/budgets.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-budgets` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-07 |
 
 ## 1. Resumen y trazabilidad
