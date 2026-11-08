@@ -2003,6 +2003,21 @@
   ],
   "variable": [
     {
+      "key": "budgetId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "budgetNovId1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "budgetNovId2",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "baseUrl",
       "value": "http://localhost:8080/finanzas-personales",
       "type": "string"

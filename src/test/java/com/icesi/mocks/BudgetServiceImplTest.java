@@ -191,7 +191,7 @@ class BudgetServiceImplTest {
     }
 
     @Test
-    @DisplayName("CA-13 / RN-13: update cambia solo el tope y deja categoría, mes y año")
+    @DisplayName("CA-13 / RN-07 / RN-13: update cambia solo el tope del presupuesto indicado y deja categoría, mes y año")
     void updateChangesOnlyTheCap() {
         Budget existing = buildBudget(10, 2026, "400000.00");
         Category category = existing.getCategory();
@@ -218,7 +218,7 @@ class BudgetServiceImplTest {
     }
 
     @Test
-    @DisplayName("CA-14 / RN-12: delete borra el presupuesto propio")
+    @DisplayName("CA-14 / RN-07 / RN-12: delete borra solo el presupuesto indicado y no toca movimientos ni otros meses")
     void deleteRemovesOwnBudget() {
         Budget existing = buildBudget(10, 2026, "400000.00");
         when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(existing));
@@ -226,6 +226,8 @@ class BudgetServiceImplTest {
         service.delete(USER_ID, BUDGET_ID);
 
         verify(budgetRepository).delete(existing);
+        verify(budgetRepository, never()).deleteAll();
+        verifyNoInteractions(transactionRepository);
     }
 
     @Test
@@ -238,7 +240,7 @@ class BudgetServiceImplTest {
     }
 
     @Test
-    @DisplayName("CA-17 / RN-09: getExecution calcula consumido, disponible y porcentaje con 2 decimales")
+    @DisplayName("CA-17 / RN-08 / RN-09: getExecution calcula consumido, disponible y porcentaje con 2 decimales sin guardar nada")
     void getExecutionWithExpenses() {
         Budget budget = buildBudget(10, 2026, "120000.00");
         when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(budget));
@@ -256,6 +258,7 @@ class BudgetServiceImplTest {
         assertAmount("99000.00", result.consumedAmount());
         assertAmount("21000.00", result.availableAmount());
         assertEquals(new BigDecimal("82.50"), result.percentage());
+        verify(budgetRepository, never()).save(any());
     }
 
     @Test
@@ -575,7 +578,7 @@ class BudgetServiceImplTest {
     }
 
     @Test
-    @DisplayName("C-10: confirmSuggestions acepta una categoría de gasto que no estaba en el mes anterior")
+    @DisplayName("CA-39 / RN-18: confirmSuggestions acepta una categoría de gasto que no estaba en el mes anterior (C-10)")
     void confirmSuggestionsAcceptsCategoryNotInPreviousMonth() {
         Category transport = Category.builder().id(22L).name("Transporte").type('G').build();
         when(accountRepository.findById(USER_ID)).thenReturn(Optional.of(buildOwner()));

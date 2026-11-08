@@ -4,6 +4,8 @@ import com.icesi.model.AccessAccount;
 import com.icesi.model.Budget;
 import com.icesi.model.Category;
 
+import jakarta.persistence.PersistenceException;
+import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -110,13 +112,13 @@ class BudgetRepositoryTest {
     void uniqueConstraintRejectsDuplicates() {
         persistBudget(owner, food, 10, 2026, "400000.00");
 
-        assertThrows(Exception.class, () -> persistBudget(owner, food, 10, 2026, "500000.00"));
+        assertThrows(PersistenceException.class, () -> persistBudget(owner, food, 10, 2026, "500000.00"));
     }
 
     @Test
-    @DisplayName("RN-06: la restricción rechaza un tope en cero")
+    @DisplayName("RN-06: un tope en cero es rechazado por la validación @Positive de la entidad")
     void checkConstraintRejectsZeroCap() {
-        assertThrows(Exception.class, () -> persistBudget(owner, food, 10, 2026, "0.00"));
+        assertThrows(ConstraintViolationException.class, () -> persistBudget(owner, food, 10, 2026, "0.00"));
     }
 
     private AccessAccount persistUser(String email) {
