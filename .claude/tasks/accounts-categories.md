@@ -27,8 +27,8 @@
 - [x] T02 — Consultas de categorías [P]
 - [x] T03 — Consultas de uso (`exists`) en movimientos, recurrentes, aportes y presupuestos [P]
 - [x] T04 — Servicio de tipos de cuenta
-- [ ] T05 — Servicio de saldo [P]
-- [ ] T06 — Servicio de cuentas financieras
+- [x] T05 — Servicio de saldo [P]
+- [x] T06 — Servicio de cuentas financieras
 - [ ] T07 — Servicio de categorías: lectura y creación
 - [ ] T08 — Servicio de categorías: actualización y eliminación
 - [ ] T09 — DTOs y mapper de tipos de cuenta [P]

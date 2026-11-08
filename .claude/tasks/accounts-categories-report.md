@@ -63,3 +63,5 @@
 | T02 | pendiente | 2 | 6 | Ninguna. Hallazgo de prueba: `data.sql` se carga también en `@DataJpaTest` (hay 3 globales sembradas), por eso las aserciones de `findVisible` / `findVisibleByType` usan `contains` y orden, no listas exactas. `./mvnw clean test`: 535 pruebas, 0 fallos. |
 | T03 | pendiente | 5 | 4 | Ninguna. Un solo archivo de prueba con 4 métodos (movimientos, recurrentes, aportes incluido uno retirado `R`, presupuestos), cada `exists` en verdadero y en falso. `./mvnw clean test`: 539 pruebas, 0 fallos. |
 | T04 | pendiente | 3 | 11 | Ninguna. Los 11 casos del plan §8. `./mvnw clean test`: 550 pruebas, 0 fallos. |
+| T05 | pendiente | 4 | 6 | Ninguna. Los 6 casos del plan §8. La escala usa `setScale(2, HALF_UP)` y trata una suma nula como 0. |
+| T06 | pendiente | 3 | 17 | Ninguna. Los casos del plan §8 con tres pruebas separadas para el `409` de `delete`; se agregó `create` con saldo inicial 0 y `findAll` con A y R. `./mvnw clean test` tras T05 y T06: 573 pruebas, 0 fallos. |
