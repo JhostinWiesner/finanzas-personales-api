@@ -61,3 +61,4 @@
 |-------|--------|----------|-------------------|--------------|
 | T01 | pendiente | 4 | 6 | Ninguna. Se agregó una prueba de que el listado trae el tipo ya cargado (`@EntityGraph`). `./mvnw clean test`: 529 pruebas, 0 fallos. |
 | T02 | pendiente | 2 | 6 | Ninguna. Hallazgo de prueba: `data.sql` se carga también en `@DataJpaTest` (hay 3 globales sembradas), por eso las aserciones de `findVisible` / `findVisibleByType` usan `contains` y orden, no listas exactas. `./mvnw clean test`: 535 pruebas, 0 fallos. |
+| T03 | pendiente | 5 | 4 | Ninguna. Un solo archivo de prueba con 4 métodos (movimientos, recurrentes, aportes incluido uno retirado `R`, presupuestos), cada `exists` en verdadero y en falso. `./mvnw clean test`: 539 pruebas, 0 fallos. |

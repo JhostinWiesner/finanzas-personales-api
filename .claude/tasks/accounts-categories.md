@@ -25,7 +25,7 @@
 
 - [x] T01 — Consultas de tipos de cuenta y de cuentas [P]
 - [x] T02 — Consultas de categorías [P]
-- [ ] T03 — Consultas de uso (`exists`) en movimientos, recurrentes, aportes y presupuestos [P]
+- [x] T03 — Consultas de uso (`exists`) en movimientos, recurrentes, aportes y presupuestos [P]
 - [ ] T04 — Servicio de tipos de cuenta
 - [ ] T05 — Servicio de saldo [P]
 - [ ] T06 — Servicio de cuentas financieras

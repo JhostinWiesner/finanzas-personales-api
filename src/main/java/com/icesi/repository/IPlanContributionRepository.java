@@ -15,6 +15,7 @@ public interface IPlanContributionRepository extends JpaRepository<PlanContribut
     Optional<PlanContribution> findByIdAndPlanParticipantPlanId(Long id, Long planId);
     Optional<PlanContribution> findByIdAndPlanParticipantPlanIdAndPlanParticipantAccessAccountId(Long id, Long planId, Long accessAccountId);
     boolean existsByPlanParticipantPlanId(Long planId);
+    boolean existsByFinancialAccount_Id(Long financialAccountId);
     @Query("SELECT COALESCE(SUM(c.amount),0) FROM PlanContribution c WHERE c.planParticipant.plan.id=:planId AND c.status='A'")
     BigDecimal sumActiveByPlanId(@Param("planId") Long planId);
     @Query("SELECT COALESCE(SUM(c.amount),0) FROM PlanContribution c WHERE c.planParticipant.id=:participantId AND c.status='A'")
