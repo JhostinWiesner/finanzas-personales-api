@@ -34,9 +34,9 @@
 - [x] T09 — DTOs y mapper de tipos de cuenta [P]
 - [x] T10 — DTOs y mapper de cuentas y del saldo [P]
 - [x] T11 — DTOs y mapper de categorías [P]
-- [ ] T12 — Controlador de tipos de cuenta
-- [ ] T13 — Controlador de cuentas y saldo
-- [ ] T14 — Controlador de categorías
+- [x] T12 — Controlador de tipos de cuenta
+- [x] T13 — Controlador de cuentas y saldo
+- [x] T14 — Controlador de categorías
 - [ ] T15 — Guía de Postman de la carpeta del feature
 - [ ] T16 — Verificación final
 

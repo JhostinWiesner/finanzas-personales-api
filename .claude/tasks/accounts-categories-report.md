@@ -70,3 +70,6 @@
 | T09 | pendiente | 4 | 3 | Ninguna. Incluye la validación del nombre (blanco, 50 y 51 caracteres). |
 | T10 | pendiente | 6 | 6 | Ninguna. MapStruct convierte `String → Character` de `status` sin código adicional. Validación del saldo inicial (negativo, 3 decimales, ausente) probada en el mapper test. |
 | T11 | pendiente | 5 | 6 | Ninguna. `global` del response se deriva con `expression`; el campo `global` del request no llega a la entidad. `./mvnw clean test` tras T09–T11: 618 pruebas, 0 fallos, sin advertencias de campos sin mapear. |
+| T12 | pendiente | 2 | 13 | Ninguna. Un USER recibe 403 en POST/PUT/DELETE por `hasRole('ADMIN')`. |
+| T13 | pendiente | 2 | 19 | Ninguna. `GET /{id}/balance` arma `AccountBalanceResponse` en el controlador. Se verificó con un captor que un `initialBalance` extra en el `PUT` no llega a la entidad. |
+| T14 | pendiente | 2 | 20 | Ninguna. `isAdmin` busca `ROLE_ADMIN`; el 403 de USER sobre globales y con `global: true` lo lanza el servicio (mock) y lo traduce `RestExceptionHandler`. `./mvnw clean test` tras T12–T14: 670 pruebas, 0 fallos. |
