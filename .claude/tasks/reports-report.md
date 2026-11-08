@@ -1,0 +1,56 @@
+# Informe de implementación: Reportes
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `reports` |
+| Rama | `feature/rest-reports` |
+| Fecha de inicio | 2026-11-08 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `ValidationException` | `exception/` | 400 por mes o año fuera de rango |
+| `RestExceptionHandler.handleTypeMismatch` | `exception/` | 400 cuando `month` o `year` no es número ("El valor del parámetro 'month' no es válido."), sin código nuevo |
+| `SecurityUser` + `@AuthenticationPrincipal` | `security/` | Id del usuario autenticado en el controlador |
+| Cadena `@Order(1)` y `@PreAuthorize("hasAuthority('FINANCE_READ')")` | `config/WebSecurityConfig` | 401 y 403 sin configuración nueva |
+| Patrón de saldo de deuda con `LEFT JOIN d.payments` y `COALESCE(SUM(...), 0)` | `IDebtRepository.findBalanceByIdAndAccessAccountId` | Base de `findPendingDueUntil` (mismo cálculo de saldo, para varias deudas) |
+| Patrón de suma de aportes activos (`status = 'A'`) | `IPlanContributionRepository.sumActive*` | Base de las consultas de aportes propios |
+| Fixtures `persistUser`, `persistAccount`, `persistCategory`, `persistTransaction` | `TransactionRepositoryTest` (privados) | Mismo estilo en las pruebas `@DataJpaTest` nuevas; se copian porque son privados |
+| `IBudgetService.getExecutions`, `BudgetExecution`, `BudgetExecutionResponse` | rama `feature/rest-budgets` (PR #23) | Estado de los presupuestos en el resumen (T08 y T09) |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `ITransactionRepository` | `repository/` | Agregar `sumAmountByTypeAndPeriod`, `sumExpensesByCategory` y `sumAmountByMonthAndType` (T01) |
+| `IDebtRepository` | `repository/` | Agregar `findPendingDueUntil` (T02) |
+| `IPlanContributionRepository` | `repository/` | Agregar `sumActiveOwnByMonth` y `sumActiveOwnBefore` (T03) |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| Proyecciones `CategoryExpenseTotal`, `MonthTypeAmountTotal`, `MonthAmountTotal`, `UpcomingDebtView` | Ninguna existente trae nombre de categoría, mes o los campos de deuda que necesita el resumen. `CategoryAmountTotal` (de `budgets`) no trae el nombre y no está en `develop`. |
+| `IReportService` / `ReportServiceImpl` | No hay servicio de reportes; el módulo 7 no tiene entidades. |
+| Records de `service/result` y responses de reportes | Datos calculados nuevos. |
+| `ReportMapper` | No hay mapper para records de reportes. |
+| `ReportRestController` | Primer controlador de `/rest/reports`. |
+
+### Contradicciones entre el código y la memoria
+
+- En esta rama, `architecture.md` todavía dice "Consumido de presupuesto: **Pendiente** (`budgets`)", porque el PR #23 no está unido. No es un error del código; se resuelve al traer `develop` antes de T08.
+- La validación de periodo (mes 1–12, año 1000–9999) y sus mensajes existen en `BudgetServiceImpl`, que no está en `develop`. `ReportServiceImpl` la repite con los mismos mensajes, como dice el plan §6. Extraerla a una utilidad común cambiaría `budgets`; no se hace en este feature.
+
+### Impacto en el plan
+
+- Ninguno que cambie el diseño.
+- Riesgo de conflicto al traer `develop` en T08: `budgets` y este feature agregan consultas al final de `ITransactionRepository` y filas en `architecture.md`. Se resuelve conservando ambas partes. Se anota para no repetir el problema de `IBudgetRepository` (dos declaraciones de interfaz).
+
+## 2. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
+| T01 | `27ec0be` | `ITransactionRepository` (3 consultas), `CategoryExpenseTotal`, `MonthTypeAmountTotal`, `TransactionReportQueriesTest` | 10 | Ninguna en el código. El build sin variables de entorno falla en `AuthRestControllerIntegrationTest.loginSuccess` por codificación: la corrección `spring.sql.init.encoding=UTF-8` está en `budgets` (PR #23) y aún no en `develop`. Con `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8`: 680 pruebas, 0 fallos. |
