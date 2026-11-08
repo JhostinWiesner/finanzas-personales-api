@@ -31,9 +31,9 @@
 - [x] T06 — Servicio de cuentas financieras
 - [x] T07 — Servicio de categorías: lectura y creación
 - [x] T08 — Servicio de categorías: actualización y eliminación
-- [ ] T09 — DTOs y mapper de tipos de cuenta [P]
-- [ ] T10 — DTOs y mapper de cuentas y del saldo [P]
-- [ ] T11 — DTOs y mapper de categorías [P]
+- [x] T09 — DTOs y mapper de tipos de cuenta [P]
+- [x] T10 — DTOs y mapper de cuentas y del saldo [P]
+- [x] T11 — DTOs y mapper de categorías [P]
 - [ ] T12 — Controlador de tipos de cuenta
 - [ ] T13 — Controlador de cuentas y saldo
 - [ ] T14 — Controlador de categorías
