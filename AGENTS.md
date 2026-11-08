@@ -40,6 +40,14 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 ## Flujo de trabajo
 
+### SDD de M2 — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `accounts-categories` | [spec](.claude/specs/accounts-categories.md) | [plan](.claude/plan/accounts-categories.md) | [tareas](.claude/tasks/accounts-categories.md) | T01–T16 verificados (670 pruebas en verde); código REST completo y carpeta de Postman agregada al JSON. Exportación/Runner de Postman y cierre de entrega pendientes. |
+
+Informe de ejecución de M2: [accounts-categories-report](.claude/tasks/accounts-categories-report.md).
+
 ### SDD de M5 y M6 — Juan José
 
 | Feature | Spec | Plan | Tareas | Estado actual |

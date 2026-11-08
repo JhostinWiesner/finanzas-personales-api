@@ -106,6 +106,52 @@
           }
         },
         {
+          "name": "Login usuario sin permisos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('accessToken', () => pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('tokenNoPermissions', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rest/public/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "public",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{noPermissionsEmail}}\",\n  \"password\": \"{{noPermissionsPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Error - Contraseña incorrecta",
           "event": [
             {
@@ -384,7 +430,3046 @@
       ]
     },
     {
-      "name": "Transactions",
+      "name": "1 - Cuentas y categorías",
+      "item": [
+        {
+          "name": "Casos felices",
+          "item": [
+            {
+              "name": "1 - Crear tipo de cuenta (ADMIN)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Tipo\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('accountTypeId', created.id);",
+                      "pm.test('name igual', () => pm.expect(created.name).to.eql('Postman Tipo'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2 - Listar tipos de cuenta",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('contiene el tipo creado', () => pm.expect(b.map(t => t.id)).to.include(Number(pm.collectionVariables.get('accountTypeId'))));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "3 - Obtener tipo de cuenta",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/{{accountTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "{{accountTypeId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('id igual', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('accountTypeId'))));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "4 - Actualizar tipo de cuenta (ADMIN)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/{{accountTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "{{accountTypeId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Tipo 2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('nombre nuevo', () => pm.expect(pm.response.json().name).to.eql('Postman Tipo 2'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "5 - Crear cuenta (saldo inicial 100000)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": \"{{accountTypeId}}\",\n  \"name\": \"Postman Cuenta\",\n  \"initialBalance\": 100000.0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('accountId', created.id);",
+                      "pm.test('estado A', () => pm.expect(created.status).to.eql('A'));",
+                      "pm.test('tipo aplanado', () => pm.expect(created.accountTypeName).to.eql('Postman Tipo 2'));",
+                      "pm.test('saldo inicial', () => pm.expect(created.initialBalance).to.eql(100000));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "6a - Listar cuentas",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('contiene la cuenta', () => pm.expect(pm.response.json().map(a => a.id)).to.include(Number(pm.collectionVariables.get('accountId'))));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "6b - Listar cuentas activas (status=A)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts?status=A",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "A"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('contiene la cuenta', () => pm.expect(pm.response.json().map(a => a.id)).to.include(Number(pm.collectionVariables.get('accountId'))));",
+                      "pm.test('todas activas', () => pm.expect(pm.response.json().every(a => a.status === 'A')).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "7 - Obtener cuenta",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('campos iguales', () => { pm.expect(b.name).to.eql('Postman Cuenta'); pm.expect(b.initialBalance).to.eql(100000); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "8 - Actualizar cuenta (initialBalance extra se ignora)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": \"{{accountTypeId}}\",\n  \"name\": \"Postman Cuenta 2\",\n  \"status\": \"A\",\n  \"initialBalance\": 999999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('nombre nuevo', () => pm.expect(b.name).to.eql('Postman Cuenta 2'));",
+                      "pm.test('initialBalance no cambia', () => pm.expect(b.initialBalance).to.eql(100000));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "9 - Saldo sin movimientos",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountId}}/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountId}}",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('saldo = inicial', () => { pm.expect(b.currentBalance).to.eql(100000); pm.expect(b.transactionsNet).to.eql(0); pm.expect(b.activeContributions).to.eql(0); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "10 - Crear categoría propia",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Cat\",\n  \"type\": \"I\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('categoryId', created.id);",
+                      "pm.test('no es global', () => pm.expect(created.global).to.be.false);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "11 - Preparar: crear movimiento (ingreso 50000)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": \"{{accountId}}\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"amount\": 50000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Ingreso Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('accTransactionId', created.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "12 - Preparar: crear movimiento (gasto 20000, global Alimentación)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": \"{{accountId}}\",\n  \"categoryId\": \"{{seedGlobalCategoryId}}\",\n  \"amount\": 20000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Gasto Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('accTransactionId2', created.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13 - Saldo con movimientos",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountId}}/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountId}}",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('neto 30000', () => pm.expect(b.transactionsNet).to.eql(30000));",
+                      "pm.test('saldo 130000', () => pm.expect(b.currentBalance).to.eql(130000));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "14a - Listar categorías (globales y propias)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('hay globales', () => pm.expect(b.some(c => c.global === true)).to.be.true);",
+                      "pm.test('incluye la propia', () => pm.expect(b.find(c => c.id === Number(pm.collectionVariables.get('categoryId'))).global).to.be.false);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "14b - Listar categorías de ingreso (type=I)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories?type=I",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "I"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('todas I', () => pm.expect(pm.response.json().every(c => c.type === 'I')).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "15 - Obtener categoría propia",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('id igual', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('categoryId'))));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "16 - Crear categoría global (ADMIN)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Global\",\n  \"type\": \"G\",\n  \"global\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('newGlobalCategoryId', created.id);",
+                      "pm.test('es global', () => pm.expect(created.global).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "17 - Obtener categoría global (USER)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{newGlobalCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{newGlobalCategoryId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('es global', () => pm.expect(pm.response.json().global).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "18 - Actualizar categoría global (ADMIN)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{newGlobalCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{newGlobalCategoryId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Global 2\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('nombre nuevo', () => pm.expect(pm.response.json().name).to.eql('Postman Global 2'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "19 - Eliminar categoría global (ADMIN)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{newGlobalCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{newGlobalCategoryId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "20a - Limpieza: eliminar movimiento de ingreso",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{accTransactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{accTransactionId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "20b - Limpieza: eliminar movimiento de gasto",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{accTransactionId2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{accTransactionId2}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "20c - Editar categoría propia ya sin usos",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Cat 2\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('nombre y tipo nuevos', () => { pm.expect(b.name).to.eql('Postman Cat 2'); pm.expect(b.type).to.eql('G'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "20d - Limpieza: eliminar categoría propia",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "21 - Eliminar cuenta sin historial",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "22 - Eliminar tipo de cuenta sin cuentas (ADMIN)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/{{accountTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "{{accountTypeId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Casos de error",
+          "item": [
+            {
+              "name": "E01 - Cuentas sin token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E02 - Categorías con token alterado",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer token.alterado.xxx"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E03 - Cuentas sin FINANCE_READ",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E04 - Crear cuenta sin FINANCE_WRITE",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"Postman Err\",\n  \"initialBalance\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E05 - Crear tipo de cuenta como USER",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"No admin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E06 - Actualizar tipo de cuenta como USER",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/{{seedAccountTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "{{seedAccountTypeId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"No admin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E07 - Eliminar tipo de cuenta como USER",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/{{seedAccountTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "{{seedAccountTypeId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E08 - Crear tipo con nombre en blanco",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('errors.name presente', () => pm.expect(pm.response.json().errors.name).to.be.ok);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E09 - Crear tipo con nombre repetido (otra capitalización)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"efectivo\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E10 - Tipo de cuenta inexistente",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "999999"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E11 - Cuenta con saldo inicial negativo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\",\n  \"initialBalance\": -1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('errors.initialBalance presente', () => pm.expect(pm.response.json().errors.initialBalance).to.be.ok);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E12 - Cuenta con 3 decimales",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\",\n  \"initialBalance\": 10.123\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('errors.initialBalance presente', () => pm.expect(pm.response.json().errors.initialBalance).to.be.ok);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E13 - Cuenta sin saldo inicial",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('errors.initialBalance presente', () => pm.expect(pm.response.json().errors.initialBalance).to.be.ok);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E14 - Cuenta con tipo inexistente",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": 999999,\n  \"name\": \"X\",\n  \"initialBalance\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E15 - Cuenta de otro usuario (GET)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountIdOtroUsuario}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E16 - Cuenta de otro usuario (PUT)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountIdOtroUsuario}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"Postman Err\",\n  \"status\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E17 - Cuenta de otro usuario (DELETE)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountIdOtroUsuario}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E18 - Saldo de cuenta de otro usuario",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accountIdOtroUsuario}}/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accountIdOtroUsuario}}",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E19 - Listar cuentas con status=X",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts?status=X",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "X"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20a - Preparar: crear tipo (ADMIN)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Err Tipo\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('errTypeId', created.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20b - Preparar: crear cuenta en ese tipo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": \"{{errTypeId}}\",\n  \"name\": \"Postman Err Cuenta\",\n  \"initialBalance\": 1000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('errAccountId', created.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20c - Eliminar tipo con cuentas",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/{{errTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "{{errTypeId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20d - Preparar: crear movimiento en la cuenta",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": \"{{errAccountId}}\",\n  \"categoryId\": \"{{seedGlobalCategoryId}}\",\n  \"amount\": 1000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Err Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('errTransactionId', created.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20e - Eliminar cuenta con movimiento",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{errAccountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{errAccountId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20f - Limpieza: eliminar movimiento",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{errTransactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{errTransactionId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20g - Limpieza: eliminar cuenta",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{errAccountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{errAccountId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E20h - Limpieza: eliminar tipo (ADMIN)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/account-types/{{errTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "account-types",
+                    "{{errTypeId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E21 - Categoría con type=X",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"X\",\n  \"type\": \"X\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('errors.type presente', () => pm.expect(pm.response.json().errors.type).to.be.ok);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E22 - Listar categorías con type=X",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories?type=X",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "X"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E23 - Categoría propia con el nombre de una global",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"alimentación\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E24 - Categoría global por USER",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Intento Global\",\n  \"type\": \"G\",\n  \"global\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E25 - Categoría global con nombre global repetido",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Alimentación\",\n  \"type\": \"G\",\n  \"global\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E26 - Actualizar global como USER",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{seedGlobalCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{seedGlobalCategoryId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Intento\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E27 - Eliminar global como USER",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{seedGlobalCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{seedGlobalCategoryId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E28 - Categoría de otro usuario (GET)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryIdOtroUsuario}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E29 - Categoría de otro usuario (PUT, USER)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryIdOtroUsuario}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Intento\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E30 - Categoría de otro usuario (DELETE, USER)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryIdOtroUsuario}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E31 - Categoría de otro usuario (PUT, ADMIN)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryIdOtroUsuario}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Intento\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E32 - Categoría de otro usuario (DELETE, ADMIN)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{categoryIdOtroUsuario}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{categoryIdOtroUsuario}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E33a - Preparar: crear categoría propia",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman Dup\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('errCategoryId', created.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E33b - Categoría propia con nombre repetido (otra capitalización)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"postman dup\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E33c - Preparar: movimiento con esa categoría (cuenta 2 de Laura)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": \"{{errCategoryId}}\",\n  \"amount\": 1000,\n  \"date\": \"{{fechaHoy}}\",\n  \"description\": \"Err Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Location presente', () => pm.expect(pm.response.headers.has('Location')).to.be.true);",
+                      "const created = pm.response.json();",
+                      "pm.collectionVariables.set('errTransactionId', created.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E33d - Actualizar categoría con movimiento",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{errCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{errCategoryId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Cambio\",\n  \"type\": \"G\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E33e - Eliminar categoría con movimiento",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{errCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{errCategoryId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E33f - Limpieza: eliminar movimiento",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{errTransactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{errTransactionId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E33g - Limpieza: eliminar categoría",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/categories/{{errCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "categories",
+                    "{{errCategoryId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ahora = new Date();",
+              "const iso = (f) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;",
+              "pm.collectionVariables.set('fechaHoy', iso(ahora));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Movimientos",
       "event": [
         {
           "listen": "prerequest",
@@ -451,7 +3536,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -489,7 +3574,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/transactions?accountId=2&from={{fechaOcurrencia}}&to={{fechaHoy}}",
+                  "raw": "{{baseUrl}}/rest/transactions?accountId={{seedUserAccountId}}&from={{fechaOcurrencia}}&to={{fechaHoy}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -500,7 +3585,7 @@
                   "query": [
                     {
                       "key": "accountId",
-                      "value": "2"
+                      "value": "{{seedUserAccountId}}"
                     },
                     {
                       "key": "from",
@@ -592,7 +3677,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -642,7 +3727,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -762,7 +3847,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -869,53 +3954,7 @@
           "name": "Casos de error",
           "item": [
             {
-              "name": "11 - Login sin permisos",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "pm.test('accessToken', () => pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty);",
-                      "pm.collectionVariables.set('tokenNoPermissions', pm.response.json().accessToken);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/rest/public/auth/login",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "rest",
-                    "public",
-                    "auth",
-                    "login"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"email\": \"{{noPermissionsEmail}}\",\n  \"password\": \"{{noPermissionsPassword}}\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "12 - Ingreso con soporte",
+              "name": "11 - Ingreso con soporte",
               "event": [
                 {
                   "listen": "test",
@@ -952,7 +3991,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 3,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 3,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -962,7 +4001,7 @@
               }
             },
             {
-              "name": "13 - Monto cero",
+              "name": "12 - Monto cero",
               "event": [
                 {
                   "listen": "test",
@@ -999,7 +4038,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1009,7 +4048,7 @@
               }
             },
             {
-              "name": "14 - Fecha futura",
+              "name": "13 - Fecha futura",
               "event": [
                 {
                   "listen": "test",
@@ -1046,7 +4085,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1056,7 +4095,7 @@
               }
             },
             {
-              "name": "15 - Cuenta archivada",
+              "name": "14 - Cuenta archivada",
               "event": [
                 {
                   "listen": "test",
@@ -1103,7 +4142,7 @@
               }
             },
             {
-              "name": "16 - Cuenta de otro usuario",
+              "name": "15 - Cuenta de otro usuario",
               "event": [
                 {
                   "listen": "test",
@@ -1139,7 +4178,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 3,\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{accountIdOtroUsuario}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1149,7 +4188,7 @@
               }
             },
             {
-              "name": "17 - Sin token",
+              "name": "16 - Sin token",
               "event": [
                 {
                   "listen": "test",
@@ -1178,7 +4217,7 @@
               }
             },
             {
-              "name": "18 - Sin permisos",
+              "name": "17 - Sin permisos",
               "event": [
                 {
                   "listen": "test",
@@ -1212,7 +4251,7 @@
               }
             },
             {
-              "name": "19 - Confirmar sin occurrence",
+              "name": "18 - Confirmar sin occurrence",
               "event": [
                 {
                   "listen": "test",
@@ -1261,7 +4300,7 @@
               }
             },
             {
-              "name": "20 - Confirmar con fecha futura",
+              "name": "19 - Confirmar con fecha futura",
               "event": [
                 {
                   "listen": "test",
@@ -1309,7 +4348,7 @@
               }
             },
             {
-              "name": "21 - Confirmar de nuevo",
+              "name": "20 - Confirmar de nuevo",
               "event": [
                 {
                   "listen": "test",
@@ -1357,7 +4396,7 @@
               }
             },
             {
-              "name": "22 - Eliminar recurrente con movimiento",
+              "name": "21 - Eliminar recurrente con movimiento",
               "event": [
                 {
                   "listen": "test",
@@ -1391,7 +4430,7 @@
               }
             },
             {
-              "name": "23 - Recurrente ajeno",
+              "name": "22 - Recurrente ajeno",
               "event": [
                 {
                   "listen": "test",
@@ -1412,20 +4451,20 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/recurring-transactions/2",
+                  "raw": "{{baseUrl}}/rest/recurring-transactions/{{recurringIdOtroUsuario}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "rest",
                     "recurring-transactions",
-                    "2"
+                    "{{recurringIdOtroUsuario}}"
                   ]
                 }
               }
             },
             {
-              "name": "24 - Crear recurrente sin permisos",
+              "name": "23 - Crear recurrente sin permisos",
               "event": [
                 {
                   "listen": "test",
@@ -1461,7 +4500,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1471,7 +4510,7 @@
               }
             },
             {
-              "name": "25 - Suspender recurrente",
+              "name": "24 - Preparar: suspender recurrente",
               "event": [
                 {
                   "listen": "test",
@@ -1508,7 +4547,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": 2,\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1518,7 +4557,7 @@
               }
             },
             {
-              "name": "26 - Confirmar recurrente suspendido",
+              "name": "25 - Confirmar recurrente suspendido",
               "event": [
                 {
                   "listen": "test",
@@ -1566,7 +4605,7 @@
               }
             },
             {
-              "name": "27 - Eliminar movimiento confirmado",
+              "name": "26 - Preparar: eliminar movimiento confirmado",
               "event": [
                 {
                   "listen": "test",
@@ -1600,7 +4639,7 @@
               }
             },
             {
-              "name": "28 - Recurrente conserva nextDate",
+              "name": "27 - Verificar: el recurrente conserva nextDate tras eliminar el movimiento",
               "event": [
                 {
                   "listen": "test",
@@ -1635,7 +4674,7 @@
               }
             },
             {
-              "name": "29 - Eliminar recurrente",
+              "name": "28 - Limpieza: eliminar recurrente",
               "event": [
                 {
                   "listen": "test",
@@ -1669,7 +4708,7 @@
               }
             },
             {
-              "name": "30 - Eliminar movimiento",
+              "name": "29 - Limpieza: eliminar movimiento",
               "event": [
                 {
                   "listen": "test",
@@ -2108,6 +5147,10 @@
       "type": "string"
     },
     {
+      "key": "accTransactionId",
+      "value": ""
+    },
+    {
       "key": "recurringId",
       "value": "",
       "type": "string"
@@ -2121,6 +5164,78 @@
       "key": "confirmedTransactionId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "accountTypeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newGlobalCategoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accTransactionId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "errTypeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "errAccountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "errCategoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "errTransactionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accountIdOtroUsuario",
+      "value": "3",
+      "type": "string"
+    },
+    {
+      "key": "categoryIdOtroUsuario",
+      "value": "5",
+      "type": "string"
+    },
+    {
+      "key": "seedGlobalCategoryId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "seedUserAccountId",
+      "value": "2"
+    },
+    {
+      "key": "recurringIdOtroUsuario",
+      "value": "2"
+    },
+    {
+      "key": "seedAccountTypeId",
+      "value": "1"
     }
   ]
 }

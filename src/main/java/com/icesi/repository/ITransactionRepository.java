@@ -24,6 +24,10 @@ public interface ITransactionRepository
 
     boolean existsByRecurringTransaction_Id(Long recurringTransactionId);
 
+    boolean existsByFinancialAccount_Id(Long financialAccountId);
+
+    boolean existsByCategory_Id(Long categoryId);
+
     @Override
     @EntityGraph(attributePaths = {"financialAccount", "category"})
     List<Transaction> findAll(Specification<Transaction> spec, Sort sort);

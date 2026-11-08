@@ -54,6 +54,7 @@ Este documento explica las decisiones de diseño detrás del modelo, además de 
 **Tablas:** `financial_account_types`, `financial_accounts`, `categories`
 
 - `financial_account_types` es catálogo administrable (efectivo, cuenta bancaria, billetera digital, y lo que el admin agregue después).
+- La unicidad del nombre entre las categorías globales (`access_account_id = NULL`) **no** la cubre la restricción única (los `NULL` no se comparan), así que la valida el servicio, sin distinguir mayúsculas ni espacios en los extremos. Una propia tampoco puede llamarse como una global; una global nueva no se compara con las propias de los usuarios.
 - `categories` usa **un solo esquema con dueño opcional**: `access_account_id = NULL` significa categoría predefinida por el admin (**compartida** por todos los usuarios); con valor, es una categoría propia del usuario. Esto evita tener dos tablas separadas (predefinidas / de usuario) que complicarían las FKs desde `transactions` y `budgets`. Restricción única `uq_categories_account_name (access_account_id, name)`: un usuario no puede repetir el nombre de una categoría propia.
 - **El saldo de una cuenta financiera no se almacena.** Se calcula como:
   ```
@@ -64,7 +65,7 @@ Este documento explica las decisiones de diseño detrás del modelo, además de 
   Como es una fórmula, cualquier INSERT/UPDATE/DELETE sobre `transactions` o `plan_contributions` queda reflejado automáticamente la próxima vez que se consulta — no requiere lógica adicional para mantenerlo sincronizado. `initial_balance` no cambia nunca.
 
 **Validaciones que quedan para la aplicación:**
-- Una categoría propia solo se puede editar/eliminar si no tiene movimientos asociados (RF13). La FK `transactions.category_id` no tiene `ON DELETE CASCADE`, así que la base de datos ya impide el borrado si hay movimientos — pero conviene validar en la aplicación para dar un mensaje de error claro en vez de dejar que falle el `DELETE`.
+- Una categoría (propia o global) solo se puede editar/eliminar si no tiene **movimientos, recurrentes ni presupuestos** asociados (RF13). Para una global cuentan los usos de cualquier usuario. La FK `transactions.category_id` no tiene `ON DELETE CASCADE`, así que la base de datos ya impide el borrado si hay movimientos — pero conviene validar en la aplicación para dar un mensaje de error claro en vez de dejar que falle el `DELETE`.
 
 ---
 
