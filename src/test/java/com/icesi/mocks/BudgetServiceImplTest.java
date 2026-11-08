@@ -9,7 +9,10 @@ import com.icesi.model.Category;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IBudgetRepository;
 import com.icesi.repository.ICategoryRepository;
+import com.icesi.repository.ITransactionRepository;
+import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.impl.BudgetServiceImpl;
+import com.icesi.service.result.BudgetExecution;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +24,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,7 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -44,6 +53,8 @@ class BudgetServiceImplTest {
 
     @Mock
     private IBudgetRepository budgetRepository;
+    @Mock
+    private ITransactionRepository transactionRepository;
     @Mock
     private ICategoryRepository categoryRepository;
     @Mock
@@ -222,6 +233,236 @@ class BudgetServiceImplTest {
 
         assertThrows(EntityNotFoundException.class, () -> service.delete(USER_ID, BUDGET_ID));
         verify(budgetRepository, never()).delete(any(Budget.class));
+    }
+
+    @Test
+    @DisplayName("CA-17 / RN-09: getExecution calcula consumido, disponible y porcentaje con 2 decimales")
+    void getExecutionWithExpenses() {
+        Budget budget = buildBudget(10, 2026, "120000.00");
+        when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(budget));
+        when(transactionRepository.sumAmountByCategoryAndPeriod(USER_ID, CATEGORY_ID,
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))).thenReturn(new BigDecimal("99000.00"));
+
+        BudgetExecution result = service.getExecution(USER_ID, BUDGET_ID);
+
+        assertEquals(BUDGET_ID, result.budgetId());
+        assertEquals(CATEGORY_ID, result.categoryId());
+        assertEquals("Alimentación", result.categoryName());
+        assertEquals(10, result.month());
+        assertEquals(2026, result.year());
+        assertAmount("120000.00", result.capAmount());
+        assertAmount("99000.00", result.consumedAmount());
+        assertAmount("21000.00", result.availableAmount());
+        assertEquals(new BigDecimal("82.50"), result.percentage());
+    }
+
+    @Test
+    @DisplayName("CA-18: getExecution sin gastos devuelve consumido 0, disponible igual al tope y porcentaje 0.00")
+    void getExecutionWithoutExpenses() {
+        Budget budget = buildBudget(10, 2026, "400000.00");
+        when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(budget));
+        when(transactionRepository.sumAmountByCategoryAndPeriod(eq(USER_ID), eq(CATEGORY_ID), any(), any()))
+                .thenReturn(BigDecimal.ZERO);
+
+        BudgetExecution result = service.getExecution(USER_ID, BUDGET_ID);
+
+        assertAmount("0", result.consumedAmount());
+        assertAmount("400000.00", result.availableAmount());
+        assertEquals(new BigDecimal("0.00"), result.percentage());
+    }
+
+    @Test
+    @DisplayName("CA-19 / RN-15: getExecution por encima del tope da disponible negativo y porcentaje mayor que 100")
+    void getExecutionAboveTheCap() {
+        Budget budget = buildBudget(9, 2026, "5000.00");
+        when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(budget));
+        when(transactionRepository.sumAmountByCategoryAndPeriod(eq(USER_ID), eq(CATEGORY_ID), any(), any()))
+                .thenReturn(new BigDecimal("10000.00"));
+
+        BudgetExecution result = service.getExecution(USER_ID, BUDGET_ID);
+
+        assertAmount("-5000.00", result.availableAmount());
+        assertEquals(new BigDecimal("200.00"), result.percentage());
+    }
+
+    @Test
+    @DisplayName("RN-15: el porcentaje se redondea a 2 decimales hacia arriba en la mitad")
+    void percentageIsRoundedHalfUp() {
+        Budget budget = buildBudget(10, 2026, "3.00");
+        when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(budget));
+        when(transactionRepository.sumAmountByCategoryAndPeriod(eq(USER_ID), eq(CATEGORY_ID), any(), any()))
+                .thenReturn(new BigDecimal("1.00"))
+                .thenReturn(new BigDecimal("2.00"));
+
+        assertEquals(new BigDecimal("33.33"), service.getExecution(USER_ID, BUDGET_ID).percentage());
+        assertEquals(new BigDecimal("66.67"), service.getExecution(USER_ID, BUDGET_ID).percentage());
+    }
+
+    @Test
+    @DisplayName("CA-20 / RN-09: getExecution consulta del día 1 al último día de cada mes (28, 29, 30 y 31 días)")
+    void getExecutionUsesTheWholeMonth() {
+        assertMonthRange(2, 2026, LocalDate.of(2026, 2, 28));
+        assertMonthRange(2, 2028, LocalDate.of(2028, 2, 29));
+        assertMonthRange(4, 2026, LocalDate.of(2026, 4, 30));
+        assertMonthRange(10, 2026, LocalDate.of(2026, 10, 31));
+    }
+
+    @Test
+    @DisplayName("CA-21: getExecution de un presupuesto ajeno o inexistente lanza EntityNotFoundException")
+    void getExecutionOfForeignBudgetThrows() {
+        when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> service.getExecution(USER_ID, BUDGET_ID));
+        verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    @DisplayName("CA-23 / RN-17: getExecutions usa una sola consulta agrupada y devuelve una entrada por presupuesto")
+    void getExecutionsUsesGroupedQuery() {
+        Budget food = buildBudgetOf(1L, 20L, "Alimentación", "400000.00");
+        Budget gym = buildBudgetOf(2L, 21L, "Gimnasio y Deporte", "120000.00");
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 10, 2026))
+                .thenReturn(List.of(food, gym));
+        when(transactionRepository.sumAmountByCategoriesAndPeriod(eq(USER_ID), any(Collection.class),
+                eq(LocalDate.of(2026, 10, 1)), eq(LocalDate.of(2026, 10, 31))))
+                .thenReturn(List.of(total(20L, "35000.00"), total(21L, "99000.00")));
+
+        List<BudgetExecution> result = service.getExecutions(USER_ID, 10, 2026);
+
+        assertEquals(2, result.size());
+        assertAmount("35000.00", result.get(0).consumedAmount());
+        assertEquals(new BigDecimal("8.75"), result.get(0).percentage());
+        assertAmount("99000.00", result.get(1).consumedAmount());
+        assertEquals(new BigDecimal("82.50"), result.get(1).percentage());
+        verify(transactionRepository, never()).sumAmountByCategoryAndPeriod(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-18 / RN-17: getExecutions asigna 0 a la categoría sin gastos")
+    void getExecutionsAssignsZeroToCategoryWithoutExpenses() {
+        Budget food = buildBudgetOf(1L, 20L, "Alimentación", "400000.00");
+        Budget gym = buildBudgetOf(2L, 21L, "Gimnasio y Deporte", "120000.00");
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 10, 2026))
+                .thenReturn(List.of(food, gym));
+        when(transactionRepository.sumAmountByCategoriesAndPeriod(eq(USER_ID), any(Collection.class), any(), any()))
+                .thenReturn(List.of(total(20L, "35000.00")));
+
+        List<BudgetExecution> result = service.getExecutions(USER_ID, 10, 2026);
+
+        assertAmount("0", result.get(1).consumedAmount());
+        assertAmount("120000.00", result.get(1).availableAmount());
+        assertEquals(new BigDecimal("0.00"), result.get(1).percentage());
+    }
+
+    @Test
+    @DisplayName("RN-17: getExecutions ordena las entradas por nombre de categoría")
+    void getExecutionsAreOrderedByCategoryName() {
+        Budget transport = buildBudgetOf(1L, 22L, "Transporte", "100000.00");
+        Budget gym = buildBudgetOf(2L, 21L, "Gimnasio y Deporte", "120000.00");
+        Budget food = buildBudgetOf(3L, 20L, "Alimentación", "400000.00");
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 10, 2026))
+                .thenReturn(List.of(transport, gym, food));
+        when(transactionRepository.sumAmountByCategoriesAndPeriod(eq(USER_ID), any(Collection.class), any(), any()))
+                .thenReturn(List.of());
+
+        List<BudgetExecution> result = service.getExecutions(USER_ID, 10, 2026);
+
+        assertEquals(List.of("Alimentación", "Gimnasio y Deporte", "Transporte"),
+                result.stream().map(BudgetExecution::categoryName).toList());
+    }
+
+    @Test
+    @DisplayName("CA-24: getExecutions de un mes sin presupuestos devuelve lista vacía sin consultar movimientos")
+    void getExecutionsOfEmptyMonth() {
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 12, 2026)).thenReturn(List.of());
+
+        assertTrue(service.getExecutions(USER_ID, 12, 2026).isEmpty());
+        verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    @DisplayName("CA-25: getExecutions sin mes ni año usa el mes y el año en curso")
+    void getExecutionsDefaultsToCurrentMonth() {
+        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), current.getYear()))
+                .thenReturn(List.of());
+
+        assertTrue(service.getExecutions(USER_ID, null, null).isEmpty());
+        verify(budgetRepository).findByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), current.getYear());
+    }
+
+    @Test
+    @DisplayName("CA-25: getExecutions con solo el mes completa el año en curso")
+    void getExecutionsWithOnlyMonthUsesCurrentYear() {
+        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 3, current.getYear()))
+                .thenReturn(List.of());
+
+        service.getExecutions(USER_ID, 3, null);
+
+        verify(budgetRepository).findByAccessAccount_IdAndMonthAndYear(USER_ID, 3, current.getYear());
+    }
+
+    @Test
+    @DisplayName("CA-25: getExecutions con solo el año completa el mes en curso")
+    void getExecutionsWithOnlyYearUsesCurrentMonth() {
+        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), 2030))
+                .thenReturn(List.of());
+
+        service.getExecutions(USER_ID, null, 2030);
+
+        verify(budgetRepository).findByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), 2030);
+    }
+
+    @Test
+    @DisplayName("CA-09: getExecutions rechaza un mes o un año fuera de rango sin consultar")
+    void getExecutionsRejectsInvalidPeriod() {
+        assertThrows(ValidationException.class, () -> service.getExecutions(USER_ID, 13, 2026));
+        assertThrows(ValidationException.class, () -> service.getExecutions(USER_ID, 10, 26));
+        verifyNoInteractions(budgetRepository, transactionRepository);
+    }
+
+    private void assertMonthRange(int month, int year, LocalDate lastDay) {
+        Budget budget = buildBudget(month, year, "100000.00");
+        when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(budget));
+        when(transactionRepository.sumAmountByCategoryAndPeriod(eq(USER_ID), eq(CATEGORY_ID), any(), any()))
+                .thenReturn(BigDecimal.ZERO);
+
+        service.getExecution(USER_ID, BUDGET_ID);
+
+        verify(transactionRepository).sumAmountByCategoryAndPeriod(
+                USER_ID, CATEGORY_ID, LocalDate.of(year, month, 1), lastDay);
+    }
+
+    private void assertAmount(String expected, BigDecimal actual) {
+        assertEquals(0, new BigDecimal(expected).compareTo(actual),
+                () -> "Se esperaba " + expected + " y se obtuvo " + actual);
+    }
+
+    private CategoryAmountTotal total(Long categoryId, String amount) {
+        return new CategoryAmountTotal() {
+            @Override
+            public Long getCategoryId() {
+                return categoryId;
+            }
+
+            @Override
+            public BigDecimal getTotal() {
+                return new BigDecimal(amount);
+            }
+        };
+    }
+
+    private Budget buildBudgetOf(Long id, Long categoryId, String categoryName, String cap) {
+        return Budget.builder()
+                .id(id)
+                .accessAccount(buildOwner())
+                .category(Category.builder().id(categoryId).name(categoryName).type('G').build())
+                .month(10)
+                .year(2026)
+                .capAmount(new BigDecimal(cap))
+                .build();
     }
 
     private AccessAccount buildOwner() {

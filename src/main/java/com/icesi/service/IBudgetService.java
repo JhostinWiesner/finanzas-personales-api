@@ -1,6 +1,7 @@
 package com.icesi.service;
 
 import com.icesi.model.Budget;
+import com.icesi.service.result.BudgetExecution;
 
 import java.util.List;
 
@@ -15,4 +16,8 @@ public interface IBudgetService {
     Budget update(Long accessAccountId, Long id, Budget changes);
 
     void delete(Long accessAccountId, Long id);
+
+    BudgetExecution getExecution(Long accessAccountId, Long id);
+
+    List<BudgetExecution> getExecutions(Long accessAccountId, Integer month, Integer year);
 }

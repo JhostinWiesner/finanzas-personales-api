@@ -226,7 +226,7 @@ public interface IBudgetService {
 | `update` | RN-07, RN-13 | `findById`; copia solo `capAmount`. | `@Transactional` |
 | `delete` | RN-12 | `findById`; borra el presupuesto. | `@Transactional` |
 | `getExecution` | RN-08, RN-09, RN-15 | `findById`; consumido con `sumAmountByCategoryAndPeriod` del mes y año del presupuesto; arma `BudgetExecution`. | readOnly |
-| `getExecutions` | RN-08, RN-15, RN-17 | `month` o `year` nulos → mes en curso; validación de rango. Carga los presupuestos del periodo; sin ninguno devuelve lista vacía sin consultar movimientos; con ellos, una sola consulta agrupada. | readOnly |
+| `getExecutions` | RN-08, RN-15, RN-17 | Cada `month` o `year` nulo se completa con el valor en curso (C-09); validación de rango. Carga los presupuestos del periodo; ordena por nombre de categoría (C-08); sin ninguno devuelve lista vacía sin consultar movimientos; con ellos, una sola consulta agrupada. | readOnly |
 | `getSuggestions` | RN-10, RN-16 | `month` o `year` nulos → mes en curso. Si el mes ya tiene algún presupuesto → lista vacía. Si no, toma los de `YearMonth.minusMonths(1)` (diciembre del año previo para enero), omite categorías que el usuario no puede ver y mapea a `BudgetSuggestion`. No inserta. | readOnly |
 | `confirmSuggestions` | RN-03 a RN-06, RN-11, RN-14 | Valida cada propuesta antes de guardar: categoría repetida en la lista → `ConflictException`; categoría no visible → `EntityNotFoundException`; categoría `I` → `ValidationException`; presupuesto ya existente → `ConflictException`. Cualquier excepción revierte toda la transacción; `saveAll` al final. | `@Transactional` |
 
@@ -270,7 +270,7 @@ Ninguno. La cadena `@Order(1)` ya exige autenticación en `/rest/**` y el permis
 | `getExecution` ajeno | CA-21 | `EntityNotFoundException` |
 | `getExecutions` con presupuestos, usa la consulta agrupada | CA-23, RN-17 | una entrada por presupuesto; categoría sin gastos con 0 |
 | `getExecutions` sin presupuestos | CA-24 | lista vacía y sin consultar movimientos |
-| `getExecutions` sin mes ni año | CA-25 | usa el mes en curso |
+| `getExecutions` sin mes ni año, o con solo uno | CA-25, C-09 | completa lo que falta con el mes y el año en curso |
 | `getSuggestions` del mes sin presupuestos | CA-26, RN-10 | propuestas del mes anterior; no guarda |
 | `getSuggestions` con el mes ya presupuestado | CA-27, RN-16 | lista vacía |
 | `getSuggestions` con mes anterior vacío | CA-28 | lista vacía |

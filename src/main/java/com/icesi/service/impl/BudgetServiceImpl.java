@@ -9,7 +9,10 @@ import com.icesi.model.Category;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IBudgetRepository;
 import com.icesi.repository.ICategoryRepository;
+import com.icesi.repository.ITransactionRepository;
+import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.IBudgetService;
+import com.icesi.service.result.BudgetExecution;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -17,8 +20,16 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,8 +41,11 @@ public class BudgetServiceImpl implements IBudgetService {
     private static final int MAX_MONTH = 12;
     private static final int MIN_YEAR = 1000;
     private static final int MAX_YEAR = 9999;
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final IBudgetRepository budgetRepository;
+    private final ITransactionRepository transactionRepository;
     private final ICategoryRepository categoryRepository;
     private final IAccessAccountRepository accountRepository;
 
@@ -94,6 +108,48 @@ public class BudgetServiceImpl implements IBudgetService {
     public void delete(Long accessAccountId, Long id) {
         Budget existing = findById(accessAccountId, id);
         budgetRepository.delete(existing);
+    }
+
+    @Override
+    public BudgetExecution getExecution(Long accessAccountId, Long id) {
+        Budget budget = findById(accessAccountId, id);
+        YearMonth period = YearMonth.of(budget.getYear(), budget.getMonth());
+        BigDecimal consumed = transactionRepository.sumAmountByCategoryAndPeriod(
+                accessAccountId, budget.getCategory().getId(), period.atDay(1), period.atEndOfMonth());
+        return buildExecution(budget, consumed);
+    }
+
+    @Override
+    public List<BudgetExecution> getExecutions(Long accessAccountId, Integer month, Integer year) {
+        validatePeriod(month, year);
+        YearMonth period = resolvePeriod(month, year);
+        List<Budget> budgets = budgetRepository.findByAccessAccount_IdAndMonthAndYear(
+                accessAccountId, period.getMonthValue(), period.getYear());
+        if (budgets.isEmpty()) {
+            return List.of();
+        }
+        List<Long> categoryIds = budgets.stream().map(budget -> budget.getCategory().getId()).toList();
+        Map<Long, BigDecimal> consumedByCategory = transactionRepository.sumAmountByCategoriesAndPeriod(
+                        accessAccountId, categoryIds, period.atDay(1), period.atEndOfMonth())
+                .stream()
+                .collect(Collectors.toMap(CategoryAmountTotal::getCategoryId, CategoryAmountTotal::getTotal));
+        return budgets.stream()
+                .sorted(Comparator.comparing(budget -> budget.getCategory().getName()))
+                .map(budget -> buildExecution(budget,
+                        consumedByCategory.getOrDefault(budget.getCategory().getId(), BigDecimal.ZERO)))
+                .toList();
+    }
+
+    private BudgetExecution buildExecution(Budget budget, BigDecimal consumed) {
+        BigDecimal cap = budget.getCapAmount();
+        BigDecimal percentage = consumed.multiply(HUNDRED).divide(cap, 2, RoundingMode.HALF_UP);
+        return new BudgetExecution(budget.getId(), budget.getCategory().getId(), budget.getCategory().getName(),
+                budget.getMonth(), budget.getYear(), cap, consumed, cap.subtract(consumed), percentage);
+    }
+
+    private YearMonth resolvePeriod(Integer month, Integer year) {
+        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        return YearMonth.of(year != null ? year : current.getYear(), month != null ? month : current.getMonthValue());
     }
 
     private void validatePeriod(Integer month, Integer year) {

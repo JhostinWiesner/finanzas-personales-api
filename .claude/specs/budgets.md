@@ -82,7 +82,7 @@ Como USER quiero ver la ejecución de todos mis presupuestos de un mes para tene
 
 - **CA-23** — Dado un usuario con presupuestos en un mes, cuando consulta la ejecución de ese mes y año, entonces recibe `200` con una entrada por presupuesto, cada una con tope, consumido, disponible y porcentaje.
 - **CA-24** — Dado un mes sin presupuestos, cuando consulta su ejecución, entonces recibe `200` con una lista vacía.
-- **CA-25** — Dado que no indica mes y año, cuando consulta la ejecución, entonces se usa el mes y el año en curso.
+- **CA-25** — Dado que no indica mes ni año, o indica solo uno de los dos, cuando consulta la ejecución, entonces lo que falta se completa con el valor en curso (el mes dado con el año en curso, o el año dado con el mes en curso).
 
 ### HU-06: Recibir una sugerencia desde el mes anterior
 Como USER quiero que al empezar un mes sin presupuestos se me sugieran los del mes anterior para no tener que escribirlos de nuevo.
@@ -127,7 +127,7 @@ Como USER quiero confirmar la sugerencia, con los cambios que le haga, para crea
 | RN-14 | El periodo no tiene restricción de fecha: mes de 1 a 12 y año de 4 dígitos. | C-02 |
 | RN-15 | El porcentaje de avance se devuelve con 2 decimales y sin tope en 100. | C-07 |
 | RN-16 | Si el mes consultado tiene al menos un presupuesto propio, no hay sugerencia, aunque falten categorías. En la sugerencia se omiten las categorías que el usuario ya no puede ver. | C-03, C-05 |
-| RN-17 | La ejecución de un mes es una lista simple, una entrada por presupuesto, sin totales del mes. | C-06 |
+| RN-17 | La ejecución de un mes es una lista simple, una entrada por presupuesto, sin totales del mes y ordenada por nombre de categoría. | C-06, C-08 |
 
 ## 5. Datos calculados
 
@@ -192,3 +192,21 @@ Ninguna.
 **Cambios pendientes fuera de la spec** (requieren confirmación)
 
 - `prd.md` y `conventions.md`: listar también la ruta de ejecución mensual y la de sugerencia bajo `/rest/budgets` (hoy solo figura `/rest/budgets/{id}/execution`).
+
+### Ronda 2 — 2026-11-07
+
+Surgieron durante `budgets T03`, al implementar la ejecución mensual.
+
+| # | Pregunta | Opciones consideradas | Decisión | Afecta a |
+|---|----------|-----------------------|----------|----------|
+| C-08 | ¿En qué orden se devuelve la ejecución de un mes? | A) Por nombre de categoría · B) Por porcentaje de avance · C) Por id | A. Por nombre de categoría, igual que el listado dentro de un mes. | HU-05, CA-23, RN-17 |
+| C-09 | Si solo llega uno de `month` y `year`, ¿qué se hace? | A) Completar lo que falta con el valor en curso · B) Ignorar ambos y usar el mes en curso · C) Responder `400` | A. Cada parámetro ausente toma el valor actual. | HU-05, HU-06, CA-25, RN-17 |
+
+**Cambios aplicados a la spec**
+
+- CA-25 reescrito para cubrir el caso de un solo parámetro.
+- RN-17 precisa el orden por nombre de categoría.
+
+**Cambios pendientes fuera de la spec** (requieren confirmación)
+
+- Ninguno.
