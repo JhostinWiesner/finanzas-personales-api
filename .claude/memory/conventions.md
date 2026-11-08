@@ -121,6 +121,8 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) van en el servicio, no en `@PreAuthorize`.
 
+**Categorías globales (M2).** `categories` entra por `FINANCE_WRITE` y la distinción global/propia se aplica en el servicio, porque una cuenta puede tener los roles ADMIN y USER a la vez (el filtro JWT carga los roles de la base en cada petición). `POST /rest/categories` recibe `global` (por defecto `false`); `global: true` exige ADMIN y, si no lo es, el servicio lanza `AccessDeniedException` (403). El controlador calcula `admin` buscando `ROLE_ADMIN` en las autoridades y lo pasa al servicio. Un USER sobre una global recibe 403; una categoría propia de otro usuario es siempre 404, también para un ADMIN. Como la restricción única no cubre `NULL`, el nombre único entre globales se valida en el servicio (sin distinguir mayúsculas).
+
 ## DTOs
 
 - Java `record` en `dto/request` y `dto/response`.
@@ -167,7 +169,10 @@ Igual que `exercise-rest.postman_collection.json` del proyecto de ejemplo:
 - Una sola colección `Finanzas Personales API` en `src/test/postman/finanzas-personales.postman_collection.json`.
 - **Variables de colección** (no environments aparte): `baseUrl` (`http://localhost:8080/finanzas-personales`), `adminEmail`, `adminPassword`, `userEmail`, `userPassword`, `tokenAdmin`, `tokenUser` y un id por recurso creado (`accountId`, `categoryId`, `transactionId`, ...). Las rutas se escriben completas: `{{baseUrl}}/rest/accounts`.
 - Cada request lleva su header `Authorization: Bearer {{tokenUser}}` (o `{{tokenAdmin}}`).
-- Carpetas en orden de ejecución: `0 - Login` (guarda `tokenAdmin` y `tokenUser`) y luego una carpeta por feature, cada una con `Casos felices` y `Casos de error`.
+- Carpetas en orden de módulo, numeradas y en español: `0 - Login`, `1 - Cuentas y categorías`, `2 - Movimientos`, `3 - Presupuestos`, `4 - Deudas`, `5 - Planes de ahorro`, `6 - Reportes`, `7 - Perfil`. Cada una con `Casos felices` y `Casos de error`.
+- **Todos los logins van en `0 - Login`** (admin, usuario, usuario sin permisos), que guarda `tokenAdmin`, `tokenUser` y `tokenNoPermissions`. Ninguna carpeta de módulo hace login ni depende de variables que cree otra carpeta de módulo: cada una calcula sus fechas en su propio pre-request y crea lo que necesita.
+- Los pasos que no son el caso probado se rotulan: `Preparar: ...` (crea datos para un caso), `Verificar: ...` (comprueba un efecto) y `Limpieza: ...` (borra lo creado).
+- Variables: los ids que crea una carpeta llevan el prefijo de su módulo si el nombre podría repetirse en otra (`accTransactionId` en cuentas, `transactionId` en movimientos). Los ids de `data.sql` son variables con prefijo `seed` (`seedUserAccountId`, `seedGlobalCategoryId`, `seedAccountTypeId`) o sufijo `OtroUsuario` (`accountIdOtroUsuario`, `recurringIdOtroUsuario`); no se escriben ids a mano en URLs ni bodies.
 - Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.collectionVariables.set`. Los recursos creados se eliminan al final de su carpeta. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
 - Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario).
 - Trabajo en equipo: workspace compartido de Postman, una carpeta por responsable; nadie edita a mano el JSON exportado.

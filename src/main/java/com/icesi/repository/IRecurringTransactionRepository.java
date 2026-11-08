@@ -16,6 +16,10 @@ public interface IRecurringTransactionRepository extends JpaRepository<Recurring
 
     Optional<RecurringTransaction> findByIdAndFinancialAccount_AccessAccount_Id(Long id, Long accessAccountId);
 
+    boolean existsByFinancialAccount_Id(Long financialAccountId);
+
+    boolean existsByCategory_Id(Long categoryId);
+
     @EntityGraph(attributePaths = {"financialAccount", "category"})
     List<RecurringTransaction> findByFinancialAccount_AccessAccount_IdOrderByNextDateAsc(Long accessAccountId);
 
