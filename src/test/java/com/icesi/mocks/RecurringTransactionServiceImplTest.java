@@ -63,13 +63,35 @@ class RecurringTransactionServiceImplTest {
     private RecurringTransactionServiceImpl service;
 
     @Test
-    @DisplayName("CA-20: findAll retorna solo los recurrentes del usuario")
+    @DisplayName("CA-20 / CA-17: findAll sin estado retorna todos los recurrentes del usuario")
     void findAllReturnsOwnRecurrings() {
         List<RecurringTransaction> expected = List.of(buildRecurring(), buildRecurring());
         when(recurringRepository.findByFinancialAccount_AccessAccount_IdOrderByNextDateAsc(USER_ID))
                 .thenReturn(expected);
 
-        assertSame(expected, service.findAll(USER_ID));
+        assertSame(expected, service.findAll(USER_ID, null));
+        verify(recurringRepository, never())
+                .findByFinancialAccount_AccessAccount_IdAndStatusOrderByNextDateAsc(any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-16 / RN-06: findAll con estado A consulta solo los activos del usuario")
+    void findAllFiltersByStatus() {
+        List<RecurringTransaction> expected = List.of(buildRecurring());
+        when(recurringRepository.findByFinancialAccount_AccessAccount_IdAndStatusOrderByNextDateAsc(USER_ID, 'A'))
+                .thenReturn(expected);
+
+        assertSame(expected, service.findAll(USER_ID, 'A'));
+        verify(recurringRepository, never()).findByFinancialAccount_AccessAccount_IdOrderByNextDateAsc(any());
+    }
+
+    @Test
+    @DisplayName("CA-18 / RN-13: findAll con un estado distinto de A, S o B lanza ValidationException")
+    void findAllRejectsInvalidStatus() {
+        ValidationException ex = assertThrows(ValidationException.class, () -> service.findAll(USER_ID, 'X'));
+
+        assertEquals("El estado debe ser A, S o B.", ex.getMessage());
+        verifyNoInteractions(recurringRepository);
     }
 
     @Test

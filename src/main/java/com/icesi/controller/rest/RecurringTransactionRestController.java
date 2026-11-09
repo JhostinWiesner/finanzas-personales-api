@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -40,8 +41,9 @@ public class RecurringTransactionRestController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('FINANCE_READ')")
-    public List<RecurringTransactionResponse> findAll(@AuthenticationPrincipal SecurityUser user) {
-        return recurringService.findAll(user.getId()).stream()
+    public List<RecurringTransactionResponse> findAll(@AuthenticationPrincipal SecurityUser user,
+                                                      @RequestParam(required = false) Character status) {
+        return recurringService.findAll(user.getId(), status).stream()
                 .map(recurringMapper::entityToDto)
                 .toList();
     }

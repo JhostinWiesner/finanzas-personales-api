@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface IRecurringTransactionService {
 
-    List<RecurringTransaction> findAll(Long accessAccountId);
+    List<RecurringTransaction> findAll(Long accessAccountId, Character status);
 
     RecurringTransaction findById(Long accessAccountId, Long id);
 
