@@ -54,3 +54,4 @@
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
 | T01 | `27ec0be` | `ITransactionRepository` (3 consultas), `CategoryExpenseTotal`, `MonthTypeAmountTotal`, `TransactionReportQueriesTest` | 10 | Ninguna en el código. El build sin variables de entorno falla en `AuthRestControllerIntegrationTest.loginSuccess` por codificación: la corrección `spring.sql.init.encoding=UTF-8` está en `budgets` (PR #23) y aún no en `develop`. Con `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8`: 680 pruebas, 0 fallos. |
+| T02 | `e389677` | `IDebtRepository` (`findPendingDueUntil`), `UpcomingDebtView`, `DebtReportQueriesTest` | 6 | Ninguna. Los parámetros llevan `@Param`, como el resto de `IDebtRepository` (el plan los omite). Con `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8`: 686 pruebas, 0 fallos. |

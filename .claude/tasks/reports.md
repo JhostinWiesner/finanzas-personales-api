@@ -13,7 +13,7 @@
 ## Progreso
 
 - [x] T01 — Consultas de movimientos para reportes
-- [ ] T02 — Consulta de deudas próximas a vencer [P]
+- [x] T02 — Consulta de deudas próximas a vencer [P]
 - [ ] T03 — Consultas de aportes propios [P]
 - [ ] T04 — `ReportService`: distribución de gastos y comparación de ingresos y gastos
 - [ ] T05 — `ReportService`: evolución del ahorro
