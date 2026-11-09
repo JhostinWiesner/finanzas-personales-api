@@ -20,7 +20,7 @@
 - [x] T07 — Verificación final (primera entrega, T01 a T06)
 - [x] T08 — Documentar con Swagger los movimientos y los recurrentes (11 operaciones)
 - [x] T09 — Documentar con Swagger los presupuestos (9 operaciones)
-- [ ] T10 — Documentar con Swagger los reportes (4 operaciones)
+- [x] T10 — Documentar con Swagger los reportes (4 operaciones)
 - [ ] T11 — Verificación final de la documentación (HU-05)
 
 **Orden.** T01 va primero. T02 y T04 requieren T01. T03 y T05 no dependen de ninguna otra tarea; para evitar conflictos en `TransactionServiceImpl`, T03 conviene hacerla después de T02. T06 requiere T02, T04 y T05.

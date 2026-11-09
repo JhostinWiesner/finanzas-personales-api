@@ -30,9 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Pruebas del descriptor OpenAPI y de la interfaz de documentación.
  *
- * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 53 de once controladores (las 33 de A
- * y las 20 de movimientos, recurrentes y presupuestos de B).
- * Las 38 operaciones restantes de los controladores de B y C aparecen en el descriptor (springdoc las descubre) pero bajo
+ * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 57 de doce controladores (las 33 de A
+ * y las 24 de movimientos, recurrentes, presupuestos y reportes de B).
+ * Las 34 operaciones restantes de los controladores de C aparecen en el descriptor (springdoc las descubre) pero bajo
  * grupos con el nombre automático de springdoc (por ejemplo {@code budget-rest-controller}), sin resumen y sin
  * requisito de seguridad, hasta que cada responsable las anote en sus features
  * {@code review-*}. Cuando lo hagan, agregan sus filas a la tabla y las comprobaciones de totales de esta clase
@@ -195,6 +195,10 @@ class OpenApiDocsIntegrationTest {
         ops.add(op("GET", "/rest/budgets/execution", true, "200", "400", "401", "403"));
         ops.add(op("GET", "/rest/budgets/suggestions", true, "200", "400", "401", "403"));
         ops.add(op("POST", "/rest/budgets/suggestions/confirm", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/reports/monthly-summary", true, "200", "401", "403"));
+        ops.add(op("GET", "/rest/reports/expenses-by-category", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/reports/income-vs-expenses", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/reports/savings-evolution", true, "200", "400", "401", "403"));
         // </expected-rows>
         return ops;
     }
@@ -227,25 +231,25 @@ class OpenApiDocsIntegrationTest {
     private static final Set<String> EXPECTED_TAGS = Set.of(
             "Autenticación", "Catálogos públicos", "Perfil propio", "Tipos de cuenta",
             "Cuentas financieras", "Categorías", "Monedas", "Programas académicos",
-            "Movimientos", "Movimientos recurrentes", "Presupuestos");
+            "Movimientos", "Movimientos recurrentes", "Presupuestos", "Reportes");
 
     @Test
-    @DisplayName("CA-01 / CA-03 / CA-32: las 53 operaciones de los once controladores anotados están en el descriptor (47 protegidas y 6 públicas)")
+    @DisplayName("CA-01 / CA-03 / CA-32: las 57 operaciones de los doce controladores anotados están en el descriptor (51 protegidas y 6 públicas)")
     void documentedOperationsAreAllThoseOfTheAnnotatedControllers() throws Exception {
         List<Op> operations = expected();
-        assertEquals(53, operations.size(), "operaciones esperadas");
-        assertEquals(47, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
+        assertEquals(57, operations.size(), "operaciones esperadas");
+        assertEquals(51, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
         assertEquals(6, operations.stream().filter(op -> !op.secured()).count(), "operaciones públicas");
-        assertEquals(53, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
+        assertEquals(57, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
         for (Op operation : operations) {
             operationOf(operation);
         }
     }
 
     @Test
-    @DisplayName("CA-04 / CA-37: el descriptor declara las once etiquetas, cada una con descripción en español")
+    @DisplayName("CA-04 / CA-37: el descriptor declara las doce etiquetas, cada una con descripción en español")
     @SuppressWarnings("unchecked")
-    void describesTheElevenControllerGroups() throws Exception {
+    void describesTheTwelveControllerGroups() throws Exception {
         List<Map<String, Object>> tags = (List<Map<String, Object>>) descriptor().get("tags");
 
         assertEquals(EXPECTED_TAGS, tags.stream().map(tag -> (String) tag.get("name")).collect(java.util.stream.Collectors.toSet()));
