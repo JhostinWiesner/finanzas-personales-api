@@ -48,7 +48,7 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 | `user-profile` | [spec](.claude/specs/user-profile.md) | [plan](.claude/plan/user-profile.md) | [tareas](.claude/tasks/user-profile.md) | T01–T09 verificados (815 pruebas en verde; colección completa en Newman: 143 requests, 0 fallos). Cierre de entrega pendiente. |
 
-| `review-accounts` | [spec](.claude/specs/review-accounts.md) | [plan](.claude/plan/review-accounts.md) | [tareas](.claude/tasks/review-accounts.md) | Plan aprobado; tareas T01–T13 pendientes. |
+| `review-accounts` | [spec](.claude/specs/review-accounts.md) | [plan](.claude/plan/review-accounts.md) | [tareas](.claude/tasks/review-accounts.md) | T01–T13 verificados (1014 pruebas en verde; colección completa en Newman: 240 requests, 0 fallos). Cierre de entrega pendiente. |
 
 Informe de ejecución de `user-profile`: [user-profile-report](.claude/tasks/user-profile-report.md).
 

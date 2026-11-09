@@ -5,7 +5,7 @@
 | Slug | `review-accounts` |
 | Módulo | M1 (catálogos) y M2 (saldo) |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-09 |
 | Fuentes | `docs/modelo_datos.md` §M1 (`currencies`, `academic_programs`, `user_settings`) y §M2 (fórmula del saldo); `.claude/memory/prd.md` (revisión contra el enunciado, RF11); `.claude/memory/conventions.md`; entidades `Currency`, `AcademicProgram` y `FinancialAccount`; specs `accounts-categories` y `user-profile`; indicaciones de la persona en la petición |
 

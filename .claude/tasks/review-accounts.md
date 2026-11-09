@@ -6,7 +6,7 @@
 | Plan | [`plan/review-accounts.md`](../plan/review-accounts.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-review-accounts` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`accounts-categories` y `user-profile` ya están implementados) |
 
 Orden y paralelismo: T01 (repositorios) → {consolidado: T02 → T03 → T04} y {monedas: T05 → T06 → T07} y {programas: T08 → T09 → T10}. Las tres cadenas solo dependen de T01 y no se tocan entre sí (monedas y programas comparten únicamente `PublicCatalogRestController` y `PublicCatalogRestControllerTest`, por eso T07 va antes que T10). T11 y T12 (Postman) necesitan el código de su cadena. T13 cierra.
@@ -25,7 +25,7 @@ Orden y paralelismo: T01 (repositorios) → {consolidado: T02 → T03 → T04} y
 - [x] T10 — Controladores de programas académicos (E6–E9)
 - [x] T11 — Postman: consolidado en `1 - Cuentas y categorías`
 - [x] T12 — Postman: catálogos en `7 - Perfil`
-- [ ] T13 — Verificación final
+- [x] T13 — Verificación final
 
 ---
 
@@ -359,12 +359,12 @@ Orden y paralelismo: T01 (repositorios) → {consolidado: T02 → T03 → T04} y
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Colección de Postman completa ejecutada con Newman / Collection Runner sobre una base recién iniciada, sin fallos.
-- [ ] (Solo si `rest-docs` ya está en `develop`) Los endpoints nuevos aparecen documentados en `/finanzas-personales/swagger-ui.html`.
-- [ ] El login y las pantallas del MVC siguen funcionando (el registro del MVC sigue listando monedas y programas).
-- [ ] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
-- [ ] `architecture.md`: actualizar los mappers de catálogo (ya no son «solo `entityToDto`»), agregar `BalanceMapper`, `ConsolidatedBalance`, los dos controladores nuevos y la fila de `review-accounts` (cambio propuesto en el plan §7; **requiere confirmación de la persona**).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
+- [x] `./mvnw clean verify` en verde.
+- [x] Colección de Postman completa ejecutada con Newman / Collection Runner sobre una base recién iniciada, sin fallos.
+- [x] (N/A: `rest-docs` sigue pendiente) Documentación en Swagger.
+- [x] El login y las pantallas del MVC siguen funcionando (el registro del MVC sigue listando monedas y programas).
+- [x] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
+- [x] `architecture.md`: actualizar los mappers de catálogo (ya no son «solo `entityToDto`»), agregar `BalanceMapper`, `ConsolidatedBalance`, los dos controladores nuevos y la fila de `review-accounts` (confirmado por la persona).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
 
 **Commit:** `chore(review-accounts): verify feature and update memory (review-accounts T13)` (solo si hubo cambios)

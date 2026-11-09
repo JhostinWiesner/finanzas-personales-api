@@ -73,3 +73,40 @@ Los commits quedan **pendientes**: la persona commitea tras revisar (no se hace 
 | T12 | pendiente | 1 (el mismo JSON) | 13 requests felices (`16a`–`16m`) y 33 de error (`31a`–`31zg`) en la carpeta 7 | Se agregaron las verificaciones `16k` y `16m` (la moneda y el programa eliminados responden 404) y se numeraron las letras de forma continua; 15 variables de colección nuevas. Edición del JSON con un script (lee, inserta y escribe con el mismo formato de 2 espacios); sin cambios en las demás carpetas. |
 
 Evidencia de T11 y T12: colección completa con Newman 6 sobre la app recién iniciada en `dev` (`./mvnw spring-boot:run`): 240 requests, 487 aserciones, 0 fallos; segunda corrida seguida sobre la misma base: igual resultado, y el catálogo queda en COP/EUR/USD y 5 programas (las limpiezas funcionan).
+| T13 | pendiente | 5 (`architecture.md`, spec, plan, tasks, informe) | — | Ninguna. `architecture.md` se actualizó con la confirmación de la persona. |
+
+## 3. Resultado
+
+| Verificación | Resultado |
+|--------------|-----------|
+| `./mvnw clean verify` | OK |
+| Cobertura de servicios tocados (JaCoCo) | `CurrencyServiceImpl` 33/33 líneas y 18/18 ramas; `AcademicProgramServiceImpl` 25/25 y 12/12; `BalanceServiceImpl` 18/18 líneas y 1/2 ramas (la rama que falta es el `null` de `scale`, anterior al feature) |
+| Pruebas totales / nuevas | 1014 / 65 (949 al iniciar el feature) |
+| Colección de Postman con Newman (app recién iniciada en `dev`) | 240 requests, 487 aserciones, 0 fallos; segunda corrida seguida sobre la misma base con el mismo resultado y el catálogo intacto (COP, EUR, USD y 5 programas). 55 requests son de este feature |
+| Swagger (solo si `rest-docs` ya está en `develop`) | N/A: `rest-docs` sigue pendiente |
+| MVC sin regresiones | OK por pruebas (`AuthController`, `MvcExceptionHandler` y el resto de `controller/mvc` pasan sin cambios); `CurrencyServiceImpl.findAll` y `AcademicProgramServiceImpl.findAll`, que usa el formulario de registro del MVC, no cambiaron. No se hizo una comprobación manual en el navegador. |
+
+## 4. Trazabilidad final
+
+| HU / RN | Endpoint(s) | Prueba(s) | Request(s) de Postman |
+|---------|-------------|-----------|-----------------------|
+| HU-01, RN-01, RN-02, RN-03 | E1 `GET /rest/accounts/balance` | `BalanceServiceImplTest` (consolidado ×4), `BalanceMapperTest`, `FinancialAccountRestControllerTest` (consolidado ×5), `FinancialAccountRepositoryTest.listsOnlyOwnActiveAccountsById` | `13a`–`13e`, `E34`–`E37` |
+| HU-02, RN-05 | `GET /rest/public/currencies`, E2 | `PublicCatalogRestControllerTest`, `CurrencyServiceImplTest.findByCode...` | `16a`, `16b`, `31a`, `31b` |
+| HU-03, RN-05 a RN-10, RN-14 | E3, E4, E5 | `CurrencyServiceImplTest`, `CurrencyRestControllerTest`, `CatalogMappersTest`, `CatalogUsageQueriesTest` | `16d`–`16f`, `16j`, `16k`, `31d`–`31s` |
+| HU-04 | `GET /rest/public/academic-programs`, E6 | `PublicCatalogRestControllerTest` | `16c`, `16i`, `16m`, `31c` |
+| HU-05, RN-11, RN-12, RN-14 | E7, E8, E9 | `AcademicProgramServiceImplTest`, `AcademicProgramRestControllerTest`, `CatalogMappersTest`, `CatalogUsageQueriesTest` | `16g`, `16h`, `16l`, `31t`–`31zg` |
+| RN-04 | todos los de escritura | `*RestControllerTest` (USER → 403, sin token → 401) | `31d`–`31g`, `31t`–`31w` |
+| RN-13 | todos | `RestExceptionHandler` existente | `PROBLEM` en los casos de error |
+
+## 5. Hallazgos y pendientes
+
+- El literal `"COP"` está ahora en cuatro sitios (`UserSettingsServiceImpl`, `AccessAccountServiceImpl`, `RegisterForm` del MVC y `CurrencyServiceImpl`). Conviene una constante compartida en un feature futuro; no se tocó porque el MVC y los servicios existentes quedaban fuera de las tareas.
+- La unicidad del nombre del programa sin distinguir mayúsculas se valida en el servicio; la restricción de la base distingue mayúsculas. Dos `POST` simultáneos con la misma capitalización caen en la restricción (409 por `DataIntegrityViolationException`), pero dos con capitalización distinta podrían coexistir. Riesgo bajo (catálogo de ADMIN); un índice único sobre `LOWER(name)` exigiría cambiar el modelo.
+- El consolidado hace una consulta de cuenta, de movimientos y de aportes por cada cuenta activa (N consultas). Aceptado en el plan por reutilizar `getBalance`.
+- Anotaciones de Swagger de los controladores nuevos: pendientes de `rest-docs`.
+- Newman no estaba instalado; se usó `npx newman@6`.
+
+## 6. Cambios en la memoria
+
+- `architecture.md`: filas de `repository`, `service`, `service/result`, `controller/rest`, `dto/request`/`dto/response` y `mapper` (los mappers de catálogo ya no son «solo `entityToDto`», se agregó `BalanceMapper`); cadena de la API (rutas públicas por código e id y escritura ADMIN fuera de `/rest/public`); y la tabla de datos calculados (saldo consolidado).
+- `conventions.md`: ya se había actualizado en la clarificación (rutas base y matriz de autorización).

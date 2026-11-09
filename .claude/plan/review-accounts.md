@@ -6,7 +6,7 @@
 | Spec | [`specs/review-accounts.md`](../specs/review-accounts.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-review-accounts` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-09 |
 
 ## 1. Resumen y trazabilidad
