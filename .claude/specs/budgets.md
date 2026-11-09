@@ -161,7 +161,7 @@ Como USER quiero confirmar la sugerencia, con los cambios que le haga, para crea
 
 ## 8. Fuera de alcance
 
-- La alerta de "tope superado o por superarse": es presentación del frontend a partir del porcentaje y el disponible (`docs/modelo_datos.md` §M4).
+- ~~La alerta de "tope superado o por superarse": es presentación del frontend.~~ Reemplazado: la ejecución devuelve el nivel de alerta y el exceso, según la spec `review-transactions-budgets` (HU-03, RN-07 y RN-08).
 - Cambios al modelo de datos.
 - Presupuestos sobre categorías de ingreso.
 - Copiar presupuestos automáticamente sin confirmación.

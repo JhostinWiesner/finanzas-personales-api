@@ -9,6 +9,7 @@ import com.icesi.dto.response.MonthlySavingsResponse;
 import com.icesi.dto.response.MonthlySummaryResponse;
 import com.icesi.dto.response.SavingsEvolutionResponse;
 import com.icesi.dto.response.UpcomingDebtResponse;
+import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
@@ -40,7 +41,8 @@ class ReportMapperTest {
         MonthlySummary summary = new MonthlySummary(11, 2026, new BigDecimal("900000.00"),
                 new BigDecimal("350000.50"), new BigDecimal("549999.50"),
                 List.of(new BudgetExecution(5L, 1L, "Alimentación", 11, 2026, new BigDecimal("300000.00"),
-                        new BigDecimal("120000.00"), new BigDecimal("180000.00"), new BigDecimal("40.00"))),
+                        new BigDecimal("120000.00"), new BigDecimal("180000.00"), new BigDecimal("40.00"),
+                        BudgetAlertLevel.OK, new BigDecimal("0.00"))),
                 List.of(new UpcomingDebt(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15),
                         new BigDecimal("50000.00"))));
 
@@ -53,7 +55,7 @@ class ReportMapperTest {
         assertEquals(new BigDecimal("549999.50"), response.balance());
         assertEquals(List.of(new BudgetExecutionResponse(5L, 1L, "Alimentación", 11, 2026,
                 new BigDecimal("300000.00"), new BigDecimal("120000.00"), new BigDecimal("180000.00"),
-                new BigDecimal("40.00"))), response.budgets());
+                new BigDecimal("40.00"), "OK", new BigDecimal("0.00"))), response.budgets());
         assertEquals(List.of(new UpcomingDebtResponse(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15),
                 new BigDecimal("50000.00"))), response.upcomingDebts());
     }

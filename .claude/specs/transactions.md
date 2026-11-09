@@ -144,7 +144,7 @@ Como responsable del saldo de cuentas (feature `accounts-categories`) quiero obt
 | RN-13 | Solo se puede confirmar un recurrente activo (`A`). | C-02 |
 | RN-14 | La próxima fecha avanza desde su valor anterior, no desde la fecha real del movimiento: `S` 7 días, `Q` 15 días, `M` 1 mes, `T` 3 meses, `SM` 6 meses y `A` 12 meses. Si el día no existe en el mes de destino, se usa el último día de ese mes. | `conventions.md` §Códigos de estado del dominio; C-03; C-04 |
 | RN-15 | No se pueden crear movimientos ni recurrentes, ni confirmar, sobre una cuenta archivada (`R`). Lo ya registrado se puede seguir consultando. | C-06 |
-| RN-16 | La fecha de un movimiento no puede ser posterior a hoy. | `docs/modelo_datos.md` §M3; C-07 |
+| RN-16 | La fecha de un movimiento no puede ser posterior a hoy. "Hoy" se calcula en America/Bogota; el listado paginado (RF15) y el filtro de recurrentes por estado (RF17) también se definen allí (spec `review-transactions-budgets`). | `docs/modelo_datos.md` §M3; C-07; spec `review-transactions-budgets` RN-10 |
 | RN-17 | Al actualizar un movimiento se pueden cambiar monto, fecha, descripción, soporte, cuenta y categoría. La referencia al recurrente de origen no se puede cambiar. | Taller 4 §3; C-08 |
 | RN-18 | Un recurrente siempre nace activo (`A`). Su estado solo cambia al actualizarlo. | C-09 |
 | RN-19 | Eliminar un movimiento no cambia la próxima fecha de su recurrente de origen. | C-10 |

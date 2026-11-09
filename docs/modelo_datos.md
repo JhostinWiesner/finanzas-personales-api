@@ -101,7 +101,7 @@ Este documento explica las decisiones de diseño detrás del modelo, además de 
 
 **Validaciones que quedan para la aplicación:**
 - Un presupuesto solo debe poder crearse sobre una categoría de tipo gasto ('G'), nunca ingreso (RF18). No se puede forzar con `CHECK` (requeriría subconsulta a `categories`); se valida en el backend.
-- La alerta de "tope superado o por superarse" (RF19) es pura lógica de presentación al cargar el panel — no requiere ninguna columna ni tabla adicional.
+- La alerta de "tope superado o por superarse" (RF19) se calcula en el backend al consultar la ejecución (nivel `OK`, `NEAR` desde el 80 % del tope o `EXCEEDED` si lo supera, y el exceso sobre el tope), sin guardarse: no requiere ninguna columna ni tabla adicional. Detalle en la spec `review-transactions-budgets`.
 - Si se quiere que el presupuesto de un mes se sugiera o copie automáticamente a partir del mes anterior, esa copia es una operación de la aplicación. Comportamiento sugerido: al detectar que el mes/año consultado no tiene ninguna fila en `budgets` para ese usuario, el backend consulta los presupuestos del mes anterior y se los presenta como **sugerencia editable** (no los inserta todavía); solo si el usuario confirma se hace el `INSERT` real con el mes/año actual. Así se evita crear presupuestos que el usuario no pidió explícitamente.
 
 ---

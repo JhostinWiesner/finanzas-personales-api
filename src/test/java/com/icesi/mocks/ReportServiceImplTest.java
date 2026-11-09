@@ -10,6 +10,7 @@ import com.icesi.repository.projection.MonthTypeAmountTotal;
 import com.icesi.repository.projection.UpcomingDebtView;
 import com.icesi.service.IBudgetService;
 import com.icesi.service.impl.ReportServiceImpl;
+import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
@@ -84,7 +85,7 @@ class ReportServiceImplTest {
         YearMonth current = YearMonth.now(BUSINESS_ZONE);
         List<BudgetExecution> executions = List.of(new BudgetExecution(5L, 1L, "Alimentación",
                 current.getMonthValue(), current.getYear(), amount("300000.00"), amount("120000.00"),
-                amount("180000.00"), amount("40.00")));
+                amount("180000.00"), amount("40.00"), BudgetAlertLevel.OK, amount("0.00")));
         stubTotals(current, "0.00", "0.00");
         when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(executions);
         when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.now(BUSINESS_ZONE).plusDays(30)))

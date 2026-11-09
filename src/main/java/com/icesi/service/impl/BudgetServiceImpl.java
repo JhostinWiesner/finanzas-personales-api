@@ -12,6 +12,7 @@ import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.IBudgetService;
+import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
 import com.icesi.service.result.BudgetSuggestion;
@@ -41,6 +42,7 @@ public class BudgetServiceImpl implements IBudgetService {
 
     private static final Character EXPENSE = 'G';
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final BigDecimal NEAR_THRESHOLD_PERCENT = BigDecimal.valueOf(80);
 
     private final IBudgetRepository budgetRepository;
     private final ITransactionRepository transactionRepository;
@@ -204,7 +206,21 @@ public class BudgetServiceImpl implements IBudgetService {
     private BudgetExecution buildExecution(Budget budget, BigDecimal consumed) {
         BigDecimal cap = budget.getCapAmount();
         BigDecimal percentage = consumed.multiply(HUNDRED).divide(cap, 2, RoundingMode.HALF_UP);
+        BigDecimal exceeded = consumed.compareTo(cap) > 0
+                ? consumed.subtract(cap).setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2);
         return new BudgetExecution(budget.getId(), budget.getCategory().getId(), budget.getCategory().getName(),
-                budget.getMonth(), budget.getYear(), cap, consumed, cap.subtract(consumed), percentage);
+                budget.getMonth(), budget.getYear(), cap, consumed, cap.subtract(consumed), percentage,
+                alertLevel(cap, consumed), exceeded);
+    }
+
+    private BudgetAlertLevel alertLevel(BigDecimal cap, BigDecimal consumed) {
+        if (consumed.compareTo(cap) > 0) {
+            return BudgetAlertLevel.EXCEEDED;
+        }
+        if (consumed.multiply(HUNDRED).compareTo(cap.multiply(NEAR_THRESHOLD_PERCENT)) >= 0) {
+            return BudgetAlertLevel.NEAR;
+        }
+        return BudgetAlertLevel.OK;
     }
 }

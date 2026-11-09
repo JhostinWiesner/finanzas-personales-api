@@ -6,7 +6,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,7 +33,7 @@ public interface ITransactionRepository
 
     @Override
     @EntityGraph(attributePaths = {"financialAccount", "category"})
-    List<Transaction> findAll(Specification<Transaction> spec, Sort sort);
+    Page<Transaction> findAll(Specification<Transaction> spec, Pageable pageable);
 
     @Query("""
             SELECT COALESCE(SUM(CASE WHEN c.type = 'I' THEN t.amount ELSE -t.amount END), 0)

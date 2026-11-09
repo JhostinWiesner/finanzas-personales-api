@@ -58,11 +58,12 @@ Informe de ejecución de M2: [accounts-categories-report](.claude/tasks/accounts
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `transactions` | [spec](.claude/specs/transactions.md) | [plan](.claude/plan/transactions.md) | [tareas](.claude/tasks/transactions.md) | Implementado y unido a `develop`. Anotaciones de Swagger pendientes de `rest-docs`. |
-| `budgets` | [spec](.claude/specs/budgets.md) | [plan](.claude/plan/budgets.md) | [tareas](.claude/tasks/budgets.md) | T01–T09 verificados; código REST completo y carpeta `3 - Presupuestos` en el JSON de Postman. PR #23 a `develop`. Anotaciones de Swagger pendientes de `rest-docs`. |
-| `reports` | [spec](.claude/specs/reports.md) | [plan](.claude/plan/reports.md) | [tareas](.claude/tasks/reports.md) | Implementado (T01–T12, 953 pruebas en verde con `clean verify`); 4 endpoints `GET /rest/reports/...` y carpeta `6 - Reportes` en el JSON de Postman (colección completa en verde con newman). Incluye `budgets` por merge de su rama mientras el PR #23 está abierto. Anotaciones de Swagger pendientes de `rest-docs`. |
+| `transactions` | [spec](.claude/specs/transactions.md) | [plan](.claude/plan/transactions.md) | [tareas](.claude/tasks/transactions.md) | Implementado y unido a `develop`. Swagger documentado en `review-transactions-budgets`. |
+| `budgets` | [spec](.claude/specs/budgets.md) | [plan](.claude/plan/budgets.md) | [tareas](.claude/tasks/budgets.md) | T01–T09 verificados; código REST completo y carpeta `3 - Presupuestos` en el JSON de Postman. Unido a `develop`. Swagger documentado en `review-transactions-budgets`. |
+| `reports` | [spec](.claude/specs/reports.md) | [plan](.claude/plan/reports.md) | [tareas](.claude/tasks/reports.md) | Implementado (T01–T12, 953 pruebas en verde con `clean verify`); 4 endpoints `GET /rest/reports/...` y carpeta `6 - Reportes` en el JSON de Postman (colección completa en verde con newman). Unido a `develop`. Swagger documentado en `review-transactions-budgets`. |
+| `review-transactions-budgets` | [spec](.claude/specs/review-transactions-budgets.md) | [plan](.claude/plan/review-transactions-budgets.md) | [tareas](.claude/tasks/review-transactions-budgets.md) | Implementado (T01–T11, 1565 pruebas en verde con `clean verify`): `GET /rest/transactions` paginado y filtrable (RF15), `?status=` en recurrentes (RF17), `alertLevel` y `exceededAmount` en la ejecución de presupuestos y en el resumen del mes (RF19), y "hoy" en America/Bogota. Además documenta con Swagger sus 4 controladores (24 operaciones): el descriptor llega a 57 operaciones documentadas y 12 etiquetas. Colección completa en verde con newman (246 requests, 509 aserciones). Cierre de entrega pendiente. |
 
-Informes de ejecución: [transactions-report](.claude/tasks/transactions-report.md), [budgets-report](.claude/tasks/budgets-report.md) y [reports-report](.claude/tasks/reports-report.md). Guía de la carpeta de movimientos: [transactions-postman](.claude/tasks/transactions-postman.md).
+Informes de ejecución: [transactions-report](.claude/tasks/transactions-report.md), [budgets-report](.claude/tasks/budgets-report.md), [reports-report](.claude/tasks/reports-report.md) y [review-transactions-budgets-report](.claude/tasks/review-transactions-budgets-report.md). Guía de la carpeta de movimientos: [transactions-postman](.claude/tasks/transactions-postman.md).
 
 ### SDD de M5 y M6 — Juan José
 
@@ -76,6 +77,12 @@ Informe parcial de ejecución de M5: [debts-report](.claude/tasks/debts-report.m
 Informe de código y verificación local de M6: [savings-plans-report](.claude/tasks/savings-plans-report.md).
 
 Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/tasks/debts-postman.md). Generada y validada con Newman por excepción autorizada; no acredita exportación de workspace.
+
+### Documentación Swagger — transversal
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `rest-docs` | [spec](.claude/specs/rest-docs.md) | [plan](.claude/plan/rest-docs.md) | [tareas](.claude/tasks/rest-docs.md) | Implementado: T01–T11 verificados (1273 pruebas en verde; colección completa en Newman: 240 requests, 0 fallos); documentación base y 8 controladores de A (33 operaciones). Daniel ya anotó los suyos en `review-transactions-budgets`; Juan José anota los suyos en `review-debts-savings`. Cierre de entrega pendiente. |
 
 ### Refactors transversales — Jhostin
 

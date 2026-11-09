@@ -3,6 +3,7 @@ package com.icesi.controller.rest;
 import com.icesi.exception.ValidationException;
 import com.icesi.security.TestSecurityUsers;
 import com.icesi.service.IReportService;
+import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
@@ -61,7 +62,8 @@ class ReportRestControllerTest {
         when(reportService.getMonthlySummary(USER_ID)).thenReturn(new MonthlySummary(11, 2026,
                 new BigDecimal("900000.00"), new BigDecimal("350000.50"), new BigDecimal("549999.50"),
                 List.of(new BudgetExecution(5L, 1L, "Alimentación", 11, 2026, new BigDecimal("300000.00"),
-                        new BigDecimal("120000.00"), new BigDecimal("180000.00"), new BigDecimal("40.00"))),
+                        new BigDecimal("120000.00"), new BigDecimal("180000.00"), new BigDecimal("40.00"),
+                        BudgetAlertLevel.OK, new BigDecimal("0.00"))),
                 List.of(new UpcomingDebt(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15),
                         new BigDecimal("50000.00")))));
 
@@ -72,6 +74,8 @@ class ReportRestControllerTest {
                 .andExpect(jsonPath("$.budgets.length()").value(1))
                 .andExpect(jsonPath("$.budgets[0].budgetId").value(5))
                 .andExpect(jsonPath("$.budgets[0].categoryName").value("Alimentación"))
+                .andExpect(jsonPath("$.budgets[0].alertLevel").value("OK"))
+                .andExpect(jsonPath("$.budgets[0].exceededAmount").value(0.00))
                 .andExpect(jsonPath("$.upcomingDebts.length()").value(1))
                 .andExpect(jsonPath("$.upcomingDebts[0].debtId").value(1))
                 .andExpect(jsonPath("$.upcomingDebts[0].counterparty").value("Carlos Ruiz"))

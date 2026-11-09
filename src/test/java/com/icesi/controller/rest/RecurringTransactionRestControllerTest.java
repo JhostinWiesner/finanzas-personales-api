@@ -80,7 +80,7 @@ class RecurringTransactionRestControllerTest {
     @Test
     @DisplayName("CA-20 / RN-01: GET lista los recurrentes del usuario autenticado con cuenta y categoría aplanadas")
     void listReturnsOwnRecurrings() throws Exception {
-        when(recurringService.findAll(USER_ID)).thenReturn(List.of(buildRecurring()));
+        when(recurringService.findAll(USER_ID, null)).thenReturn(List.of(buildRecurring()));
 
         mockMvc.perform(get(BASE).with(usuario("FINANCE_READ")))
                 .andExpect(status().isOk())
@@ -88,7 +88,40 @@ class RecurringTransactionRestControllerTest {
                 .andExpect(jsonPath("$[0].categoryName").value("Gimnasio"))
                 .andExpect(jsonPath("$[0].status").value("A"));
 
-        verify(recurringService).findAll(USER_ID);
+        verify(recurringService).findAll(USER_ID, null);
+    }
+
+    @Test
+    @DisplayName("CA-16: GET con status pasa el estado al servicio y responde 200")
+    void listFiltersByStatus() throws Exception {
+        when(recurringService.findAll(USER_ID, 'A')).thenReturn(List.of(buildRecurring()));
+
+        mockMvc.perform(get(BASE).param("status", "A").with(usuario("FINANCE_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("A"));
+
+        verify(recurringService).findAll(USER_ID, 'A');
+    }
+
+    @Test
+    @DisplayName("CA-18: GET con un status que no es un carácter responde 400")
+    void listWithMalformedStatusReturns400() throws Exception {
+        mockMvc.perform(get(BASE).param("status", "AB").with(usuario("FINANCE_READ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El valor del parámetro 'status' no es válido."));
+
+        verifyNoInteractions(recurringService);
+    }
+
+    @Test
+    @DisplayName("CA-18: GET cuando el servicio rechaza el estado responde 400 con detail")
+    void listWithInvalidStatusReturns400() throws Exception {
+        when(recurringService.findAll(USER_ID, 'X'))
+                .thenThrow(new ValidationException("El estado debe ser A, S o B."));
+
+        mockMvc.perform(get(BASE).param("status", "X").with(usuario("FINANCE_READ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El estado debe ser A, S o B."));
     }
 
     @Test

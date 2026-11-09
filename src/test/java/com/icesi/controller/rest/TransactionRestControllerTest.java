@@ -9,9 +9,15 @@ import com.icesi.security.TestSecurityUsers;
 import com.icesi.service.ITransactionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +28,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.hamcrest.Matchers.endsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -64,22 +71,97 @@ class TransactionRestControllerTest {
     }
 
     @Test
-    @DisplayName("CA-05 / RN-01: GET con filtros pasa el id del usuario autenticado y los filtros al servicio")
+    @DisplayName("CA-01 / CA-08 / RN-01: GET con filtros pasa el usuario autenticado, los filtros y la página al servicio")
     void listFiltersByAuthenticatedUser() throws Exception {
         LocalDate from = LocalDate.of(2026, 10, 1);
         LocalDate to = LocalDate.of(2026, 10, 31);
-        when(transactionService.findAll(USER_ID, 10L, from, to)).thenReturn(List.of(buildTransaction()));
+        Pageable expectedPageable = PageRequest.of(1, 5, Sort.by(Sort.Direction.ASC, "amount"));
+        when(transactionService.findAll(USER_ID, 10L, 20L, 'G', from, to, expectedPageable))
+                .thenReturn(new PageImpl<>(List.of(buildTransaction()), expectedPageable, 6));
 
         mockMvc.perform(get(BASE)
                         .param("accountId", "10")
+                        .param("categoryId", "20")
+                        .param("type", "G")
                         .param("from", "2026-10-01")
                         .param("to", "2026-10-31")
+                        .param("page", "1")
+                        .param("size", "5")
+                        .param("sort", "amount,asc")
                         .with(usuario("FINANCE_READ")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].financialAccountName").value("Cuenta principal"))
-                .andExpect(jsonPath("$[0].categoryType").value("G"));
+                .andExpect(jsonPath("$.content[0].financialAccountName").value("Cuenta principal"))
+                .andExpect(jsonPath("$.content[0].categoryType").value("G"))
+                .andExpect(jsonPath("$.page.size").value(5))
+                .andExpect(jsonPath("$.page.number").value(1))
+                .andExpect(jsonPath("$.page.totalElements").value(6))
+                .andExpect(jsonPath("$.page.totalPages").value(2));
 
-        verify(transactionService).findAll(eq(USER_ID), eq(10L), eq(from), eq(to));
+        verify(transactionService).findAll(eq(USER_ID), eq(10L), eq(20L), eq('G'), eq(from), eq(to),
+                eq(expectedPageable));
+    }
+
+    @Test
+    @DisplayName("CA-03: GET sin página, tamaño ni orden usa la página 0, 20 elementos y fecha descendente")
+    void listUsesDefaultPageable() throws Exception {
+        Pageable pageable = listAndCapturePageable();
+
+        assertEquals(0, pageable.getPageNumber());
+        assertEquals(20, pageable.getPageSize());
+        assertEquals(Sort.by(Sort.Direction.DESC, "date"), pageable.getSort());
+    }
+
+    @Test
+    @DisplayName("CA-30 / RN-11: GET con size mayor que 100 usa páginas de 100")
+    void listCapsPageSizeAt100() throws Exception {
+        assertEquals(100, listAndCapturePageable("size", "500").getPageSize());
+    }
+
+    @Test
+    @DisplayName("CA-30 / RN-11: GET con size menor que 1 usa páginas de 20")
+    void listUsesDefaultSizeWhenBelowOne() throws Exception {
+        assertEquals(20, listAndCapturePageable("size", "0").getPageSize());
+    }
+
+    @Test
+    @DisplayName("CA-30 / RN-11: GET con página negativa usa la página 0")
+    void listUsesFirstPageWhenNegative() throws Exception {
+        assertEquals(0, listAndCapturePageable("page", "-1").getPageNumber());
+    }
+
+    @Test
+    @DisplayName("CA-11: GET con un tipo que no es un carácter responde 400")
+    void listWithMalformedTypeReturns400() throws Exception {
+        mockMvc.perform(get(BASE)
+                        .param("type", "XY")
+                        .with(usuario("FINANCE_READ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El valor del parámetro 'type' no es válido."));
+
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    @DisplayName("CA-10 / CA-12: GET cuando el servicio rechaza el orden o el rango responde 400 con detail")
+    void listRejectedByServiceReturns400() throws Exception {
+        when(transactionService.findAll(eq(USER_ID), any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenThrow(new ValidationException("Solo se puede ordenar por date o amount."));
+
+        mockMvc.perform(get(BASE)
+                        .param("sort", "description,asc")
+                        .with(usuario("FINANCE_READ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Solo se puede ordenar por date o amount."));
+    }
+
+    @Test
+    @DisplayName("CA-15: GET del listado sin FINANCE_READ responde 403 y no llama al servicio")
+    void listWithoutReadPermissionReturns403() throws Exception {
+        mockMvc.perform(get(BASE).with(usuario("FINANCE_WRITE")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("No tiene permiso para realizar esta acción."));
+
+        verifyNoInteractions(transactionService);
     }
 
     @Test
@@ -264,6 +346,21 @@ class TransactionRestControllerTest {
         mockMvc.perform(delete(BASE + "/7").with(usuario("FINANCE_WRITE")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Recurso no encontrado."));
+    }
+
+    private Pageable listAndCapturePageable(String... params) throws Exception {
+        when(transactionService.findAll(eq(USER_ID), any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(Page.empty());
+        var request = get(BASE).with(usuario("FINANCE_READ"));
+        for (int i = 0; i < params.length; i += 2) {
+            request.param(params[i], params[i + 1]);
+        }
+
+        mockMvc.perform(request).andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(transactionService).findAll(eq(USER_ID), any(), any(), any(), any(), any(), captor.capture());
+        return captor.getValue();
     }
 
     private RequestPostProcessor usuario(String... permisos) {

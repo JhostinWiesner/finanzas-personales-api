@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +28,7 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
 
     private static final Character ACTIVE = 'A';
     private static final Character ARCHIVED = 'R';
+    private static final Set<Character> STATUSES = Set.of('A', 'S', 'B');
 
     private final IRecurringTransactionRepository recurringRepository;
     private final ITransactionRepository transactionRepository;
@@ -35,8 +37,15 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
     private final ITransactionService transactionService;
 
     @Override
-    public List<RecurringTransaction> findAll(Long accessAccountId) {
-        return recurringRepository.findByFinancialAccount_AccessAccount_IdOrderByNextDateAsc(accessAccountId);
+    public List<RecurringTransaction> findAll(Long accessAccountId, Character status) {
+        if (status == null) {
+            return recurringRepository.findByFinancialAccount_AccessAccount_IdOrderByNextDateAsc(accessAccountId);
+        }
+        if (!STATUSES.contains(status)) {
+            throw new ValidationException("El estado debe ser A, S o B.");
+        }
+        return recurringRepository.findByFinancialAccount_AccessAccount_IdAndStatusOrderByNextDateAsc(
+                accessAccountId, status);
     }
 
     @Override
