@@ -30,8 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Pruebas del descriptor OpenAPI y de la interfaz de documentación.
  *
- * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 33 de los ocho controladores de A.
- * Las 58 operaciones de los controladores de B y C aparecen en el descriptor (springdoc las descubre) pero bajo
+ * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 44 de diez controladores (las 33 de A
+ * y las 11 de movimientos y recurrentes de B).
+ * Las 47 operaciones restantes de los controladores de B y C aparecen en el descriptor (springdoc las descubre) pero bajo
  * grupos con el nombre automático de springdoc (por ejemplo {@code budget-rest-controller}), sin resumen y sin
  * requisito de seguridad, hasta que cada responsable las anote en sus features
  * {@code review-*}. Cuando lo hagan, agregan sus filas a la tabla y las comprobaciones de totales de esta clase
@@ -174,6 +175,17 @@ class OpenApiDocsIntegrationTest {
         ops.add(op("POST", "/rest/academic-programs", true, "201", "400", "401", "403", "409"));
         ops.add(op("PUT", "/rest/academic-programs/{id}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("DELETE", "/rest/academic-programs/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/transactions", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/transactions/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/transactions", true, "201", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/transactions/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/transactions/{id}", true, "204", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/recurring-transactions", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/recurring-transactions/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/recurring-transactions", true, "201", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/recurring-transactions/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/recurring-transactions/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/recurring-transactions/{id}/confirm", true, "201", "400", "401", "403", "404", "409"));
         // </expected-rows>
         return ops;
     }
@@ -205,25 +217,26 @@ class OpenApiDocsIntegrationTest {
     /** Etiquetas (una por controlador anotado) con las que debe aparecer cada grupo en la interfaz. */
     private static final Set<String> EXPECTED_TAGS = Set.of(
             "Autenticación", "Catálogos públicos", "Perfil propio", "Tipos de cuenta",
-            "Cuentas financieras", "Categorías", "Monedas", "Programas académicos");
+            "Cuentas financieras", "Categorías", "Monedas", "Programas académicos",
+            "Movimientos", "Movimientos recurrentes");
 
     @Test
-    @DisplayName("CA-01 / CA-03: las 33 operaciones de los ocho controladores anotados están en el descriptor (27 protegidas y 6 públicas)")
+    @DisplayName("CA-01 / CA-03 / CA-32: las 44 operaciones de los diez controladores anotados están en el descriptor (38 protegidas y 6 públicas)")
     void documentedOperationsAreAllThoseOfTheAnnotatedControllers() throws Exception {
         List<Op> operations = expected();
-        assertEquals(33, operations.size(), "operaciones esperadas");
-        assertEquals(27, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
+        assertEquals(44, operations.size(), "operaciones esperadas");
+        assertEquals(38, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
         assertEquals(6, operations.stream().filter(op -> !op.secured()).count(), "operaciones públicas");
-        assertEquals(33, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
+        assertEquals(44, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
         for (Op operation : operations) {
             operationOf(operation);
         }
     }
 
     @Test
-    @DisplayName("CA-04: el descriptor declara las ocho etiquetas, cada una con descripción en español")
+    @DisplayName("CA-04 / CA-37: el descriptor declara las diez etiquetas, cada una con descripción en español")
     @SuppressWarnings("unchecked")
-    void describesTheEightControllerGroups() throws Exception {
+    void describesTheTenControllerGroups() throws Exception {
         List<Map<String, Object>> tags = (List<Map<String, Object>>) descriptor().get("tags");
 
         assertEquals(EXPECTED_TAGS, tags.stream().map(tag -> (String) tag.get("name")).collect(java.util.stream.Collectors.toSet()));
@@ -348,6 +361,25 @@ class OpenApiDocsIntegrationTest {
             Object description = declared.stream().filter(t -> tag.equals(t.get("name"))).findFirst()
                     .map(t -> t.get("description")).orElse(null);
             assertTrue(description instanceof String text && !text.isBlank(), "la etiqueta " + tag + " debe tener descripción");
+        }
+    }
+
+    @Test
+    @DisplayName("CA-38: el listado de movimientos muestra page, size y sort como parámetros de consulta y no un objeto Pageable")
+    @SuppressWarnings("unchecked")
+    void transactionListShowsPaginationParameters() throws Exception {
+        List<Map<String, Object>> parameters =
+                (List<Map<String, Object>>) operationOf(op("GET", "/rest/transactions", true)).get("parameters");
+
+        assertNotNull(parameters, "el listado debe documentar sus parámetros");
+        Set<String> names = parameters.stream().map(parameter -> String.valueOf(parameter.get("name")))
+                .collect(java.util.stream.Collectors.toSet());
+        assertTrue(names.containsAll(Set.of("page", "size", "sort")), "faltan parámetros de paginación: " + names);
+        assertFalse(names.contains("pageable"), "no debe mostrarse un objeto pageable: " + names);
+        for (Map<String, Object> parameter : parameters) {
+            if (Set.of("page", "size", "sort").contains(String.valueOf(parameter.get("name")))) {
+                assertEquals("query", parameter.get("in"), "el parámetro " + parameter.get("name") + " va en la consulta");
+            }
         }
     }
 }
