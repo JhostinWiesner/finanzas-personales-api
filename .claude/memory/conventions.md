@@ -71,7 +71,11 @@ La spec de cada feature puede agregar rutas de acción, pero siempre bajo su rut
 | Acción de negocio | `POST` o `PATCH /recursos/{id}/<accion>` | `200` (o `201` si crea un recurso) |
 
 - Filtros como query params (`GET /transactions?accountId=1&from=2026-10-01&to=2026-10-31`).
-- Sin paginación: los listados devuelven `List` y se filtran con query params (como el proyecto de ejemplo).
+- Paginación **solo donde el enunciado la pide**: el listado de movimientos (`GET /rest/transactions`, RF15) es paginado, filtrable por rango de fechas, tipo (`I`/`G`), categoría y cuenta, y ordenable por fecha o monto.
+  - El controlador recibe `Pageable` (`?page=0&size=20&sort=date,desc` o `sort=amount,asc`) y devuelve `Page<TransactionResponse>` (con `page.map(mapper::entityToDto)`).
+  - La serialización se fija con `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` en una clase de `config`, para que el JSON tenga la forma estable `{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }`.
+  - Solo se permite ordenar por `date` y `amount`; otro campo responde 400.
+  - Los demás listados devuelven `List` y se filtran con query params (como el proyecto de ejemplo).
 - Delete físico por defecto. Si la entidad tiene dependientes, `409`. Si la spec define borrado lógico (aportes: `status = 'R'`; cuentas: archivar), el `DELETE` hace eso y la spec lo dice.
 
 ### JSON
