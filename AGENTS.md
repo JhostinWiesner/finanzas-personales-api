@@ -82,7 +82,7 @@ Los seis documentos base se prepararon juntos por petición de la persona como p
 
 ### Revisión M5/M6 — 2026-11-09
 
-`review-debts-savings`: [spec](.claude/specs/review-debts-savings.md), [plan](.claude/plan/review-debts-savings.md), [tareas](.claude/tasks/review-debts-savings.md). Borradores: completar C-01 y aprobar diseño antes de activar implementación. Rama desde develop; conservar los cambios previos de la copia local de M6 en el stash `Preserve local M6 reports before review fixes 2026-11-09`.
+`review-debts-savings`: [spec](.claude/specs/review-debts-savings.md), [plan](.claude/plan/review-debts-savings.md), [tareas](.claude/tasks/review-debts-savings.md). C-01 resuelta (meses completos y null si venció); implementación autorizada en curso. Rama desde develop; conservar los cambios previos de la copia local de M6 en el stash `Preserve local M6 reports before review fixes 2026-11-09`.
 
 Nombra los archivos de un mismo feature con el mismo slug: `specs/<feature>.md`, `plan/<feature>.md`, `tasks/<feature>.md`. Los slugs válidos están en el backlog de [`memory/prd.md`](.claude/memory/prd.md).
 
@@ -98,3 +98,5 @@ Cada documento lleva un estado en su encabezado (`Borrador` → `Clarificada` / 
 - Ejecuta `./mvnw clean test` al cerrar cada tarea; no marques una tarea como hecha con pruebas en rojo.
 - Actualiza `memory/` cuando cambie la arquitectura o una convención.
 - Mantén este índice al día cuando agregues o elimines archivos en `.claude/`.
+
+Informe de revisión: [review-debts-savings-report](.claude/tasks/review-debts-savings-report.md).

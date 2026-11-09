@@ -75,7 +75,7 @@ class SavingsPlanServiceImplTest {
         when(plans.findVisibleById(1L, 2L)).thenReturn(Optional.of(p));
         when(contributions.sumActiveByPlanId(1L)).thenReturn(new BigDecimal("50000"));
         when(contributions.sumActiveByParticipantForPlan(1L)).thenReturn(List.of());
-        when(members.findByPlanId(1L)).thenReturn(List.of(PlanParticipant.builder().id(7L).build()));
+        when(members.findByPlanId(1L)).thenReturn(List.of(PlanParticipant.builder().id(7L).accessAccount(owner).build()));
         var result = service.getProgress(2L, 1L);
         assertEquals(new BigDecimal("50.00"), result.percentage());
         assertNull(result.participants().get(0).percentage());
