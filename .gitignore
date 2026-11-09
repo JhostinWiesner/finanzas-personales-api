@@ -35,3 +35,7 @@ build/
 /specs/
 /src/specs/
 PROMPT.md
+
+### Postman (modo local de la app; la colección oficial es src/test/postman/*.json) ###
+/postman/
+/.postman/

@@ -2,6 +2,7 @@ package com.icesi.repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +15,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.icesi.model.Transaction;
+import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.repository.projection.CategoryExpenseTotal;
 import com.icesi.repository.projection.MonthTypeAmountTotal;
 
@@ -38,6 +40,31 @@ public interface ITransactionRepository
             WHERE t.financialAccount.id = :financialAccountId
             """)
     BigDecimal sumSignedAmountByAccount(@Param("financialAccountId") Long financialAccountId);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.amount), 0)
+            FROM Transaction t
+            WHERE t.financialAccount.accessAccount.id = :accessAccountId
+              AND t.category.id = :categoryId
+              AND t.date BETWEEN :from AND :to
+            """)
+    BigDecimal sumAmountByCategoryAndPeriod(@Param("accessAccountId") Long accessAccountId,
+                                            @Param("categoryId") Long categoryId,
+                                            @Param("from") LocalDate from,
+                                            @Param("to") LocalDate to);
+
+    @Query("""
+            SELECT t.category.id AS categoryId, SUM(t.amount) AS total
+            FROM Transaction t
+            WHERE t.financialAccount.accessAccount.id = :accessAccountId
+              AND t.category.id IN :categoryIds
+              AND t.date BETWEEN :from AND :to
+            GROUP BY t.category.id
+            """)
+    List<CategoryAmountTotal> sumAmountByCategoriesAndPeriod(@Param("accessAccountId") Long accessAccountId,
+                                                             @Param("categoryIds") Collection<Long> categoryIds,
+                                                             @Param("from") LocalDate from,
+                                                             @Param("to") LocalDate to);
 
     @Query("""
             SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t
