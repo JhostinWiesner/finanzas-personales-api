@@ -70,6 +70,7 @@ Como USER quiero que la ejecución de mis presupuestos me diga si voy bien, si e
 - **CA-23** — Dado un consumido exactamente igual al tope, cuando consulta la ejecución, entonces el nivel es `NEAR` y el exceso es `0`, porque el tope no se ha superado.
 - **CA-24** — Dado un presupuesto sin gastos en el periodo, cuando consulta la ejecución, entonces el nivel es `OK` y el exceso es `0`.
 - **CA-25** — Dado un mes con varios presupuestos, cuando consulta la ejecución del mes, entonces cada entrada trae su propio nivel de alerta y su exceso.
+- **CA-31** — Dado un mes con presupuestos, cuando consulta el resumen del mes de `reports` (`GET /reports/monthly-summary`), entonces cada presupuesto de la lista también trae su nivel de alerta y su exceso, iguales a los de la ejecución.
 - **CA-26** — Los casos de error de la ejecución no cambian: presupuesto ajeno o inexistente responde `404` y un usuario sin `FINANCE_READ` recibe `403`. *(recurso de otro usuario / sin permiso)*
 
 ### HU-04: Validar la fecha de un movimiento con el "hoy" del negocio
@@ -115,6 +116,7 @@ Como USER quiero que la fecha de mis movimientos se valide con la fecha de Colom
 | `GET /recurring-transactions` (cambia) | Listar recurrentes propios, con filtro opcional por estado. | HU-02 |
 | `GET /budgets/{id}/execution` (cambia) | Ejecución de un presupuesto, ahora con nivel de alerta y exceso. | HU-03 |
 | `GET /budgets/execution` (cambia) | Ejecución de los presupuestos de un mes, cada uno con nivel de alerta y exceso. | HU-03 |
+| `GET /reports/monthly-summary` (cambia) | Los presupuestos del resumen del mes traen también el nivel de alerta y el exceso. | HU-03 |
 | `POST /transactions`, `PUT /transactions/{id}`, `POST /recurring-transactions/{id}/confirm` (cambia la validación) | Validar la fecha contra el "hoy" de America/Bogota. | HU-04 |
 
 ## 7. Dependencias
@@ -125,7 +127,7 @@ Como USER quiero que la fecha de mis movimientos se valide con la fecha de Colom
   - `rest-foundation` — las respuestas `400`, `401`, `403` y `404`.
 - **Ofrece a:**
   - Frontend en React — el listado paginado de movimientos y las alertas de presupuesto.
-  - `reports` — nada nuevo; sus consultas no cambian.
+  - `reports` — el resumen del mes reutiliza la ejecución de presupuestos, así que sus presupuestos traen también el nivel de alerta y el exceso (C-06). Sus consultas no cambian.
 - **Impacto en lo existente:** las pruebas y la carpeta `2 - Movimientos` de Postman que hoy esperan una lista en `GET /transactions` se ajustan a la forma de página. La sección §8 de la spec `budgets` ("la alerta es presentación del frontend") queda reemplazada por HU-03 de esta spec.
 
 ## 8. Fuera de alcance
@@ -166,3 +168,16 @@ Ninguna.
 - `conventions.md` §Verbos y códigos de éxito: agregar a la paginación el tamaño por defecto (20), el máximo (100) y el ajuste sin error de los valores fuera de rango.
 - `docs/modelo_datos.md` §M4: la alerta de RF19 dejaría de ser "pura lógica de presentación" y se calcularía en el backend, aunque sigue sin requerir columnas ni tablas.
 - Specs `transactions` y `budgets`: agregar una nota que remita a esta spec (RN-16 de `transactions` y §8 de `budgets`).
+
+### Ronda 2 — 2026-11-09
+
+Surgió al preparar el plan: `GET /reports/monthly-summary` incluye la ejecución de los presupuestos del mes con la misma respuesta.
+
+| # | Pregunta | Opciones consideradas | Decisión | Afecta a |
+|---|----------|-----------------------|----------|----------|
+| C-06 | ¿El resumen del mes de `reports` también muestra el nivel de alerta y el exceso? | A) Sí, con la misma respuesta · B) No, el resumen queda igual | A. Sale con la misma respuesta y el mismo mapper, y el resumen queda coherente con el panel de presupuestos. | HU-03, CA-31, §6, §7 |
+
+**Cambios aplicados a la spec**
+
+- CA-31 agregado; §6 incluye el resumen del mes; §7 ya no dice que `reports` no cambia.
+
