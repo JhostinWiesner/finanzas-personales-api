@@ -6,7 +6,7 @@
 | Spec | [review-debts-savings](../specs/review-debts-savings.md) |
 | Responsable | Juan José Aponza |
 | Rama | `feature/rest-review-debts-savings`, desde origin/develop6cb9755 |
-| Estado | Aprobado — petición de completar y C-01 resuelta por Juan José |
+| Estado | Implementado — validado con Maven y Newman |
 | Fecha | 2026-11-09 |
 
 ## 1. Enfoque y alternativas
@@ -49,8 +49,8 @@ IPlanParticipantService.withdrawSelf(Long actor,Long planId): lock de plan, reso
 
 Usar colección única de develop y workspace compartido: mantener carpetas0/1/2/3/6/7. Agregar4/5 con variables prefijadas debt*/plan*, fechas Bogotá, logins en carpeta0; segundo usuario allí si falta. Verificar saldoM2 antes/aporte/después de retiro. Incluir400/401/403/404/409, resumen, avance y retirada voluntaria; limpieza de deudas tras pagos y planvacío, conservar planes con historial.
 
-No editar JSON exportado a mano. Acceso al workspace pendiente de respuesta. Exportación y Runner son entregables distintos de las pruebas automatizadas.
+Excepción explícita autorizada por Juan José el2026-11-09: generar carpetas4/5 con script reproducible y validarlas con Newman, preservando objetos de carpetas ajenas y logins previos. Añadir solo el login auxiliar de Mateo en carpeta0. No se acredita exportación de workspace; Newman sustituye el requisito local de Runner para esta entrega.
 
 ## 6. Verificación y riesgos
 
-Cada tarea: RED real → implementación → pruebas específicas → `./mvnw clean test` → commit Conventional. Final `./mvnw clean verify`, cobertura medida, Runner, smoke WAR/MVC. Estados Implementado solo cuando esos entregables estén verificados. C-01 resuelta y ejecución autorizada; falta acceso Postman. Respetar cambios concurrentes de Jhostin en clocks/ownership; la rama no importa sus refactors aún no integrados.
+Cada tarea: RED real → implementación → pruebas específicas → `./mvnw clean test` → commit Conventional. Final `./mvnw clean verify`, cobertura medida, Runner, smoke WAR/MVC. Estados Implementado solo cuando esos entregables estén verificados. C-01 resuelta; la validación Postman se completó con Newman mediante la excepción autorizada. Respetar cambios concurrentes de Jhostin en clocks/ownership; la rama no importa sus refactors aún no integrados.

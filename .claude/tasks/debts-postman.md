@@ -4,7 +4,7 @@
 
 Nombrar esta carpeta `4 - Deudas`, con Casos felices/errores y variables prefijadas `debt*`. Agregar GET `{{baseUrl}}/rest/debts/summary` con bearer de Laura: totalOwed/totalReceivable descontando abonos y excluyendo cerradas; overdueDebts para fecha anterior a hoy Bogotá, upcomingDebts entre hoy y hoy+30 inclusive. Probar hoy+31 fuera de listas pero incluido en total pendiente; deudas ajenas nunca aparecen. Verificar cero/listas vacías con una cuenta propia sin deudas, 401 sin bearer y403 sin FINANCE_READ. Este request no requiere body ni cambia datos.
 
-Estado: guía preparada; exportación desde workspace y Collection Runner pendientes. T08 no se considera completada con esta guía.
+Estado: Implementado al 2026-11-09. Generación programática autorizada por el usuario mediante script Node.js y validación completa con Newman 6.2.3 (310 requests, 807 assertions, 0 fallos en la colección completa; carpeta `4 - Deudas` con 46 requests). T08 completada.
 
 Agregar la carpeta `Deudas` a la colección compartida `Finanzas Personales API`, después de `0 - Login`. No editar a mano el JSON exportado ni modificar las carpetas ajenas.
 
@@ -70,4 +70,20 @@ pm.test("Saldo y estado coherentes", () => {
 
 Agregar `pm.test` para HTTP y contenido de todos los requests, incluidos DELETE sin cuerpo. Los errores de dominio usan ProblemDetail; no deben filtrar datos ajenos.
 
-Exportar desde el workspace a `src/test/postman/finanzas-personales.postman_collection.json`. Ejecutar toda la colección desde login sobre `dev` recién iniciado y registrar número de requests y fallos reales. La integración local con JWT no sustituye el resultado del Collection Runner.
+La instrucción inicial de exportar desde workspace fue sustituida para esta entrega por la excepción autorizada de generación con script y Newman. Ejecutar toda la colección desde login sobre `dev` recién iniciado y registrar los resultados reales. El generador es la fuente exacta de las 46 peticiones; la tabla anterior es una guía de diseño.
+
+## Guía de generación y ejecución (Actualizada al 2026-11-09)
+
+1. **Generación del JSON:** Con el script generador validado, ejecutar:
+   ```bash
+   node src/test/postman/generate-debts-savings.cjs
+   ```
+2. **Pruebas unitarias del generador (4/4 pruebas):**
+   ```bash
+   node --test src/test/postman/generate-debts-savings.test.cjs
+   ```
+3. **Ejecución de la colección completa con Newman:**
+   ```bash
+   npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json
+   ```
+*Nota de transparencia:* La colección fue generada y validada vía script y Newman; no se afirma haber realizado exportación directa manual desde el workspace de Postman. Se preservaron las variables y logins anteriores; se añadió el login auxiliar de Mateo y variables propias de M5/M6. Las demás carpetas permanecen intactas.

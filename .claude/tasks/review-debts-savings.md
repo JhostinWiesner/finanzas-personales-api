@@ -6,7 +6,7 @@
 | Plan | [review-debts-savings](../plan/review-debts-savings.md) |
 | Spec | [review-debts-savings](../specs/review-debts-savings.md) |
 | Rama | feature/rest-review-debts-savings |
-| Estado | T01–T03 completos; T04 preparado; T05 técnico verificado y cierre integral pendiente de Postman |
+| Estado | Implementado — T01–T05 completados y verificados |
 | Fecha | 2026-11-09 |
 
 ## Progreso
@@ -14,8 +14,8 @@
 - [x] T01 — Resumen de deudas RF22
 - [x] T02 — Avance RF25/RF28
 - [x] T03 — Retiro voluntario RF30
-- [ ] T04 — Postman M5/M6
-- [ ] T05 — Verificación y entrega
+- [x] T04 — Postman M5/M6
+- [x] T05 — Verificación y entrega
 
 ## T01 — Resumen (HU-01, CA-01..04)
 
@@ -41,15 +41,15 @@ RED por ruta/método ausentes; implementar bajo lock compartido y sin tocar apor
 
 Commit: `feat(review-debts-savings): allow voluntary participation withdrawal (review-debts-savings T03)`.
 
-## T04 — Postman (HU-04, CA-14..15; depende T01..03 y workspace)
+## T04 — Postman (HU-04, CA-14..15; depende T01..03)
 
-Exportar colección compartida a src/test/postman/finanzas-personales.postman_collection.json; actualizar guías .claude/tasks/debts-postman.md y savings-plans-postman.md si existen. Completar carpetas4/5 desde Postman y ejecutar Runner de principio a fin sobre devnuevo, con variables por recurso y errores esperados. Probar efectos sobre BalanceService integrado. No modificar JSON manualmente ni atribuir Runner a otra herramienta. `.\mvnw.cmd clean test`.
+Excepción autorizada por Juan José: generar src/test/postman/finanzas-personales.postman_collection.json mediante nuevo src/test/postman/generate-debts-savings.cjs y pruebas src/test/postman/generate-debts-savings.test.cjs (fechas persistidas, escenario R aislado, idempotencia y preservación); actualizar guías .claude/tasks/debts-postman.md y savings-plans-postman.md si existen. Completar carpetas4/5 con script y ejecutar Newman de principio a fin sobre devnuevo, con variables por recurso y errores esperados. Probar efectos sobre BalanceService integrado. Preservar carpetas ajenas; registrar Newman como Newman, sin afirmar exportación/Runner de workspace. `.\mvnw.cmd clean test`.
 
 Commit: `test(review-debts-savings): add debt and savings Postman folders (review-debts-savings T04)`.
 
 ## T05 — Verificación (toda la spec)
 
-Crear .claude/tasks/review-debts-savings-report.md con reutilización, bitácora y evidencia. Actualizar spec/plan/tasks, AGENTS.md y memory/architecture.md, y estado real de tareas anteriores M5T08/M6T14 solo si Runner verificado.
+Crear .claude/tasks/review-debts-savings-report.md con reutilización, bitácora y evidencia. Actualizar spec/plan/tasks, AGENTS.md y memory/architecture.md, y estado real de tareas anteriores M5T08/M6T14 solo si Newman verifica la colección completa (excepción autorizada). Agregar comandos de ejecución a README.md.
 
 `.\mvnw.cmd clean verify`; revisión independiente de cambios; cobertura de clases propias sin alterar exclusiones; WAR/MVC/JWT; Runner. Swagger diferido mientras rest-docs esté ausente. Nunca marcar trabajo externo sin evidencia ni hacer push/PR/merge.
 

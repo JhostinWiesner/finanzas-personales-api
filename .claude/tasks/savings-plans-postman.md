@@ -1,6 +1,6 @@
 # Postman M6: carpeta 5 - Planes de ahorro
 
-Estado: preparación; faltan autorización para generación programática o acceso al workspace compartido, exportación y Runner. No marcar T14 ni review-debts-savings T04 completos con esta guía.
+Estado: Implementado al 2026-11-09. Autorizada excepción de generación programática mediante script Node.js y validación con Newman 6.2.3 (310 requests, 807 assertions, 0 fallos en la colección completa; carpeta `5 - Planes de ahorro` con 78 requests + login Mateo). T14 completada.
 
 ## Preparación
 
@@ -26,7 +26,7 @@ Fechas en pre-request de carpeta: obtener hoy Bogotá y fecha objetivo futura. U
 
 ## Errores
 
-400: monto inválido/futuro, meta pasada al crear, cuenta propia archivada, invitar individual, cambiar modalidad con historial, cuota/fecha inválidas, salida del propietario o de invited/rejected, cambios/aportes en C/R y edición de aporteR.
+400: monto inválido/futuro, meta pasada al crear, cuenta propia archivada (mediante PUT /rest/accounts/{id} con status R), invitar individual, cambiar modalidad con historial, cuota/fecha inválidas, salida del propietario o de invited/rejected, cambios/aportes en C/R y edición de aporteR.
 
 401: sin bearer/token inválido. 403: sin SAVINGS_MANAGE o miembro accepted administra plan. 404: plan ajeno, cuenta ajena, aporte bajo otro plan, escritura de aporte ajeno y no miembro intentando salida propia. 409: invitación duplicada y DELETE de plan con historial/miembros extra.
 
@@ -34,4 +34,25 @@ La ruta con id `participants/{id}/withdraw` sigue siendo administración del pro
 
 ## Cierre
 
-Validar la colección completa desde dev recién iniciado. Los planes con historial permanecen; no borrar auditoría para limpiar. El informe debe distinguir ejecución con Newman, si se autoriza esa excepción, de un Runner/exportación del workspace compartido. No acreditar lo que no se ejecute.
+Validar la colección completa desde dev recién iniciado. Los planes con historial permanecen; no borrar auditoría para limpiar. El informe debe distinguir ejecución con Newman, según la excepción autorizada, de un Runner/exportación del workspace compartido. No acreditar lo que no se ejecute.
+
+## Guía de generación y ejecución (Actualizada al 2026-11-09)
+
+1. **Generación del JSON:** Con el script generador validado, ejecutar:
+   ```bash
+   node src/test/postman/generate-debts-savings.cjs
+   ```
+2. **Pruebas unitarias del generador (4/4 pruebas):**
+   ```bash
+   node --test src/test/postman/generate-debts-savings.test.cjs
+   ```
+3. **Ejecución de la colección completa con Newman:**
+   ```bash
+   npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json
+   ```
+*Contratos de referencia (cuota vencida verificada con JUnit):*
+- Cuenta archivada M2 se prepara con `PUT /rest/accounts/{id}` con `status: "R"` (no `PATCH /rest/accounts/{id}/archive`).
+- Cuota mensual usa meses completos entre fechas (`max(1, meses_completos)` si está vigente con menos de 1 mes), redondeo `CEILING` a 2 decimales y `null` si ya venció.
+- Respuestas de progreso y participantes incluyen `participantName`.
+- Participante retirado voluntariamente (pasa de `accepted` a `withdrawn` en un plan A) conserva sus aportes activos en el acumulado y avance del plan, conservando lectura e historial propio.
+*Nota de transparencia:* La colección fue generada y validada vía script y Newman; no se afirma haber realizado exportación directa manual desde el workspace de Postman. Se preservaron las variables y logins anteriores; se añadió el login auxiliar de Mateo y variables propias de M5/M6. Las demás carpetas permanecen intactas.

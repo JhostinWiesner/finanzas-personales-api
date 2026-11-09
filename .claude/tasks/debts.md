@@ -6,8 +6,8 @@
 | Plan | [Deudas y abonos](../plan/debts.md) |
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
-| Estado | En curso — completar T04–T09 autorizado el 2026-11-05 |
-| Última actualización | 2026-11-05 |
+| Estado | Implementado (Swagger diferido a rest-docs) |
+| Última actualización | 2026-11-09 |
 | Rama | `feature/rest-debts` |
 
 ## Condición de ejecución
@@ -31,8 +31,8 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T05 — DTOs y mapper de abonos
 - [x] T06 — Controlador REST de deudas
 - [x] T07 — Controlador REST anidado de abonos
-- [ ] T08 — Carpeta de Postman de deudas
-- [ ] T09 — Verificación e informe final
+- [x] T08 — Carpeta de Postman de deudas
+- [x] T09 — Verificación e informe final
 
 ---
 
@@ -306,3 +306,11 @@ Ejecutar además `./mvnw clean verify` y registrar la cobertura medida, sin excl
 - Dependencias de auth-jwt/Swagger/Postman se verifican en el momento de ejecutar; las secciones objetivo de memory no prueban que existan.
 - Si aparece un caso no especificado, volver a clarify; no ampliar el alcance por cuenta propia.
 - Estados finales y reporte solo reflejan trabajo realizado. Este primer commit no completa ninguna tarea de implementación.
+
+## Cierre de implementación y verificación — 2026-11-09
+
+- **Estado de entrega:** Implementado (código base M5 en develop; revisión feature agrega RF22/RF25/RF28/RF30).
+- **Verificación de backend:** `./mvnw clean verify` ejecuta 1061 pruebas con 0 fallos y 0 errores.
+- **Colección de Postman:** Usuario autorizó excepción de generación programática mediante script en Node.js (`src/test/postman/generate-debts-savings.cjs`) y validación de generación con `node --test src/test/postman/generate-debts-savings.test.cjs` (4/4 tests verdes).
+- **Ejecución Newman:** Colección completa ejecutada con `npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json` resultando en 310 requests, 807 assertions, 0 fallos (M5 cuenta con 46 requests; login Mateo integrado, variables y carpetas de otros módulos intactas).
+- **Alcance y dependencias:** Autenticación JWT integrada operando con logins en Postman; Swagger/OpenAPI fuera de alcance y diferido a `rest-docs`; PostgreSQL y despliegue fuera de alcance (no ejecutados). No se afirma exportación directa desde el workspace de Postman.

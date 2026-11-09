@@ -5,7 +5,7 @@
 | Slug | `review-debts-savings` |
 | Módulo | M5 y M6 |
 | Responsable | C — Juan José Aponza |
-| Estado | Clarificada — ejecución solicitada por Juan José |
+| Estado | Implementado — validado con Maven y Newman |
 | Última actualización | 2026-11-09 |
 | Fuentes | Petición de Juan José e imagen de pendientes de Jhostin; `docs/modelo_datos.md` §§M5/M6; specs `debts`, `savings-plans` y `reports` |
 
@@ -48,7 +48,7 @@ Como participante aceptado quiero abandonar un plan activo por decisión propia.
 Como equipo quiero ejecutar M5/M6 desde login y comprobar estados, pertenencia, nuevos contratos y efectos sobre el saldo de cuenta.
 
 - CA-14: carpetas `4 - Deudas` y `5 - Planes de ahorro`, Casos felices/errores, fechas dinámicas, ids creados, dos usuarios, scripts pm.test y limpieza viable; sin modificar carpetas ajenas.
-- CA-15: exportación desde workspace compartido y Runner sobre dev recién iniciado; no presentar una guía ni MockMvc como Runner. No borrar historial para limpiar.
+- CA-15: colección ejecutada sobre dev recién iniciado; Juan José autorizó generación programática reproducible y Newman el2026-11-09 en lugar de exportación/Runner del workspace. No presentar una guía ni MockMvc como Newman. No borrar historial para limpiar.
 
 ## 4. Reglas de negocio y origen
 
@@ -71,7 +71,7 @@ GET resumen; GET progreso ampliado; PATCH retiro propio; carpetas Postman de mó
 
 ## 7. Dependencias y fuera de alcance
 
-Necesita auth-jwt, M2, M5/M6 de develop y workspace compartido. Sin cambios de entidades, MVC, reglas de otros módulos, paginación, infraestructura Swagger, refactor de reloj compartido ni lookup global de pertenencia. Swagger sigue diferido a rest-docs.
+Necesita auth-jwt, M2 y M5/M6 de develop. Para Postman se aplicó la excepción autorizada de generación programática y validación Newman. Sin cambios de entidades, MVC, reglas de otros módulos, paginación, infraestructura Swagger, refactor de reloj compartido ni lookup global de pertenencia. Swagger sigue diferido a rest-docs.
 
 ## 8. Clarificaciones
 

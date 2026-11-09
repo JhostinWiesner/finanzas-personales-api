@@ -2,7 +2,7 @@
 
 Fecha: 2026-11-06. Rama: `feature/rest-savings-plans`.
 
-**Código M6 completo y verificado localmente (T00–T13). Entrega externa pendiente:** T14 y cierre integral de T15 requieren Postman compartido/exportación/Runner y autenticación JWT integrada. No se declara el feature `Implementado` mientras falte esa evidencia.
+**Código M6 y Postman verificados al 2026-11-09 (T00–T15 completos).** Estado: `Implementado` (Swagger diferido a rest-docs; no PostgreSQL ni despliegue).
 
 ## Análisis de reutilización
 
@@ -84,10 +84,28 @@ Prueba HTTP local del WAR empaquetado en puerto 19086 con H2 aislada (`/tmp/m6-l
 
 No se modificaron MVC, plantillas, entidades, seguridad global, data.sql, pom.xml ni módulos ajenos. Los controladores M6 cubren E1–E22 con permiso SAVINGS_MANAGE en cada método. Revisión final independiente de los archivos preparados: sin nuevos defectos funcionales; el update exitoso de aportes está cubierto por MockMvc con servicios reales.
 
-## Pendientes externos y cierre
+## Pendientes externos y cierre — registro histórico del 2026-11-06
 
 - Postman CLI instalado pero sin sesión autenticada/workspace accesible. No se editó JSON manualmente ni se acredita carpeta compartida, exportación o Runner.
 - JWT no está integrado en esta rama: las pruebas con SecurityUser no prueban firma/expiración/token real. Se necesita auth-jwt para el Runner autenticado.
 - Swagger continúa diferido a rest-docs, ausente del classpath. No se añadieron anotaciones/dependencias por cuenta propia.
 - Falta verificar el saldo real con el endpoint M2 cuando exista/integren el agregado; no se presenta la suma de aportes como prueba de BalanceService.
 - No hubo push, PR, merge ni publicación. El cierre `Implementado` se reserva para completar los entregables pendientes.
+
+## Cierre y verificación final — 2026-11-09
+
+- **Estado global:** Implementado. La base de M6 ya está en develop y la revisión feature añade RF25, RF28 y RF30.
+- **Reglas implementadas (cuota vencida validada con JUnit; flujo activo contrastado con Newman):**
+  - Cuota mensual para meta vigente usa meses completos restantes (`max(1, meses_completos)`), redondeo `CEILING` a 2 decimales; retorna `null` si la fecha objetivo venció.
+  - Respuesta de progreso y participantes expone `participantName`.
+  - Participante `accepted` retirado voluntariamente conserva sus aportes en el acumulado del plan y mantiene acceso para consultar/retirar aportes propios.
+  - Operación de archivado en M2 utiliza `PUT /rest/accounts/{id}` con `status: "R"`.
+- **Resultados de ejecución:**
+  - Backend: `./mvnw clean verify` con 1061 tests ejecutados, 0 fallos.
+  - Generador Postman: `node src/test/postman/generate-debts-savings.cjs` validado con `node --test src/test/postman/generate-debts-savings.test.cjs` (4/4 tests verdes).
+  - Newman 6.2.3: `npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json` con 310 requests y 807 assertions, 0 fallos. Carpeta `5 - Planes de ahorro` completó 78 requests exitosos junto con el login de Mateo.
+- **Notas de alcance diferido y transparencia:**
+  - JWT y M2 están completamente integrados y operativos.
+  - Swagger/OpenAPI diferido a `rest-docs`.
+  - PostgreSQL y despliegue fuera de alcance.
+  - Sin exportación manual desde workspace (validación vía script generador y Newman autorizada por usuario).

@@ -5,10 +5,10 @@
 | Slug | `debts` |
 | Rama | `feature/rest-debts` |
 | Fecha de inicio | 2026-11-04 |
-| Alcance autorizado | T00–T09; ejecución ampliada el 2026-11-05, sin push |
-| Estado | T00–T07 verificados; feature parcial, T08/T09 pendientes |
+| Alcance autorizado | T00–T09 verificados y cerrados al 2026-11-09 |
+| Estado | Implementado (Swagger diferido a rest-docs) |
 
-La validación técnica de T09 se ejecutó el 2026-11-05; su cierre sigue condicionado a la exportación y Runner de T08.
+La validación técnica de T09 se ejecutó el 2026-11-05. El cierre pendiente de T08 se completó el 2026-11-09 mediante generación programática y Newman, por excepción autorizada; ver sección final.
 
 ## 1. Análisis de reutilización
 
@@ -106,3 +106,11 @@ Se reutilizan SecurityUser, RestExceptionHandler, servicios M5 y MapStruct exist
 Se recuperó el historial local de `Documentos/PROYECTO` hasta `abecc24` en el workspace Cnet. La copia original no se modifica. La primera suite completa de continuación (`bash mvnw clean test`, `/tmp/m6-validation.log`) terminó con 324 pruebas, cero fallos, errores u omitidas: conserva las 320 pruebas existentes y agrega cuatro consultas M6. No se reimplementaron T04–T07 de deudas.
 
 Postman CLI 1.76.0 está instalado; `postman whoami` informa que no existe sesión autenticada. No hay herramientas Postman MCP expuestas. Se solicitó a la persona iniciar sesión y facilitar el workspace compartido, mientras continúa el trabajo de M6. T08 no se marca completa: la guía y las pruebas HTTP anteriores no equivalen a exportar la colección compartida ni ejecutar su Runner. T09 mantiene pendientes externos explícitos. Swagger continúa diferido a `rest-docs`; no se agregan anotaciones que no compilan sin su dependencia. No se acredita PostgreSQL ni despliegue.
+
+## Cierre y verificación final — 2026-11-09
+
+- **Estado global:** Implementado. La implementación base de M5 ya reside en develop, y la revisión actual añade RF22.
+- **Suite Maven:** `clean verify` arroja 1061 tests con 0 fallos (build verde integral).
+- **Postman y Newman:** El usuario autorizó la excepción de generar el JSON de Postman mediante `node src/test/postman/generate-debts-savings.cjs` (script probado mediante `node --test src/test/postman/generate-debts-savings.test.cjs`, 4/4 pruebas verdes). La colección completa `src/test/postman/finanzas-personales.postman_collection.json` fue ejecutada con Newman 6.2.3 (`npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json`), completando 310 requests y 807 assertions con 0 fallos (la carpeta `4 - Deudas` cuenta con 46 requests). Las demás carpetas, logins y variables se mantuvieron intactos.
+- **Pendientes resueltos:** JWT y M2 están completamente integrados y operativos. Se deja constancia de que no hubo exportación desde workspace web de Postman (validado vía Newman).
+- **Notas de alcance diferido:** Las anotaciones de Swagger/OpenAPI quedan diferidas a `rest-docs`. Despliegue en servidor externo y PostgreSQL se mantienen fuera de alcance.
