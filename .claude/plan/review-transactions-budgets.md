@@ -6,7 +6,7 @@
 | Spec | [`specs/review-transactions-budgets.md`](../specs/review-transactions-budgets.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-review-transactions-budgets` |
-| Estado | Implementado |
+| Estado | Aprobado |
 | Última actualización | 2026-11-09 |
 
 ## 1. Resumen y trazabilidad
@@ -17,6 +17,7 @@ No hay entidades, tablas ni endpoints nuevos. Se cambian cuatro cosas:
 - `GET /rest/recurring-transactions` recibe `status`, con la misma validación que ya usa `FinancialAccountServiceImpl`.
 - `BudgetExecution` y `BudgetExecutionResponse` ganan dos campos que se calculan en `BudgetServiceImpl.buildExecution`. `ReportMapper` los pasa solos al resumen del mes.
 - `validateDate` usa `PeriodPolicy.BUSINESS_ZONE`.
+- **HU-05 (reabierta en la ronda 3):** se anotan con Swagger los 4 controladores (24 operaciones) con la convención de `rest-docs`, y se agregan sus filas a la tabla de `OpenApiDocsIntegrationTest`. No cambia ningún comportamiento de la API.
 
 | HU | Endpoints | Métodos de servicio |
 |----|-----------|---------------------|
@@ -24,6 +25,7 @@ No hay entidades, tablas ni endpoints nuevos. Se cambian cuatro cosas:
 | HU-02 | `GET /rest/recurring-transactions` | `IRecurringTransactionService.findAll(accessAccountId, status)` |
 | HU-03 | `GET /rest/budgets/{id}/execution`, `GET /rest/budgets/execution`, `GET /rest/reports/monthly-summary` | `IBudgetService.getExecution`, `getExecutions` (sin cambio de firma; cambia el record que devuelven) |
 | HU-04 | `POST /rest/transactions`, `PUT /rest/transactions/{id}`, `POST /rest/recurring-transactions/{id}/confirm` | `TransactionServiceImpl.validateDate` (privado), usado por `create`, `update` y `createFromRecurring` |
+| HU-05 | Las 24 operaciones de `/rest/transactions`, `/rest/recurring-transactions`, `/rest/budgets` y `/rest/reports` (ver «Documentación Swagger (HU-05)» en §2) | Ninguno: solo anotaciones en los cuatro controladores y filas en `OpenApiDocsIntegrationTest` |
 
 ## 2. Contrato de la API
 
@@ -59,6 +61,61 @@ Ejemplo de E3 (tope 8000, consumido 10000):
   "capAmount": 8000.00, "consumedAmount": 10000.00, "availableAmount": -2000.00, "percentage": 125.00,
   "alertLevel": "EXCEEDED", "exceededAmount": 2000.00 }
 ```
+
+### Documentación Swagger (HU-05)
+
+Base: la convención de la sección «Swagger» de `conventions.md` y la tabla `expected()` de `OpenApiDocsIntegrationTest` (springdoc 3.2.0, `OpenApiConfig`, ambos de `rest-docs`). Los cuatro controladores son protegidos: cada uno lleva `@SecurityRequirement(name = "bearerAuth")`, y cada método, `@Operation(summary = ...)` y un `@ApiResponse` por código.
+
+| Controlador | `@Tag` (nombre) | Descripción de la etiqueta |
+|-------------|-----------------|----------------------------|
+| `TransactionRestController` | Movimientos | Ingresos y gastos de la persona: listado paginado con filtros, consulta, registro, edición y borrado |
+| `RecurringTransactionRestController` | Movimientos recurrentes | Plantillas de ingresos y gastos que se repiten, y su confirmación como movimiento real |
+| `BudgetRestController` | Presupuestos | Topes mensuales por categoría de gasto, su ejecución con nivel de alerta y la sugerencia del mes anterior |
+| `ReportRestController` | Reportes | Resumen del mes, distribución de gastos, ingresos contra gastos y evolución del ahorro |
+
+Las 24 operaciones. «Éxito» y «Errores» son el conjunto **exacto** de códigos que debe documentar cada una (RN-15). Todas llevan además `401`, porque son protegidas.
+
+| # | Operación | Resumen propuesto | Éxito | Errores |
+|---|-----------|-------------------|-------|---------|
+| 1 | `GET /rest/transactions` | Listar mis movimientos por páginas, con filtros y orden | 200 | 400, 401, 403 |
+| 2 | `GET /rest/transactions/{id}` | Consultar un movimiento mío | 200 | 400, 401, 403, 404 |
+| 3 | `POST /rest/transactions` | Registrar un movimiento | 201 `TransactionResponse` | 400, 401, 403, 404 |
+| 4 | `PUT /rest/transactions/{id}` | Actualizar un movimiento | 200 | 400, 401, 403, 404 |
+| 5 | `DELETE /rest/transactions/{id}` | Eliminar un movimiento | 204 | 400, 401, 403, 404 |
+| 6 | `GET /rest/recurring-transactions` | Listar mis movimientos recurrentes (filtro `status`) | 200 | 400, 401, 403 |
+| 7 | `GET /rest/recurring-transactions/{id}` | Consultar un movimiento recurrente mío | 200 | 400, 401, 403, 404 |
+| 8 | `POST /rest/recurring-transactions` | Crear un movimiento recurrente | 201 `RecurringTransactionResponse` | 400, 401, 403, 404 |
+| 9 | `PUT /rest/recurring-transactions/{id}` | Actualizar un movimiento recurrente | 200 | 400, 401, 403, 404 |
+| 10 | `DELETE /rest/recurring-transactions/{id}` | Eliminar un recurrente sin movimientos asociados | 204 | 400, 401, 403, 404, 409 |
+| 11 | `POST /rest/recurring-transactions/{id}/confirm` | Confirmar una ocurrencia y crear su movimiento | 201 `TransactionResponse` | 400, 401, 403, 404, 409 |
+| 12 | `GET /rest/budgets` | Listar mis presupuestos (filtro por mes y año) | 200 | 400, 401, 403 |
+| 13 | `GET /rest/budgets/{id}` | Consultar un presupuesto mío | 200 | 400, 401, 403, 404 |
+| 14 | `POST /rest/budgets` | Crear el presupuesto de una categoría de gasto | 201 `BudgetResponse` | 400, 401, 403, 404, 409 |
+| 15 | `PUT /rest/budgets/{id}` | Actualizar el tope de un presupuesto | 200 | 400, 401, 403, 404 |
+| 16 | `DELETE /rest/budgets/{id}` | Eliminar un presupuesto | 204 | 400, 401, 403, 404 |
+| 17 | `GET /rest/budgets/{id}/execution` | Consultar la ejecución de un presupuesto | 200 | 400, 401, 403, 404 |
+| 18 | `GET /rest/budgets/execution` | Consultar la ejecución de los presupuestos de un mes | 200 | 400, 401, 403 |
+| 19 | `GET /rest/budgets/suggestions` | Ver la sugerencia de presupuestos del mes anterior | 200 | 400, 401, 403 |
+| 20 | `POST /rest/budgets/suggestions/confirm` | Confirmar la sugerencia y crear los presupuestos | 201 lista de `BudgetResponse` | 400, 401, 403, 404, 409 |
+| 21 | `GET /rest/reports/monthly-summary` | Consultar el resumen del mes | 200 | 401, 403 |
+| 22 | `GET /rest/reports/expenses-by-category` | Consultar la distribución de gastos por categoría | 200 | 400, 401, 403 |
+| 23 | `GET /rest/reports/income-vs-expenses` | Comparar ingresos y gastos mes a mes | 200 | 400, 401, 403 |
+| 24 | `GET /rest/reports/savings-evolution` | Consultar la evolución del ahorro | 200 | 400, 401, 403 |
+
+Cómo se llegó a cada código (misma regla que `rest-docs`):
+
+- **`400`:** hay cuerpo que se valida, un `{id}` que puede no ser numérico, o parámetros de consulta que se validan (`type`, `status`, `from`/`to`, `sort`, mes y año). `monthly-summary` no recibe parámetros, por eso no lleva `400`.
+- **`403`:** todas usan `hasAuthority('FINANCE_READ')` o `hasAuthority('FINANCE_WRITE')`.
+- **`404`:** el recurso puede no existir o ser de otra persona, o el cuerpo referencia una cuenta o categoría que puede faltar.
+- **`409`:** solo donde el servicio lanza `ConflictException`: borrar un recurrente con movimientos (10), ocurrencia que no coincide o ya confirmada por otra solicitud (11), presupuesto duplicado (14) y confirmar la sugerencia sobre un mes que ya tiene presupuestos (20).
+- Los movimientos sobre una cuenta archivada responden `400` (`ValidationException`), no `409`. Borrar un movimiento o un presupuesto no tiene dependientes, por eso no lleva `409`.
+
+Detalles de anotación:
+
+- **Éxitos con cuerpo distinto de `200`:** `201` con `content = @Content(schema = @Schema(implementation = XResponse.class))`. El 201 de la fila 20 devuelve una lista: `@Content(array = @ArraySchema(schema = @Schema(implementation = BudgetResponse.class)))`. El `204` no lleva cuerpo.
+- **Errores:** sin `content` en `400`, `403`, `404` ni `409` (lo pone `OpenApiConfig` con `ProblemDetail`). El `401` no tiene cuerpo.
+- **Paginación (fila 1):** el parámetro `Pageable pageable` lleva `@ParameterObject` (`org.springdoc.core.annotations.ParameterObject`) junto a `@PageableDefault`, para que la interfaz muestre `page`, `size` y `sort`.
+- **Parámetros internos:** `@AuthenticationPrincipal SecurityUser user` lo ignora springdoc; la prueba existente comprueba que no aparezca.
 
 ## 3. DTOs (`dto/request`, `dto/response`)
 
@@ -144,6 +201,8 @@ public interface IRecurringTransactionService {
 - **Valores fuera de rango (C-05):** con esto, Spring ajusta `size > 100` a 100, `size < 1` a 20 y `page < 0` a 0.
 - **Seguridad:** ningún cambio en `WebSecurityConfig` ni en los permisos.
 
+- **Swagger (HU-05):** sin cambios de configuración. `rest-docs` ya aporta springdoc, `OpenApiConfig` y el acceso público a la documentación. Los controladores nuevos caen bajo `springdoc.packages-to-scan=com.icesi.controller.rest`, que ya los incluye.
+
 ## 8. Estrategia de pruebas
 
 **`TransactionServiceImplTest`** (`mocks/`). Se actualizan los dos `findAll` existentes a la firma con `Pageable`.
@@ -207,6 +266,21 @@ Los casos existentes (cuenta, rango, cuenta ajena, otro usuario) se conservan co
 
 **`ReportMapperTest`** y **`ReportRestControllerTest`**: actualizar los constructores de `BudgetExecution` y comprobar que `budgets[0].alertLevel` y `budgets[0].exceededAmount` llegan a la respuesta (CA-31). **`ReportServiceImplTest`**: solo actualizar constructores.
 
+### Documentación (HU-05): ampliar `OpenApiDocsIntegrationTest`
+
+La clase es de `rest-docs` (`src/test/java/com/icesi/config/`); se amplía, no se reemplaza.
+
+| Cambio | Cubre | Resultado esperado |
+|--------|-------|--------------------|
+| Agregar las 24 filas de §2 entre los marcadores `<expected-rows>` de `expected()` | CA-32, CA-34, CA-35, RN-15 | Cada fila corre las pruebas parametrizadas que ya existen: resumen no vacío (CA-33), conjunto exacto de códigos (CA-35), `bearerAuth` en las protegidas (CA-34) y esquema `ProblemDetail` en los errores con cuerpo (CA-36) |
+| Agregar «Movimientos», «Movimientos recurrentes», «Presupuestos» y «Reportes» a `EXPECTED_TAGS` | CA-37 | 12 etiquetas, cada una con descripción y en uso |
+| Ajustar los totales de `documentedOperationsAreAllThoseOfTheAnnotatedControllers` | CA-32 | 57 operaciones, 51 protegidas y 6 públicas (y el nombre del `@DisplayName`, que hoy dice 33 y 27) |
+| Caso nuevo: los parámetros de `GET /rest/transactions` | CA-38 | incluyen `page`, `size` y `sort` como parámetros de consulta y ninguno se llama `pageable` |
+
+**Sin regresiones (CA-39, RN-16):** `./mvnw clean verify` en verde y la colección de Postman completa con newman, sin cambios ni fallos. Las 1396 pruebas actuales no se modifican, salvo los números de la clase ampliada.
+
+**Verificación en arranque real (no automatizable):** `./mvnw spring-boot:run`, abrir `/finanzas-personales/swagger-ui.html`, autorizarse con un token de `POST /rest/public/auth/login` y probar `GET /rest/transactions?type=G&size=2` y `GET /rest/budgets/execution`.
+
 ## 9. Datos falsos
 
 **Fixtures de prueba:** se reutilizan los de `TransactionFindAllFiltersTest` y `BudgetServiceImplTest`, a los que se agrega:
@@ -242,6 +316,8 @@ Los cambios van en las carpetas `2 - Movimientos` y `3 - Presupuestos`, con el m
 
 En la carpeta de errores de movimientos, los nuevos van después de `29 - Limpieza`. Como no crean datos, no afectan la limpieza.
 
+**HU-05 (Swagger):** no se agregan requests; la colección completa se vuelve a correr con newman para confirmar que documentar no cambió ningún comportamiento (CA-39).
+
 ## 11. Riesgos y decisiones
 
 - **Firma de `findAll` con siete parámetros**: se mantienen parámetros sueltos, como hoy. Se descartó un record de filtros porque no hay un paquete para "criterios" y crearlo agrega una convención nueva por un solo método.
@@ -251,3 +327,7 @@ En la carpeta de errores de movimientos, los nuevos van después de `29 - Limpie
 - **Probar "hoy" cambiando la zona por defecto de la JVM** en vez de inyectar un `Clock`: inyectar un `Clock` cambia el constructor de `TransactionServiceImpl` y obliga a tocar todas sus pruebas por una sola línea. Riesgo: las pruebas solo distinguen el error viejo en las horas en que la fecha de Bogotá y la de la zona fijada difieren. Las elegidas (`Etc/GMT+12` y `Pacific/Kiritimati`) maximizan esas horas, y la prueba nunca falla con el código correcto.
 - **Enum `BudgetAlertLevel` en `service/result`** y `String` en el DTO: el servicio no usa textos sueltos, y el DTO no depende de la capa de servicio.
 - **Cambio de contrato de `GET /rest/transactions`**: pasa de arreglo a objeto página. El frontend en React debe leer `content`; Postman ya toleraba ambos y se endurece.
+- **HU-05: mismo patrón de `rest-docs`, dentro de esta feature** (C-07). Se descartó anotar sin tocar la tabla de pruebas, porque incumple la convención y nada comprobaría que los códigos documentados sean los que la API devuelve.
+- **Códigos exactos por operación:** salen de leer los controladores y los servicios. Si alguno estuviera mal, la prueba parametrizada lo detecta al comparar el conjunto. Casos a vigilar: `monthly-summary` sin `400` (no recibe parámetros), `409` solo en las filas 10, 11, 14 y 20, y cuenta archivada con `400`.
+- **Conflicto probable en `OpenApiDocsIntegrationTest`:** Juan José también agregará las filas de sus controladores entre los mismos marcadores y cambiará los mismos totales (33, 27, 8 etiquetas). Quien una su rama en segundo lugar resuelve el conflicto conservando las filas de los dos y sumando los totales.
+- **`@ParameterObject` y `@PageableDefault` juntos:** springdoc debe mostrar `page`, `size` y `sort` y respetar el valor por defecto; el caso nuevo de CA-38 lo comprueba.

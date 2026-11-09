@@ -5,13 +5,15 @@
 | Slug | `review-transactions-budgets` |
 | Módulo | M3, M4 |
 | Responsable | B — Daniel |
-| Estado | Implementado |
+| Estado | Clarificada |
 | Última actualización | 2026-11-09 |
-| Fuentes | Revisión contra el enunciado del equipo (2026-11-09), con los puntos RF15, RF17 y RF19; `.claude/memory/prd.md` (backlog y decisiones del equipo); `.claude/memory/conventions.md` §Verbos y códigos de éxito (paginación) y §Códigos de estado del dominio; `docs/modelo_datos.md` §M3 y §M4; specs `transactions` y `budgets`; entidades `Transaction` y `RecurringTransaction` |
+| Fuentes | Revisión contra el enunciado del equipo (2026-11-09), con los puntos RF15, RF17 y RF19; `.claude/memory/prd.md` (backlog y decisiones del equipo); `.claude/memory/conventions.md` §Verbos y códigos de éxito (paginación) y §Códigos de estado del dominio; `docs/modelo_datos.md` §M3 y §M4; specs `transactions` y `budgets`; entidades `Transaction` y `RecurringTransaction`; spec `rest-docs` (RN-10, C-01 y C-03) y la sección «Swagger» de `conventions.md` |
 
 ## 1. Contexto y objetivo
 
 La revisión contra el enunciado encontró cuatro diferencias en los módulos de movimientos y presupuestos, que ya están implementados. El listado de movimientos debe ser paginado, filtrable y ordenable (RF15). El listado de recurrentes debe poder mostrar solo los de un estado, por ejemplo los vigentes (RF17). La ejecución de un presupuesto debe avisar si el tope está por superarse o ya se superó, y en cuánto (RF19). Y "hoy", al validar la fecha de un movimiento, debe calcularse en la zona horaria del negocio (America/Bogota), como ya lo hacen presupuestos y reportes.
+
+Este feature también deja documentados con Swagger los endpoints de movimientos, recurrentes, presupuestos y reportes, que la spec `rest-docs` (RN-10) asignó a esta feature.
 
 Este feature no crea recursos nuevos: cambia el comportamiento de operaciones que ya existen y deja intacto todo lo demás de las specs `transactions` y `budgets`.
 
@@ -22,6 +24,7 @@ Este feature no crea recursos nuevos: cambia el comportamiento de operaciones qu
 | USER | `FINANCE_READ` | Listar sus movimientos por páginas con filtros y orden, listar sus recurrentes por estado y consultar la ejecución de sus presupuestos con su nivel de alerta. |
 | USER | `FINANCE_WRITE` | Crear y actualizar movimientos y confirmar recurrentes, con la fecha validada en la zona del negocio. |
 | ADMIN | — | Nada nuevo. Los permisos son los mismos de `transactions` y `budgets`. |
+| Cualquier persona, sin token | — | Consultar la documentación (`/swagger-ui.html` y `/v3/api-docs`), que ya es pública por `rest-docs`. |
 
 ## 3. Historias de usuario
 
@@ -82,6 +85,20 @@ Como USER quiero que la fecha de mis movimientos se valide con la fecha de Colom
 - **CA-28** — Dado que en America/Bogota es el día *D*, cuando usa una fecha *D + 1*, entonces recibe `400` y no se guarda, aunque en la zona del servidor ya sea *D + 1*. *(validación)*
 - **CA-29** — Las demás validaciones de la fecha (CA-49 de `transactions`) se mantienen.
 
+### HU-05: Consultar la documentación de los endpoints de movimientos, presupuestos y reportes
+Como persona del equipo del frontend en React quiero ver en Swagger cada endpoint de movimientos, recurrentes, presupuestos y reportes, con su resumen, su seguridad y los códigos de respuesta, para integrarlos sin leer el código del backend.
+
+**Criterios de aceptación**
+
+- **CA-32** — Dado el descriptor `GET /v3/api-docs` sin token, cuando se consulta, entonces contiene las 24 operaciones de `/rest/transactions` (5), `/rest/recurring-transactions` (6), `/rest/budgets` (9) y `/rest/reports` (4), cada una con su verbo y su ruta.
+- **CA-33** — Dada cualquiera de esas 24 operaciones, cuando se consulta el descriptor, entonces tiene un resumen no vacío, escrito en español.
+- **CA-34** — Dada cualquiera de esas 24 operaciones, cuando se consulta el descriptor, entonces declara el esquema de seguridad `bearerAuth`, porque todas exigen un token.
+- **CA-35** — Dada cualquiera de esas 24 operaciones, cuando se consulta el descriptor, entonces el conjunto de códigos de respuesta que documenta es exactamente el que la API puede devolver (el de éxito y los de error según los permisos y las reglas de cada operación).
+- **CA-36** — Dados los códigos `400`, `403`, `404` y `409` de esas operaciones, cuando se consulta el descriptor, entonces su contenido es `application/problem+json` con el esquema `ProblemDetail`; y el `401` no tiene cuerpo.
+- **CA-37** — Dado el descriptor, cuando se consultan sus etiquetas, entonces existen las de los cuatro controladores (movimientos, movimientos recurrentes, presupuestos y reportes), cada una con una descripción en español, y en total hay 12 etiquetas.
+- **CA-38** — Dado el listado de movimientos, cuando se consulta su documentación, entonces muestra `page`, `size` y `sort` como parámetros de consulta, y no un objeto `Pageable`.
+- **CA-39** — Dado que se documentan los endpoints, cuando se ejecuta toda la suite de pruebas y la colección de Postman, entonces siguen en verde: documentar no cambia ningún comportamiento. *(sin regresiones)*
+
 ## 4. Reglas de negocio
 
 | Id | Regla | Origen |
@@ -99,6 +116,9 @@ Como USER quiero que la fecha de mis movimientos se valide con la fecha de Colom
 | RN-11 | El listado de movimientos usa páginas de 20 por defecto y de 100 como máximo. Un tamaño mayor que 100 se ajusta a 100, uno menor que 1 a 20 y una página negativa a 0, sin error. | C-01; C-05 |
 | RN-12 | Un rango de fechas con `from` posterior a `to` responde `400`. | C-02 |
 | RN-13 | Un `type` distinto de `I`/`G` en movimientos o un `status` distinto de `A`/`S`/`B` en recurrentes responde `400`. | C-03 |
+| RN-14 | Los cuatro controladores (`TransactionRestController`, `RecurringTransactionRestController`, `BudgetRestController` y `ReportRestController`) se documentan con la convención de la sección «Swagger» de `conventions.md`: etiqueta por controlador, requisito de seguridad, resumen por método y una respuesta por cada código posible. | `rest-docs` RN-10; C-07 |
+| RN-15 | Un código de respuesta solo se documenta si la API lo devuelve, y todos los que devuelve se documentan. Lo comprueba la tabla de operaciones de `OpenApiDocsIntegrationTest`, a la que se agregan las 24 operaciones. | `rest-docs` (CA-11 y CA-13); C-07 |
+| RN-16 | Documentar no cambia el comportamiento de la API: no se modifican rutas, permisos, validaciones ni respuestas. | `rest-docs` (CA-17); C-07 |
 
 ## 5. Datos calculados
 
@@ -118,6 +138,7 @@ Como USER quiero que la fecha de mis movimientos se valide con la fecha de Colom
 | `GET /budgets/execution` (cambia) | Ejecución de los presupuestos de un mes, cada uno con nivel de alerta y exceso. | HU-03 |
 | `GET /reports/monthly-summary` (cambia) | Los presupuestos del resumen del mes traen también el nivel de alerta y el exceso. | HU-03 |
 | `POST /transactions`, `PUT /transactions/{id}`, `POST /recurring-transactions/{id}/confirm` (cambia la validación) | Validar la fecha contra el "hoy" de America/Bogota. | HU-04 |
+| Las 24 operaciones de `/transactions`, `/recurring-transactions`, `/budgets` y `/reports` (se documentan, sin cambiar su comportamiento) | Aparecer en Swagger con resumen, seguridad y códigos de respuesta. No hay endpoints nuevos: la documentación ya la sirve `rest-docs` (`/v3/api-docs`, `/swagger-ui.html`). | HU-05 |
 
 ## 7. Dependencias
 
@@ -125,8 +146,9 @@ Como USER quiero que la fecha de mis movimientos se valide con la fecha de Colom
   - `transactions` — los endpoints de movimientos y recurrentes que se ajustan.
   - `budgets` — el cálculo de la ejecución que se amplía.
   - `rest-foundation` — las respuestas `400`, `401`, `403` y `404`.
+  - `rest-docs` — springdoc, `OpenApiConfig` (`bearerAuth` y `ProblemDetail`), la convención de anotación y la tabla de operaciones de `OpenApiDocsIntegrationTest`, que esta feature amplía.
 - **Ofrece a:**
-  - Frontend en React — el listado paginado de movimientos y las alertas de presupuesto.
+  - Frontend en React — el listado paginado de movimientos, las alertas de presupuesto y la documentación Swagger de estos endpoints.
   - `reports` — el resumen del mes reutiliza la ejecución de presupuestos, así que sus presupuestos traen también el nivel de alerta y el exceso (C-06). Sus consultas no cambian.
 - **Impacto en lo existente:** las pruebas y la carpeta `2 - Movimientos` de Postman que hoy esperan una lista en `GET /transactions` se ajustan a la forma de página. La sección §8 de la spec `budgets` ("la alerta es presentación del frontend") queda reemplazada por HU-03 de esta spec.
 
@@ -137,7 +159,8 @@ Como USER quiero que la fecha de mis movimientos se valide con la fecha de Colom
 - Cambiar el umbral del 80 % por usuario o hacerlo configurable.
 - Cambios en las entidades o en las tablas.
 - Otros usos de la fecha actual sin zona fuera de movimientos (por ejemplo, la fecha de registro de cuentas de acceso del MVC).
-- Las anotaciones de Swagger: siguen diferidas a `rest-docs`.
+- La infraestructura de Swagger (springdoc, `OpenApiConfig`, la seguridad de las rutas de documentación): es de `rest-docs`.
+- Anotar los controladores de deudas y planes de ahorro: son de `review-debts-savings`.
 
 ## 9. Preguntas abiertas
 
@@ -181,3 +204,17 @@ Surgió al preparar el plan: `GET /reports/monthly-summary` incluye la ejecució
 
 - CA-31 agregado; §6 incluye el resumen del mes; §7 ya no dice que `reports` no cambia.
 
+### Ronda 3 — 2026-11-09
+
+Surgió al traer la rama `feature/rest-docs`: su spec (RN-10, C-01 y C-03) deja la anotación de estos cuatro controladores en esta feature, y la spec original la había dejado fuera de alcance.
+
+| # | Pregunta | Opciones consideradas | Decisión | Afecta a |
+|---|----------|-----------------------|----------|----------|
+| C-07 | ¿Cómo se documentan los controladores de movimientos, recurrentes, presupuestos y reportes? | A) En esta feature, con el mismo patrón de `rest-docs` y sus filas en la tabla de pruebas · B) Solo las anotaciones, sin tocar la tabla de pruebas · C) Esperar a que `rest-docs` lo haga | A. Ya está acordado en `prd.md` y en `rest-docs` RN-10; la infraestructura existe y la prueba de la tabla detecta códigos mal documentados. B incumple la convención y C fue descartada por `rest-docs` (C-01). | HU-05, CA-32 a CA-39, RN-14 a RN-16, §6, §7, §8 |
+
+**Cambios aplicados a la spec**
+
+- HU-05 agregada, con CA-32 a CA-39.
+- RN-14 a RN-16 agregadas.
+- §2 incluye a quien consulta la documentación; §6 incluye las 24 operaciones; §7 agrega `rest-docs` como dependencia; §8 ya no difiere Swagger a `rest-docs`.
+- Estado de la spec: `Clarificada` (reabierta, porque HU-05 no estaba implementada).
