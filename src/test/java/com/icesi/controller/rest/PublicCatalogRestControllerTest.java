@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,32 @@ class PublicCatalogRestControllerTest {
     }
 
     @Test
+    @DisplayName("CA-10: una moneda se consulta por código sin token con código, nombre y símbolo")
+    void currencyByCodeWithoutToken() throws Exception {
+        mockMvc.perform(get("/rest/public/currencies/USD"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("USD"))
+                .andExpect(jsonPath("$.name").value("Dólar estadounidense"))
+                .andExpect(jsonPath("$.symbol").value("US$"));
+    }
+
+    @Test
+    @DisplayName("CA-11: el código en minúsculas se acepta y se devuelve en mayúsculas")
+    void currencyByLowercaseCode() throws Exception {
+        mockMvc.perform(get("/rest/public/currencies/cop"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("COP"));
+    }
+
+    @Test
+    @DisplayName("CA-12: un código inexistente o mal formado responde 404")
+    void currencyByUnknownCode() throws Exception {
+        mockMvc.perform(get("/rest/public/currencies/ZZZ")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/rest/public/currencies/PESOS")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/rest/public/currencies/12")).andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("CA-15: los programas académicos se listan sin token con id y nombre")
     void academicProgramsWithoutToken() throws Exception {
         mockMvc.perform(get("/rest/public/academic-programs"))
@@ -43,6 +70,26 @@ class PublicCatalogRestControllerTest {
                 .andExpect(jsonPath("$", hasSize(5)))
                 .andExpect(jsonPath("$[*].id").exists())
                 .andExpect(jsonPath("$[*].name", org.hamcrest.Matchers.hasItem("Ingeniería de Sistemas")));
+    }
+
+    @Test
+    @DisplayName("CA-25: un programa se consulta por id sin token con id y nombre")
+    void academicProgramByIdWithoutToken() throws Exception {
+        String body = mockMvc.perform(get("/rest/public/academic-programs"))
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$[0].id");
+
+        mockMvc.perform(get("/rest/public/academic-programs/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.name").isString());
+    }
+
+    @Test
+    @DisplayName("CA-26: un id inexistente responde 404 y uno no numérico responde 400")
+    void academicProgramByUnknownId() throws Exception {
+        mockMvc.perform(get("/rest/public/academic-programs/999999")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/rest/public/academic-programs/abc")).andExpect(status().isBadRequest());
     }
 
     @Test

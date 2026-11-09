@@ -70,6 +70,20 @@ class FinancialAccountRepositoryTest {
     }
 
     @Test
+    @DisplayName("CA-02 / CA-05 / RN-01: las cuentas activas del usuario salen por id ascendente, sin archivadas ni ajenas")
+    void listsOnlyOwnActiveAccountsById() {
+        FinancialAccount zeta = persistAccount(owner, "Zeta", 'A');
+        persistAccount(owner, "Archivada", 'R');
+        persistAccount(otherUser, "Ajena", 'A');
+        FinancialAccount alfa = persistAccount(owner, "Alfa", 'A');
+
+        List<FinancialAccount> result = accountRepository
+                .findByAccessAccount_IdAndStatusOrderByIdAsc(owner.getId(), 'A');
+
+        assertEquals(List.of(zeta.getId(), alfa.getId()), result.stream().map(FinancialAccount::getId).toList());
+    }
+
+    @Test
     @DisplayName("CA-14: el listado trae el tipo de cuenta ya cargado (sin consultas adicionales)")
     void listLoadsAccountType() {
         persistAccount(owner, "Con tipo", 'A');

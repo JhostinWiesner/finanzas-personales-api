@@ -2,13 +2,10 @@ package com.icesi.controller.rest;
 
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
-import com.icesi.model.AccessAccount;
 import com.icesi.model.Category;
 import com.icesi.model.FinancialAccount;
-import com.icesi.model.Permission;
-import com.icesi.model.Role;
 import com.icesi.model.Transaction;
-import com.icesi.security.SecurityUser;
+import com.icesi.security.TestSecurityUsers;
 import com.icesi.service.ITransactionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -24,7 +20,6 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,7 +27,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -273,20 +267,7 @@ class TransactionRestControllerTest {
     }
 
     private RequestPostProcessor usuario(String... permisos) {
-        Set<Permission> permissions = java.util.Arrays.stream(permisos)
-                .map(nombre -> Permission.builder().name(nombre).build())
-                .collect(java.util.stream.Collectors.toSet());
-        Role role = Role.builder().name("FINANZAS").permissions(permissions).build();
-        AccessAccount account = AccessAccount.builder()
-                .id(USER_ID)
-                .email("ana@icesi.edu.co")
-                .passwordHash("hash")
-                .fullName("Ana Prueba")
-                .status('A')
-                .roles(Set.of(role))
-                .build();
-        UserDetails principal = new SecurityUser(account);
-        return user(principal);
+        return TestSecurityUsers.asUser(USER_ID, "FINANZAS", permisos);
     }
 
     private Transaction buildTransaction() {
