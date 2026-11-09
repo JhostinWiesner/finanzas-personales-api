@@ -12,6 +12,7 @@ import com.icesi.security.SecurityUser;
 import com.icesi.service.IBalanceService;
 import com.icesi.service.IFinancialAccountService;
 import com.icesi.service.result.AccountBalance;
+import com.icesi.service.result.ConsolidatedBalance;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,7 @@ import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -293,6 +295,71 @@ class FinancialAccountRestControllerTest {
 
         mockMvc.perform(get(BASE + "/3/balance").with(usuario("FINANCE_READ"))).andExpect(status().isNotFound());
         mockMvc.perform(get(BASE + "/11/balance").with(usuario("FINANCE_WRITE"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("CA-01 / CA-06: GET /balance devuelve el total y el detalle, sin tratarlo como un id")
+    void consolidatedBalanceReturns200() throws Exception {
+        when(balanceService.getConsolidatedBalance(USER_ID)).thenReturn(new ConsolidatedBalance(
+                new BigDecimal("380000.00"), List.of(
+                new AccountBalance(11L, new BigDecimal("100000.00"), new BigDecimal("50000.00"),
+                        new BigDecimal("20000.00"), new BigDecimal("130000.00")),
+                new AccountBalance(12L, new BigDecimal("250000.00"), new BigDecimal("0.00"),
+                        new BigDecimal("0.00"), new BigDecimal("250000.00")))));
+
+        mockMvc.perform(get(BASE + "/balance").with(usuario("FINANCE_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalBalance").value(380000.00))
+                .andExpect(jsonPath("$.accounts.length()").value(2))
+                .andExpect(jsonPath("$.accounts[0].accountId").value(11))
+                .andExpect(jsonPath("$.accounts[0].initialBalance").value(100000.00))
+                .andExpect(jsonPath("$.accounts[0].transactionsNet").value(50000.00))
+                .andExpect(jsonPath("$.accounts[0].activeContributions").value(20000.00))
+                .andExpect(jsonPath("$.accounts[0].currentBalance").value(130000.00))
+                .andExpect(jsonPath("$.accounts[1].accountId").value(12));
+
+        verify(balanceService, never()).getBalance(any(), any());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @DisplayName("CA-03: GET /balance sin cuentas activas responde 200 con total 0 y lista vacía")
+    void consolidatedBalanceWithoutAccounts() throws Exception {
+        when(balanceService.getConsolidatedBalance(USER_ID))
+                .thenReturn(new ConsolidatedBalance(new BigDecimal("0.00"), List.of()));
+
+        mockMvc.perform(get(BASE + "/balance").with(usuario("FINANCE_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalBalance").value(0.00))
+                .andExpect(jsonPath("$.accounts").isEmpty());
+    }
+
+    @Test
+    @DisplayName("CA-06: la ruta /{id} sigue atendiendo ids numéricos junto a /balance")
+    void findByIdStillWorksNextToBalance() throws Exception {
+        when(service.findById(USER_ID, 11L)).thenReturn(account(11L, 'A'));
+
+        mockMvc.perform(get(BASE + "/11").with(usuario("FINANCE_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(11));
+
+        verify(balanceService, never()).getConsolidatedBalance(any());
+    }
+
+    @Test
+    @DisplayName("CA-07: GET /balance sin token responde 401")
+    void consolidatedBalanceWithoutTokenReturns401() throws Exception {
+        mockMvc.perform(get(BASE + "/balance")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(balanceService);
+    }
+
+    @Test
+    @DisplayName("CA-08: GET /balance sin FINANCE_READ responde 403")
+    void consolidatedBalanceWithoutReadReturns403() throws Exception {
+        mockMvc.perform(get(BASE + "/balance").with(usuario("FINANCE_WRITE"))).andExpect(status().isForbidden());
+
+        verifyNoInteractions(balanceService);
     }
 
     private RequestPostProcessor usuario(String... permisos) {

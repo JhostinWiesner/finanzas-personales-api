@@ -4,6 +4,8 @@ import com.icesi.dto.request.FinancialAccountRequest;
 import com.icesi.dto.request.FinancialAccountUpdateRequest;
 import com.icesi.dto.response.AccountBalanceResponse;
 import com.icesi.dto.response.FinancialAccountResponse;
+import com.icesi.dto.response.ConsolidatedBalanceResponse;
+import com.icesi.mapper.BalanceMapper;
 import com.icesi.mapper.FinancialAccountMapper;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IBalanceService;
@@ -35,12 +37,21 @@ public class FinancialAccountRestController {
     private final IFinancialAccountService service;
     private final IBalanceService balanceService;
     private final FinancialAccountMapper mapper;
+    private final BalanceMapper balanceMapper;
 
     @GetMapping
     @PreAuthorize("hasAuthority('FINANCE_READ')")
     public ResponseEntity<List<FinancialAccountResponse>> findAll(@AuthenticationPrincipal SecurityUser user,
                                                                   @RequestParam(required = false) Character status) {
         return ResponseEntity.ok(service.findAll(user.getId(), status).stream().map(mapper::entityToDto).toList());
+    }
+
+    /** RF11. Ruta literal: Spring la prefiere sobre {@code /{id}}, así que no choca con la consulta por id. */
+    @GetMapping("/balance")
+    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    public ResponseEntity<ConsolidatedBalanceResponse> getConsolidatedBalance(
+            @AuthenticationPrincipal SecurityUser user) {
+        return ResponseEntity.ok(balanceMapper.toResponse(balanceService.getConsolidatedBalance(user.getId())));
     }
 
     @GetMapping("/{id}")

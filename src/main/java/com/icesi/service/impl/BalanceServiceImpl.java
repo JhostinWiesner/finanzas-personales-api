@@ -7,17 +7,21 @@ import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.IBalanceService;
 import com.icesi.service.result.AccountBalance;
+import com.icesi.service.result.ConsolidatedBalance;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BalanceServiceImpl implements IBalanceService {
+
+    private static final Character ACTIVE = 'A';
 
     private final IFinancialAccountRepository accountRepository;
     private final ITransactionRepository transactionRepository;
@@ -34,6 +38,20 @@ public class BalanceServiceImpl implements IBalanceService {
         BigDecimal contributions = scale(contributionRepository.sumActiveContributionsByAccount(accountId));
         BigDecimal current = initial.add(net).subtract(contributions);
         return new AccountBalance(accountId, initial, net, contributions, current);
+    }
+
+    /** RF11: total de las cuentas activas (estado 'A'); las archivadas no suman ni aparecen. */
+    @Override
+    public ConsolidatedBalance getConsolidatedBalance(Long accessAccountId) {
+        List<AccountBalance> balances = accountRepository
+                .findByAccessAccount_IdAndStatusOrderByIdAsc(accessAccountId, ACTIVE)
+                .stream()
+                .map(account -> getBalance(accessAccountId, account.getId()))
+                .toList();
+        BigDecimal total = balances.stream()
+                .map(AccountBalance::currentBalance)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new ConsolidatedBalance(scale(total), balances);
     }
 
     private BigDecimal scale(BigDecimal value) {
