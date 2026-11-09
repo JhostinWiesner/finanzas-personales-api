@@ -1040,6 +1040,215 @@
               ]
             },
             {
+              "name": "13a - Saldo consolidado (RF11)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('la ruta /balance no se confunde con /{id}', () => pm.expect(b).to.have.property('totalBalance'));",
+                      "pm.test('totalBalance es la suma del detalle', () => { const suma = b.accounts.reduce((s, a) => s + a.currentBalance, 0); pm.expect(Math.round(suma * 100)).to.eql(Math.round(b.totalBalance * 100)); });",
+                      "pm.test('cada cuenta trae los cinco campos', () => b.accounts.forEach(a => ['accountId', 'initialBalance', 'transactionsNet', 'activeContributions', 'currentBalance'].forEach(k => pm.expect(a).to.have.property(k))));",
+                      "pm.test('detalle ordenado por id', () => { const ids = b.accounts.map(a => a.accountId); pm.expect(ids).to.eql([...ids].sort((x, y) => x - y)); });",
+                      "const propia = b.accounts.find(a => a.accountId === Number(pm.collectionVariables.get('accountId')));",
+                      "pm.test('incluye la cuenta de la carpeta con saldo 130000', () => { pm.expect(propia).to.exist; pm.expect(propia.currentBalance).to.eql(130000); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13b - Preparar: crear una cuenta para archivar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": \"{{accountTypeId}}\",\n  \"name\": \"Postman Cuenta Archivada\",\n  \"initialBalance\": 5000.0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('accArchivedAccountId', pm.response.json().id);",
+                      "pm.test('cuenta activa', () => pm.expect(pm.response.json().status).to.eql('A'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13c - Preparar: archivar la cuenta",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accArchivedAccountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accArchivedAccountId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountTypeId\": \"{{accountTypeId}}\",\n  \"name\": \"Postman Cuenta Archivada\",\n  \"status\": \"R\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('cuenta archivada', () => pm.expect(pm.response.json().status).to.eql('R'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13d - Verificar: el consolidado excluye la cuenta archivada",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('la cuenta archivada no aparece en el detalle', () => pm.expect(b.accounts.map(a => a.accountId)).to.not.include(Number(pm.collectionVariables.get('accArchivedAccountId'))));",
+                      "pm.test('totalBalance es la suma del detalle', () => { const suma = b.accounts.reduce((s, a) => s + a.currentBalance, 0); pm.expect(Math.round(suma * 100)).to.eql(Math.round(b.totalBalance * 100)); });",
+                      "pm.test('la cuenta activa de la carpeta sigue sumando', () => pm.expect(b.accounts.map(a => a.accountId)).to.include(Number(pm.collectionVariables.get('accountId'))));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13e - Limpieza: eliminar la cuenta archivada",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/{{accArchivedAccountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "{{accArchivedAccountId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "14a - Listar categorías (globales y propias)",
               "request": {
                 "method": "GET",
@@ -3446,6 +3655,145 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E34 - Saldo consolidado sin token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('sin cuerpo', () => pm.expect(pm.response.text()).to.eql(''));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E35 - Saldo consolidado sin FINANCE_READ",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E36 - Saldo consolidado sin cuentas de otro usuario",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('no incluye la cuenta de otro usuario', () => pm.expect(b.accounts.map(a => a.accountId)).to.not.include(Number(pm.collectionVariables.get('accountIdOtroUsuario'))));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E37 - Saldo consolidado de un ADMIN (solo sus cuentas)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/accounts/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "accounts",
+                    "balance"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('el detalle es una lista', () => pm.expect(b.accounts).to.be.an('array'));",
+                      "pm.test('totalBalance es la suma del detalle', () => { const suma = b.accounts.reduce((s, a) => s + a.currentBalance, 0); pm.expect(Math.round(suma * 100)).to.eql(Math.round(b.totalBalance * 100)); });",
+                      "pm.test('no incluye las cuentas del usuario semilla', () => pm.expect(b.accounts.map(a => a.accountId)).to.not.include(Number(pm.collectionVariables.get('seedUserAccountId'))));"
                     ]
                   }
                 }
@@ -7587,6 +7935,531 @@
                 },
                 "description": "La cuenta de prueba permanece en la base (la API no borra cuentas); termina con la contraseña original."
               }
+            },
+            {
+              "name": "16a - Consultar una moneda por código (sin token)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('mismo código', () => pm.expect(b.code).to.eql(pm.collectionVariables.get('profCurrencyCode')));",
+                      "pm.test('trae nombre y símbolo', () => { pm.expect(b.name).to.be.a('string').and.not.empty; pm.expect(b.symbol).to.be.a('string').and.not.empty; });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/currencies/{{profCurrencyCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "currencies",
+                    "{{profCurrencyCode}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16b - Consultar una moneda con el código en minúsculas (sin token)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('catCodeLower', pm.collectionVariables.get('profCurrencyCode').toLowerCase());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('el código vuelve en mayúsculas', () => pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('profCurrencyCode')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/currencies/{{catCodeLower}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "currencies",
+                    "{{catCodeLower}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16c - Consultar un programa académico por id (sin token)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('mismo id', () => pm.expect(b.id).to.eql(Number(pm.collectionVariables.get('profProgramId'))));",
+                      "pm.test('trae nombre', () => pm.expect(b.name).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/academic-programs/{{profProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "academic-programs",
+                    "{{profProgramId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16d - Crear una moneda (ADMIN)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const n = (Date.now() + 0) % 17576;",
+                      "const code = [Math.floor(n / 676), Math.floor(n / 26) % 26, n % 26].map(i => String.fromCharCode(97 + i)).join('');",
+                      "pm.collectionVariables.set('catCurrencyInput', code);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const c = pm.response.json();",
+                      "const esperado = pm.collectionVariables.get('catCurrencyInput').toUpperCase();",
+                      "pm.test('el código se normaliza a mayúsculas', () => pm.expect(c.code).to.eql(esperado));",
+                      "pm.test('Location apunta a la moneda', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/rest/currencies/' + esperado + '$')));",
+                      "pm.test('nombre recortado y símbolo', () => { pm.expect(c.name).to.eql('Moneda Postman'); pm.expect(c.symbol).to.eql('QQ'); });",
+                      "pm.collectionVariables.set('catCurrencyCode', c.code);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{catCurrencyInput}}\",\n  \"name\": \"  Moneda Postman \",\n  \"symbol\": \"QQ\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "16e - Actualizar la moneda (el code del cuerpo se ignora)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const c = pm.response.json();",
+                      "pm.test('el código no cambia', () => pm.expect(c.code).to.eql(pm.collectionVariables.get('catCurrencyCode')));",
+                      "pm.test('nombre y símbolo nuevos', () => { pm.expect(c.name).to.eql('Moneda Postman Editada'); pm.expect(c.symbol).to.eql('QX'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/{{catCurrencyCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "{{catCurrencyCode}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"EUR\",\n  \"name\": \"Moneda Postman Editada\",\n  \"symbol\": \"QX\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "16f - Verificar: el catálogo público refleja la moneda editada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const m = pm.response.json().find(c => c.code === pm.collectionVariables.get('catCurrencyCode'));",
+                      "pm.test('la moneda está en el catálogo con los datos nuevos', () => { pm.expect(m).to.exist; pm.expect(m.name).to.eql('Moneda Postman Editada'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "currencies"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16g - Crear un programa académico (ADMIN)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('catProgramName', `Programa Postman ${Date.now()}`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const p = pm.response.json();",
+                      "pm.test('Location apunta al programa', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/rest/academic-programs/' + p.id + '$')));",
+                      "pm.test('nombre recortado', () => pm.expect(p.name).to.eql(pm.collectionVariables.get('catProgramName')));",
+                      "pm.collectionVariables.set('catProgramId', p.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"  {{catProgramName}}  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "16h - Renombrar el programa cambiando solo las mayúsculas (ADMIN)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('catProgramNameUpper', pm.collectionVariables.get('catProgramName').toUpperCase());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('el programa no choca consigo mismo', () => pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get('catProgramNameUpper')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/{{catProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "{{catProgramId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{catProgramNameUpper}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "16i - Verificar: el programa se consulta por id con el nombre nuevo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('nombre actualizado', () => pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get('catProgramNameUpper')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/academic-programs/{{catProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "academic-programs",
+                    "{{catProgramId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16j - Limpieza: eliminar la moneda creada (ADMIN)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/{{catCurrencyCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "{{catCurrencyCode}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16k - Verificar: la moneda eliminada ya no existe",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/currencies/{{catCurrencyCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "currencies",
+                    "{{catCurrencyCode}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16l - Limpieza: eliminar el programa creado (ADMIN)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/{{catProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "{{catProgramId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16m - Verificar: el programa eliminado ya no existe",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/academic-programs/{{catProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "academic-programs",
+                    "{{catProgramId}}"
+                  ]
+                }
+              }
             }
           ]
         },
@@ -8258,6 +9131,1424 @@
                   }
                 }
               }
+            },
+            {
+              "name": "31a - Moneda inexistente (consulta pública)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/currencies/ZZZ",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "currencies",
+                    "ZZZ"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31b - Moneda con código mal formado (consulta pública)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/currencies/PESOS",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "currencies",
+                    "PESOS"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31c - Programa inexistente (consulta pública)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/academic-programs/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "academic-programs",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31d - Crear moneda como USER",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"GBP\",\n  \"name\": \"Libra\",\n  \"symbol\": \"£\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31e - Actualizar moneda como USER",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/{{profCurrencyCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "{{profCurrencyCode}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Otro\",\n  \"symbol\": \"$\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31f - Eliminar moneda como USER",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/{{profCurrencyCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "{{profCurrencyCode}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31g - Crear moneda sin token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('sin cuerpo', () => pm.expect(pm.response.text()).to.eql(''));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"GBP\",\n  \"name\": \"Libra\",\n  \"symbol\": \"£\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31h - Crear moneda con código de 2 letras",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('error en code', () => pm.expect(pm.response.json().errors.code).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"GB\",\n  \"name\": \"Libra\",\n  \"symbol\": \"£\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31i - Crear moneda con un dígito en el código",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('error en code', () => pm.expect(pm.response.json().errors.code).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"G1P\",\n  \"name\": \"Libra\",\n  \"symbol\": \"£\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31j - Crear moneda con nombre en blanco y símbolo largo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const e = pm.response.json().errors;",
+                      "pm.test('errores en name y symbol', () => { pm.expect(e.name).to.be.a('string'); pm.expect(e.symbol).to.be.a('string'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"GBP\",\n  \"name\": \"   \",\n  \"symbol\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31k - Crear moneda con un código repetido (otra capitalización)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('catCodeLower', pm.collectionVariables.get('profCurrencyCode').toLowerCase());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{catCodeLower}}\",\n  \"name\": \"Duplicada\",\n  \"symbol\": \"D\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31l - Actualizar una moneda inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/ZZZ",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "ZZZ"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Nada\",\n  \"symbol\": \"N\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31m - Eliminar una moneda inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/ZZZ",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "ZZZ"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31n - Eliminar COP (moneda por defecto)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('menciona la moneda por defecto', () => pm.expect(pm.response.json().detail).to.include('por defecto'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/COP",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "COP"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31o - Preparar: crear una moneda para asignarla",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const n = (Date.now() + 7919) % 17576;",
+                      "const code = [Math.floor(n / 676), Math.floor(n / 26) % 26, n % 26].map(i => String.fromCharCode(97 + i)).join('');",
+                      "pm.collectionVariables.set('catCurrencyInput2', code);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('catCurrencyCode2', pm.response.json().code);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{catCurrencyInput2}}\",\n  \"name\": \"Moneda Postman en uso\",\n  \"symbol\": \"QU\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31p - Preparar: asignar la moneda a la cuenta registrada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('moneda asignada', () => pm.expect(pm.response.json().currencyCode).to.eql(pm.collectionVariables.get('catCurrencyCode2')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "settings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"academicProgramId\": null,\n  \"currencyCode\": \"{{catCurrencyCode2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31q - Eliminar una moneda en uso",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('menciona que está en uso', () => pm.expect(pm.response.json().detail).to.include('en uso'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/{{catCurrencyCode2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "{{catCurrencyCode2}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31r - Limpieza: devolver la cuenta registrada a COP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('moneda COP', () => pm.expect(pm.response.json().currencyCode).to.eql('COP'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "settings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"academicProgramId\": null,\n  \"currencyCode\": \"COP\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31s - Limpieza: eliminar la moneda creada (ya sin uso)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/currencies/{{catCurrencyCode2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "currencies",
+                    "{{catCurrencyCode2}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31t - Crear programa como USER",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Programa de USER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31u - Actualizar programa como USER",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/{{profProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "{{profProgramId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Programa de USER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31v - Eliminar programa como USER",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/{{profProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "{{profProgramId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31w - Crear programa sin token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('sin cuerpo', () => pm.expect(pm.response.text()).to.eql(''));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Programa sin token\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31x - Crear programa con nombre en blanco",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('error en name', () => pm.expect(pm.response.json().errors.name).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"   \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31y - Crear programa con nombre de más de 100 caracteres",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('catLongName', 'x'.repeat(101));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('error en name', () => pm.expect(pm.response.json().errors.name).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{catLongName}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31z - Preparar: ubicar el programa de un usuario semilla",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const p = pm.response.json().find(x => x.name === 'Ingeniería de Sistemas');",
+                      "pm.test('el programa semilla está en el catálogo', () => pm.expect(p).to.exist);",
+                      "pm.collectionVariables.set('seedProgramId', p.id);",
+                      "pm.collectionVariables.set('seedProgramName', p.name);",
+                      "pm.collectionVariables.set('catSeedNameUpper', p.name.toUpperCase());"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "academic-programs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31za - Crear programa con un nombre repetido (otra capitalización)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{catSeedNameUpper}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31zb - Preparar: crear un segundo programa",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('catProgramName2', `Programa Postman B ${Date.now()}`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('catProgramId2', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{catProgramName2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31zc - Renombrar el segundo programa con el nombre de otro",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/{{catProgramId2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "{{catProgramId2}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{seedProgramName}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31zd - Actualizar un programa inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "999999"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Nada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31ze - Eliminar un programa inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('ProblemDetail con detail', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31zf - Eliminar un programa asignado a un usuario",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('menciona que está asignado', () => pm.expect(pm.response.json().detail).to.include('asignado'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/{{seedProgramId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "{{seedProgramId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31zg - Limpieza: eliminar el segundo programa",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/academic-programs/{{catProgramId2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "academic-programs",
+                    "{{catProgramId2}}"
+                  ]
+                }
+              }
             }
           ]
         }
@@ -8528,6 +10819,81 @@
     {
       "key": "repFechaHoy",
       "value": ""
+    },
+    {
+      "key": "accArchivedAccountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catCurrencyInput",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catCurrencyCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catCodeLower",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catCurrencyInput2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catCurrencyCode2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catProgramName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catProgramNameUpper",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catProgramId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catProgramName2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catProgramId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catLongName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "seedProgramId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "seedProgramName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catSeedNameUpper",
+      "value": "",
+      "type": "string"
     }
   ]
 }

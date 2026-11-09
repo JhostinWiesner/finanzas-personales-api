@@ -70,8 +70,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.getRoles().add(userRole);
         enforceAtLeastOneRole(account);
 
-        String effectiveCurrency = (currencyCode == null || currencyCode.trim().isEmpty()) ? "COP" : currencyCode;
-        Currency currency = currencyService.findByCode(effectiveCurrency);
+        Currency currency = currencyService.findByCodeOrDefault(currencyCode);
         AcademicProgram academicProgram = academicProgramId != null
                 ? academicProgramService.findById(academicProgramId)
                 : null;

@@ -48,6 +48,8 @@ Fuente de verdad del modelo de datos y sus reglas de negocio: [`docs/modelo_dato
 
 | `user-profile` | [spec](.claude/specs/user-profile.md) | [plan](.claude/plan/user-profile.md) | [tareas](.claude/tasks/user-profile.md) | T01–T09 verificados (815 pruebas en verde; colección completa en Newman: 143 requests, 0 fallos). Cierre de entrega pendiente. |
 
+| `review-accounts` | [spec](.claude/specs/review-accounts.md) | [plan](.claude/plan/review-accounts.md) | [tareas](.claude/tasks/review-accounts.md) | T01–T13 verificados (1014 pruebas en verde; colección completa en Newman: 240 requests, 0 fallos). Cierre de entrega pendiente. |
+
 Informe de ejecución de `user-profile`: [user-profile-report](.claude/tasks/user-profile-report.md).
 
 Informe de ejecución de M2: [accounts-categories-report](.claude/tasks/accounts-categories-report.md).
@@ -75,6 +77,14 @@ Informe parcial de ejecución de M5: [debts-report](.claude/tasks/debts-report.m
 Informe de código y verificación local de M6: [savings-plans-report](.claude/tasks/savings-plans-report.md).
 
 Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/tasks/debts-postman.md). Preparada; no acredita exportación ni Runner.
+
+### Refactors transversales — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `refactor-business-clock` | [spec](.claude/specs/refactor-business-clock.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify` (coordinar con `review-transactions-budgets`). |
+| `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify` (coordinar con `review-transactions-budgets` y `review-debts-savings`). |
+| `refactor-test-contexts` | [spec](.claude/specs/refactor-test-contexts.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify`. |
 
 Los seis documentos base se prepararon juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 

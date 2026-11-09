@@ -9,6 +9,7 @@ import com.icesi.service.ICurrencyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,9 +31,19 @@ public class PublicCatalogRestController {
         return ResponseEntity.ok(currencyService.findAll().stream().map(currencyMapper::entityToDto).toList());
     }
 
+    @GetMapping("/currencies/{code}")
+    public ResponseEntity<CurrencyResponse> findCurrencyByCode(@PathVariable String code) {
+        return ResponseEntity.ok(currencyMapper.entityToDto(currencyService.findByCode(code)));
+    }
+
     @GetMapping("/academic-programs")
     public ResponseEntity<List<AcademicProgramResponse>> findAcademicPrograms() {
         return ResponseEntity.ok(
                 academicProgramService.findAll().stream().map(academicProgramMapper::entityToDto).toList());
+    }
+
+    @GetMapping("/academic-programs/{id}")
+    public ResponseEntity<AcademicProgramResponse> findAcademicProgramById(@PathVariable Long id) {
+        return ResponseEntity.ok(academicProgramMapper.entityToDto(academicProgramService.findById(id)));
     }
 }
