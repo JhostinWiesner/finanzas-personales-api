@@ -1,0 +1,112 @@
+package com.icesi.service.impl;
+
+import com.icesi.exception.ValidationException;
+import com.icesi.repository.ITransactionRepository;
+import com.icesi.repository.projection.CategoryExpenseTotal;
+import com.icesi.repository.projection.MonthTypeAmountTotal;
+import com.icesi.service.IReportService;
+import com.icesi.service.result.CategoryExpense;
+import com.icesi.service.result.ExpenseDistribution;
+import com.icesi.service.result.IncomeExpenseComparison;
+import com.icesi.service.result.MonthlyIncomeExpense;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ReportServiceImpl implements IReportService {
+
+    private static final Character INCOME = 'I';
+    private static final Character EXPENSE = 'G';
+    private static final int MONTHS_PER_YEAR = 12;
+    private static final int MIN_MONTH = 1;
+    private static final int MAX_MONTH = 12;
+    private static final int MIN_YEAR = 1000;
+    private static final int MAX_YEAR = 9999;
+    private static final int AMOUNT_SCALE = 2;
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(AMOUNT_SCALE);
+    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
+
+    private final ITransactionRepository transactionRepository;
+
+    @Override
+    public ExpenseDistribution getExpenseDistribution(Long accessAccountId, Integer month, Integer year) {
+        validateMonth(month);
+        validateYear(year);
+        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        YearMonth period = YearMonth.of(year != null ? year : current.getYear(),
+                month != null ? month : current.getMonthValue());
+
+        List<CategoryExpenseTotal> rows = transactionRepository.sumExpensesByCategory(
+                accessAccountId, period.atDay(1), period.atEndOfMonth());
+        BigDecimal total = rows.stream()
+                .map(CategoryExpenseTotal::getTotal)
+                .reduce(ZERO, BigDecimal::add);
+
+        List<CategoryExpense> categories = rows.stream()
+                .map(row -> new CategoryExpense(row.getCategoryId(), row.getCategoryName(), row.getTotal(),
+                        percentage(row.getTotal(), total)))
+                .sorted(Comparator.comparing(CategoryExpense::amount).reversed()
+                        .thenComparing(CategoryExpense::categoryName))
+                .toList();
+
+        return new ExpenseDistribution(period.getMonthValue(), period.getYear(), total, categories);
+    }
+
+    @Override
+    public IncomeExpenseComparison getIncomeExpenseComparison(Long accessAccountId, Integer year) {
+        int resolvedYear = resolveYear(year);
+        List<MonthTypeAmountTotal> rows = transactionRepository.sumAmountByMonthAndType(
+                accessAccountId, LocalDate.of(resolvedYear, 1, 1), LocalDate.of(resolvedYear, 12, 31));
+
+        Map<Integer, BigDecimal> incomeByMonth = new HashMap<>();
+        Map<Integer, BigDecimal> expenseByMonth = new HashMap<>();
+        for (MonthTypeAmountTotal row : rows) {
+            Map<Integer, BigDecimal> target = INCOME.equals(row.getType()) ? incomeByMonth : expenseByMonth;
+            target.merge(row.getMonth(), row.getTotal(), BigDecimal::add);
+        }
+
+        List<MonthlyIncomeExpense> months = new ArrayList<>(MONTHS_PER_YEAR);
+        for (int month = 1; month <= MONTHS_PER_YEAR; month++) {
+            BigDecimal income = incomeByMonth.getOrDefault(month, ZERO);
+            BigDecimal expense = expenseByMonth.getOrDefault(month, ZERO);
+            months.add(new MonthlyIncomeExpense(month, income, expense, income.subtract(expense)));
+        }
+        return new IncomeExpenseComparison(resolvedYear, months);
+    }
+
+    private int resolveYear(Integer year) {
+        validateYear(year);
+        return year != null ? year : YearMonth.now(BUSINESS_ZONE).getYear();
+    }
+
+    private BigDecimal percentage(BigDecimal amount, BigDecimal total) {
+        return amount.multiply(ONE_HUNDRED).divide(total, AMOUNT_SCALE, RoundingMode.HALF_UP);
+    }
+
+    private void validateMonth(Integer month) {
+        if (month != null && (month < MIN_MONTH || month > MAX_MONTH)) {
+            throw new ValidationException("El mes debe estar entre 1 y 12.");
+        }
+    }
+
+    private void validateYear(Integer year) {
+        if (year != null && (year < MIN_YEAR || year > MAX_YEAR)) {
+            throw new ValidationException("El año debe tener 4 dígitos.");
+        }
+    }
+}
