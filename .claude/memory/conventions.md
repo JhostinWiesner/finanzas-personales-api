@@ -146,7 +146,10 @@ Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) 
 - Para actualizar, el controlador pasa `mapper.dtoToEntity(request)` al servicio, y el servicio copia los campos editables sobre la entidad existente.
 - En `dtoToEntity` se ignoran explícitamente (`@Mapping(target = ..., ignore = true)`) el `id`, el propietario, las relaciones y las colecciones: los resuelve el servicio.
 - Sin lógica de negocio en los mappers.
-- **Datos calculados** (saldo, consumido, avance): no son entidades, así que no pasan por MapStruct. La consulta agregada vive en el repositorio (con una proyección de `repository/projection` si devuelve varias columnas); el servicio devuelve un `record` de `service/result` (`DebtBalance`, `PlanProgress`), y el controlador construye el `<Dato>Response`. Los servicios nunca devuelven DTOs de la API.
+- **Datos calculados** (saldo, consumido, avance, reportes): no son entidades. La consulta agregada vive en el repositorio (con una proyección de `repository/projection` si devuelve varias columnas) y el servicio devuelve un `record` de `service/result` (`DebtBalance`, `PlanProgress`, `MonthlySummary`). Los servicios nunca devuelven DTOs de la API.
+- Para pasar ese record a su `<Dato>Response` hay dos formas válidas:
+  - **Respuesta plana** (pocos campos): el controlador construye el response a mano, como `DebtBalanceResponse`.
+  - **Respuesta con listas o records anidados**: un mapper MapStruct del módulo con métodos `toResponse(<Resultado>)`, como `ReportMapper`. El nombre `toResponse` distingue estos métodos de `entityToDto`, que se reserva para entidades.
 
 ## Swagger (springdoc) — diferido
 
@@ -176,7 +179,7 @@ Igual que `exercise-rest.postman_collection.json` del proyecto de ejemplo:
 - Carpetas en orden de módulo, numeradas y en español: `0 - Login`, `1 - Cuentas y categorías`, `2 - Movimientos`, `3 - Presupuestos`, `4 - Deudas`, `5 - Planes de ahorro`, `6 - Reportes`, `7 - Perfil`. Cada una con `Casos felices` y `Casos de error`.
 - **Todos los logins van en `0 - Login`** (admin, usuario, usuario sin permisos), que guarda `tokenAdmin`, `tokenUser` y `tokenNoPermissions`. Ninguna carpeta de módulo hace login (única excepción: `7 - Perfil` inicia sesión con la cuenta de prueba que ella misma registra, guardando `tokenProfile`) ni depende de variables que cree otra carpeta de módulo: cada una calcula sus fechas en su propio pre-request y crea lo que necesita.
 - Los pasos que no son el caso probado se rotulan: `Preparar: ...` (crea datos para un caso), `Verificar: ...` (comprueba un efecto) y `Limpieza: ...` (borra lo creado).
-- Variables: los ids que crea una carpeta llevan el prefijo de su módulo si el nombre podría repetirse en otra (`accTransactionId` en cuentas, `transactionId` en movimientos). Los ids de `data.sql` son variables con prefijo `seed` (`seedUserAccountId`, `seedGlobalCategoryId`, `seedAccountTypeId`) o sufijo `OtroUsuario` (`accountIdOtroUsuario`, `recurringIdOtroUsuario`); no se escriben ids a mano en URLs ni bodies.
+- Variables: los ids que crea una carpeta llevan el prefijo de su módulo si el nombre podría repetirse en otra (`accTransactionId` en cuentas, `transactionId` en movimientos). Los ids de `data.sql` son variables con prefijo `seed` (`seedUserAccountId`, `seedGlobalCategoryId`, `seedExpenseCategoryId`, `seedIncomeCategoryId`, `seedAccountTypeId`) o sufijo `OtroUsuario` (`accountIdOtroUsuario`, `recurringIdOtroUsuario`); no se escriben ids a mano en URLs ni bodies.
 - Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.collectionVariables.set`. Los recursos creados se eliminan al final de su carpeta. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
 - Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario).
 - Trabajo en equipo: workspace compartido de Postman, una carpeta por responsable; nadie edita a mano el JSON exportado.

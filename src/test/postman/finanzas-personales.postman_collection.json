@@ -1662,7 +1662,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"Postman Err\",\n  \"initialBalance\": 0\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"Postman Err\",\n  \"initialBalance\": 0\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1968,7 +1968,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\",\n  \"initialBalance\": -1\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"X\",\n  \"initialBalance\": -1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2015,7 +2015,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\",\n  \"initialBalance\": 10.123\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"X\",\n  \"initialBalance\": 10.123\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2062,7 +2062,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\"\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"X\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2192,7 +2192,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"Postman Err\",\n  \"status\": \"A\"\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"Postman Err\",\n  \"status\": \"A\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3536,7 +3536,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3677,7 +3677,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3727,7 +3727,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3847,7 +3847,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3991,7 +3991,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 3,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedIncomeCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4038,7 +4038,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4085,7 +4085,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4132,7 +4132,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": \"{{archivedAccountId}}\",\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": \"{{archivedAccountId}}\",\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4178,7 +4178,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{accountIdOtroUsuario}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{accountIdOtroUsuario}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4500,7 +4500,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4547,7 +4547,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -8179,6 +8179,10 @@
       "value": "1"
     },
     {
+      "key": "seedExpenseCategoryId",
+      "value": "2"
+    },
+    {
       "key": "seedTransportCategoryId",
       "value": "2",
       "type": "string"
@@ -8237,6 +8241,10 @@
       "key": "profCurrencyCode",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "repFechaHoy",
+      "value": ""
     }
   ]
 }
