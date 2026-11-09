@@ -51,6 +51,7 @@ La API expone los mismos códigos que el modelo; cada spec los documenta (y Swag
 | `auth-jwt` | `/rest/public/auth/login` |
 | `user-profile` | `/rest/public/auth/register`, `/rest/public/currencies`, `/rest/public/academic-programs`, `/rest/me`, `/rest/me/settings`, `/rest/me/password` |
 | `accounts-categories` | `/rest/account-types`, `/rest/accounts`, `/rest/accounts/{id}/balance`, `/rest/categories` |
+| `review-accounts` | `/rest/accounts/balance` (consolidado), `/rest/public/currencies/{code}`, `/rest/public/academic-programs/{id}` (lectura pública), `/rest/currencies`, `/rest/academic-programs` (escritura ADMIN) |
 | `transactions` | `/rest/transactions`, `/rest/recurring-transactions`, `/rest/recurring-transactions/{id}/confirm` |
 | `budgets` | `/rest/budgets`, `/rest/budgets/{id}/execution`, `/rest/budgets/execution`, `/rest/budgets/suggestions`, `/rest/budgets/suggestions/confirm` |
 | `debts` | `/rest/debts`, `/rest/debts/{debtId}/payments` |
@@ -123,6 +124,8 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 | `categories` propias, `accounts`, `transactions`, `recurring-transactions`, `budgets`, `debts` | `FINANCE_READ` | `FINANCE_WRITE` |
 | `savings-plans` y sub-recursos | `SAVINGS_MANAGE` | `SAVINGS_MANAGE` |
 | `reports` | `FINANCE_READ` | — |
+| `accounts/balance` (saldo consolidado) | `FINANCE_READ` | — |
+| `currencies`, `academic-programs` (catálogos) | público en `/rest/public/**` | `hasRole('ADMIN')` en `/rest/currencies/**` y `/rest/academic-programs/**` |
 | `/rest/me/**` (perfil propio) | `isAuthenticated()` | `isAuthenticated()` |
 
 `/rest/me/**` es la excepción a «los permisos existentes»: opera solo sobre la cuenta del token, así que basta estar autenticado (lo mismo para USER y ADMIN).

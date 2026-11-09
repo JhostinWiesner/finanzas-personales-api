@@ -18,5 +18,7 @@ public interface IFinancialAccountRepository extends JpaRepository<FinancialAcco
     @EntityGraph(attributePaths = "financialAccountType")
     List<FinancialAccount> findByAccessAccount_IdAndStatusOrderByNameAsc(Long accessAccountId, Character status);
 
+    List<FinancialAccount> findByAccessAccount_IdAndStatusOrderByIdAsc(Long accessAccountId, Character status);
+
     boolean existsByFinancialAccountType_Id(Long financialAccountTypeId);
 }

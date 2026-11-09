@@ -7,17 +7,21 @@ import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.IBalanceService;
 import com.icesi.service.result.AccountBalance;
+import com.icesi.service.result.ConsolidatedBalance;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BalanceServiceImpl implements IBalanceService {
+
+    private static final Character ACTIVE = 'A';
 
     private final IFinancialAccountRepository accountRepository;
     private final ITransactionRepository transactionRepository;
@@ -29,6 +33,26 @@ public class BalanceServiceImpl implements IBalanceService {
         FinancialAccount account = accountRepository.findByIdAndAccessAccount_Id(accountId, accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Cuenta financiera con ID " + accountId + " no encontrada."));
+        return calculate(account);
+    }
+
+    /** RF11: total de las cuentas activas (estado 'A'); las archivadas no suman ni aparecen. */
+    @Override
+    public ConsolidatedBalance getConsolidatedBalance(Long accessAccountId) {
+        List<AccountBalance> balances = accountRepository
+                .findByAccessAccount_IdAndStatusOrderByIdAsc(accessAccountId, ACTIVE)
+                .stream()
+                .map(this::calculate)
+                .toList();
+        BigDecimal total = balances.stream()
+                .map(AccountBalance::currentBalance)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new ConsolidatedBalance(scale(total), balances);
+    }
+
+    /** La fórmula vive aquí; la usan {@link #getBalance} y el consolidado sobre una cuenta ya cargada. */
+    private AccountBalance calculate(FinancialAccount account) {
+        Long accountId = account.getId();
         BigDecimal initial = scale(account.getInitialBalance());
         BigDecimal net = scale(transactionRepository.sumSignedAmountByAccount(accountId));
         BigDecimal contributions = scale(contributionRepository.sumActiveContributionsByAccount(accountId));

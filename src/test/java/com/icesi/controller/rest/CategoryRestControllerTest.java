@@ -5,9 +5,7 @@ import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Category;
-import com.icesi.model.Permission;
-import com.icesi.model.Role;
-import com.icesi.security.SecurityUser;
+import com.icesi.security.TestSecurityUsers;
 import com.icesi.service.ICategoryService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,9 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,7 +27,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -301,15 +296,6 @@ class CategoryRestControllerTest {
 
     /** Primer argumento: nombre del rol (ADMIN arma ROLE_ADMIN); el resto, permisos. */
     private RequestPostProcessor usuario(String roleName, String... permisos) {
-        // Permission compara por id: cada permiso lleva uno distinto para que el Set no los colapse.
-        Set<Permission> permissions = new HashSet<>();
-        for (int i = 0; i < permisos.length; i++) {
-            permissions.add(Permission.builder().id((long) i + 1).name(permisos[i]).build());
-        }
-        Role role = Role.builder().name(roleName).permissions(permissions).build();
-        AccessAccount account = AccessAccount.builder()
-                .id(USER_ID).email("ana@icesi.edu.co").passwordHash("hash").fullName("Ana Prueba")
-                .status('A').roles(Set.of(role)).build();
-        return user(new SecurityUser(account));
+        return TestSecurityUsers.asUser(USER_ID, roleName, permisos);
     }
 }

@@ -107,7 +107,7 @@ class AccessAccountServiceImplTest {
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
             Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
             AcademicProgram sistemas = AcademicProgram.builder().id(1L).name("Ingeniería de Sistemas").build();
-            when(currencyService.findByCode("COP")).thenReturn(cop);
+            when(currencyService.findByCodeOrDefault(null)).thenReturn(cop);
             when(academicProgramService.findById(1L)).thenReturn(sistemas);
 
             AccessAccount result = service.registerStudentOrStaff(input, "Password123", 1L, null);
@@ -145,7 +145,7 @@ class AccessAccountServiceImplTest {
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
 
             Currency usd = Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build();
-            when(currencyService.findByCode("usd")).thenReturn(usd);
+            when(currencyService.findByCodeOrDefault("usd")).thenReturn(usd);
 
             AccessAccount result = service.registerStudentOrStaff(input, "Password123", null, "usd");
 
@@ -236,7 +236,7 @@ class AccessAccountServiceImplTest {
                     .build();
             when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
             when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
-            when(currencyService.findByCode("XYZ")).thenThrow(new EntityNotFoundException("Moneda con código XYZ no encontrada."));
+            when(currencyService.findByCodeOrDefault("XYZ")).thenThrow(new EntityNotFoundException("Moneda con código XYZ no encontrada."));
 
             EntityNotFoundException ex = assertThrows(EntityNotFoundException.class,
                     () -> service.registerStudentOrStaff(input, "Password123!", 1L, "XYZ"));
@@ -253,7 +253,7 @@ class AccessAccountServiceImplTest {
                     .build();
             when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
             when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
-            when(currencyService.findByCode("COP")).thenReturn(Currency.builder().code("COP").build());
+            when(currencyService.findByCodeOrDefault("COP")).thenReturn(Currency.builder().code("COP").build());
             when(academicProgramService.findById(99L)).thenThrow(new EntityNotFoundException("Programa académico con ID 99 no encontrado."));
 
             assertThrows(EntityNotFoundException.class,
@@ -278,7 +278,7 @@ class AccessAccountServiceImplTest {
             });
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(invocation -> invocation.getArgument(0));
             Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
-            when(currencyService.findByCode("COP")).thenReturn(cop);
+            when(currencyService.findByCodeOrDefault("   ")).thenReturn(cop);
 
             AccessAccount result = service.registerStudentOrStaff(input, "Password123!", null, "   ");
 
