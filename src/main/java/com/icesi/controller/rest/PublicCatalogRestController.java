@@ -41,4 +41,9 @@ public class PublicCatalogRestController {
         return ResponseEntity.ok(
                 academicProgramService.findAll().stream().map(academicProgramMapper::entityToDto).toList());
     }
+
+    @GetMapping("/academic-programs/{id}")
+    public ResponseEntity<AcademicProgramResponse> findAcademicProgramById(@PathVariable Long id) {
+        return ResponseEntity.ok(academicProgramMapper.entityToDto(academicProgramService.findById(id)));
+    }
 }

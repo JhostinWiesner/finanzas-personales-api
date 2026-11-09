@@ -1,5 +1,6 @@
 package com.icesi.mapper;
 
+import com.icesi.dto.request.AcademicProgramRequest;
 import com.icesi.dto.request.CurrencyRequest;
 import com.icesi.dto.request.CurrencyUpdateRequest;
 import com.icesi.dto.response.AcademicProgramResponse;
@@ -54,5 +55,15 @@ class CatalogMappersTest {
         assertNull(entity.getCode());
         assertEquals("Euro", entity.getName());
         assertEquals("€", entity.getSymbol());
+    }
+
+    @Test
+    @DisplayName("CA-27: AcademicProgramMapper.dtoToEntity copia el nombre y deja el id en null")
+    void academicProgramFromRequest() {
+        AcademicProgram entity = Mappers.getMapper(AcademicProgramMapper.class)
+                .dtoToEntity(new AcademicProgramRequest("Derecho"));
+
+        assertNull(entity.getId());
+        assertEquals("Derecho", entity.getName());
     }
 }

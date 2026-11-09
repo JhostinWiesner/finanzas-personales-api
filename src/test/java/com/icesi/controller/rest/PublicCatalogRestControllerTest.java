@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,6 +70,26 @@ class PublicCatalogRestControllerTest {
                 .andExpect(jsonPath("$", hasSize(5)))
                 .andExpect(jsonPath("$[*].id").exists())
                 .andExpect(jsonPath("$[*].name", org.hamcrest.Matchers.hasItem("Ingeniería de Sistemas")));
+    }
+
+    @Test
+    @DisplayName("CA-25: un programa se consulta por id sin token con id y nombre")
+    void academicProgramByIdWithoutToken() throws Exception {
+        String body = mockMvc.perform(get("/rest/public/academic-programs"))
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$[0].id");
+
+        mockMvc.perform(get("/rest/public/academic-programs/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.name").isString());
+    }
+
+    @Test
+    @DisplayName("CA-26: un id inexistente responde 404 y uno no numérico responde 400")
+    void academicProgramByUnknownId() throws Exception {
+        mockMvc.perform(get("/rest/public/academic-programs/999999")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/rest/public/academic-programs/abc")).andExpect(status().isBadRequest());
     }
 
     @Test
