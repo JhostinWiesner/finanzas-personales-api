@@ -1,22 +1,29 @@
 package com.icesi.mapper;
 
+import com.icesi.dto.response.BudgetExecutionResponse;
 import com.icesi.dto.response.CategoryExpenseResponse;
 import com.icesi.dto.response.ExpenseDistributionResponse;
 import com.icesi.dto.response.IncomeExpenseComparisonResponse;
 import com.icesi.dto.response.MonthlyIncomeExpenseResponse;
 import com.icesi.dto.response.MonthlySavingsResponse;
+import com.icesi.dto.response.MonthlySummaryResponse;
 import com.icesi.dto.response.SavingsEvolutionResponse;
+import com.icesi.dto.response.UpcomingDebtResponse;
+import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
 import com.icesi.service.result.IncomeExpenseComparison;
 import com.icesi.service.result.MonthlyIncomeExpense;
 import com.icesi.service.result.MonthlySavings;
+import com.icesi.service.result.MonthlySummary;
 import com.icesi.service.result.SavingsEvolution;
+import com.icesi.service.result.UpcomingDebt;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,6 +33,41 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReportMapperTest {
 
     private final ReportMapper mapper = Mappers.getMapper(ReportMapper.class);
+
+    @Test
+    @DisplayName("CA-01 / CA-02 / CA-03: el resumen conserva totales, presupuestos y deudas próximas")
+    void mapsMonthlySummary() {
+        MonthlySummary summary = new MonthlySummary(11, 2026, new BigDecimal("900000.00"),
+                new BigDecimal("350000.50"), new BigDecimal("549999.50"),
+                List.of(new BudgetExecution(5L, 1L, "Alimentación", 11, 2026, new BigDecimal("300000.00"),
+                        new BigDecimal("120000.00"), new BigDecimal("180000.00"), new BigDecimal("40.00"))),
+                List.of(new UpcomingDebt(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15),
+                        new BigDecimal("50000.00"))));
+
+        MonthlySummaryResponse response = mapper.toResponse(summary);
+
+        assertEquals(11, response.month());
+        assertEquals(2026, response.year());
+        assertEquals(new BigDecimal("900000.00"), response.totalIncome());
+        assertEquals(new BigDecimal("350000.50"), response.totalExpense());
+        assertEquals(new BigDecimal("549999.50"), response.balance());
+        assertEquals(List.of(new BudgetExecutionResponse(5L, 1L, "Alimentación", 11, 2026,
+                new BigDecimal("300000.00"), new BigDecimal("120000.00"), new BigDecimal("180000.00"),
+                new BigDecimal("40.00"))), response.budgets());
+        assertEquals(List.of(new UpcomingDebtResponse(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15),
+                new BigDecimal("50000.00"))), response.upcomingDebts());
+    }
+
+    @Test
+    @DisplayName("CA-05: el resumen sin datos conserva los totales 0.00 y las listas vacías")
+    void mapsEmptyMonthlySummary() {
+        MonthlySummaryResponse response = mapper.toResponse(new MonthlySummary(11, 2026,
+                new BigDecimal("0.00"), new BigDecimal("0.00"), new BigDecimal("0.00"), List.of(), List.of()));
+
+        assertEquals(new BigDecimal("0.00"), response.balance());
+        assertTrue(response.budgets().isEmpty());
+        assertTrue(response.upcomingDebts().isEmpty());
+    }
 
     @Test
     @DisplayName("CA-09 / RN-10: la distribución conserva totales y cada categoría con su porcentaje")
