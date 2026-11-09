@@ -3554,13 +3554,21 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const lista = pm.response.json();",
-                      "const items = Array.isArray(lista) ? lista : (lista.content || []);",
-                      "pm.test('filtrados por cuenta y fecha', () => items.forEach(t => {",
-                      "    pm.expect(t.financialAccountId).to.eql(2);",
+                      "const pagina = pm.response.json();",
+                      "pm.test('forma de página', () => {",
+                      "    pm.expect(pagina.content).to.be.an('array');",
+                      "    pm.expect(pagina.page.size).to.eql(20);",
+                      "    pm.expect(pagina.page.number).to.eql(0);",
+                      "    pm.expect(pagina.page.totalElements).to.be.at.least(1);",
+                      "});",
+                      "pm.test('filtrados por cuenta, fecha, tipo y categoría', () => pagina.content.forEach(t => {",
+                      "    pm.expect(t.financialAccountId).to.eql(Number(pm.collectionVariables.get('seedUserAccountId')));",
                       "    pm.expect(t.date >= pm.collectionVariables.get('fechaOcurrencia')).to.be.true;",
                       "    pm.expect(t.date <= pm.collectionVariables.get('fechaHoy')).to.be.true;",
-                      "}));"
+                      "    pm.expect(t.categoryType).to.eql('G');",
+                      "    pm.expect(t.categoryId).to.eql(Number(pm.collectionVariables.get('seedExpenseCategoryId')));",
+                      "}));",
+                      "pm.test('incluye el creado', () => pm.expect(pagina.content.map(t => String(t.id))).to.include(String(pm.collectionVariables.get('transactionId'))));"
                     ]
                   }
                 }
@@ -3574,7 +3582,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/rest/transactions?accountId={{seedUserAccountId}}&from={{fechaOcurrencia}}&to={{fechaHoy}}",
+                  "raw": "{{baseUrl}}/rest/transactions?accountId={{seedUserAccountId}}&from={{fechaOcurrencia}}&to={{fechaHoy}}&type=G&categoryId={{seedExpenseCategoryId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -3594,6 +3602,14 @@
                     {
                       "key": "to",
                       "value": "{{fechaHoy}}"
+                    },
+                    {
+                      "key": "type",
+                      "value": "G"
+                    },
+                    {
+                      "key": "categoryId",
+                      "value": "{{seedExpenseCategoryId}}"
                     }
                   ]
                 }
@@ -3746,7 +3762,8 @@
                     "exec": [
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const lista = pm.response.json();",
-                      "const items = Array.isArray(lista) ? lista : (lista.content || []);",
+                      "pm.test('es una lista', () => pm.expect(lista).to.be.an('array'));",
+                      "const items = lista;",
                       "pm.test('sin cuentas ajenas', () => items.forEach(r => pm.expect(r.financialAccountId).to.not.eql(3)));",
                       "pm.test('incluye el creado', () => pm.expect(items.map(r => String(r.id))).to.include(String(pm.collectionVariables.get('recurringId'))));"
                     ]
@@ -3944,6 +3961,104 @@
                     "rest",
                     "recurring-transactions",
                     "{{recurringId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "30 - Listar gastos por monto, de a uno",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const pagina = pm.response.json();",
+                      "pm.test('página de tamaño 1', () => {",
+                      "    pm.expect(pagina.content.length).to.be.at.most(1);",
+                      "    pm.expect(pagina.page.size).to.eql(1);",
+                      "    pm.expect(pagina.page.totalElements).to.be.at.least(1);",
+                      "    pm.expect(pagina.page.totalPages).to.eql(pagina.page.totalElements);",
+                      "});",
+                      "pm.test('solo gastos', () => pagina.content.forEach(t => pm.expect(t.categoryType).to.eql('G')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions?type=G&size=1&sort=amount,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "G"
+                    },
+                    {
+                      "key": "size",
+                      "value": "1"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "amount,desc"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31 - Listar recurrentes activos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const lista = pm.response.json();",
+                      "pm.test('es una lista', () => pm.expect(lista).to.be.an('array'));",
+                      "pm.test('todos activos', () => lista.forEach(r => pm.expect(r.status).to.eql('A')));",
+                      "pm.test('incluye el creado', () => pm.expect(lista.map(r => String(r.id))).to.include(String(pm.collectionVariables.get('recurringId'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions?status=A",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "A"
+                    }
                   ]
                 }
               }
@@ -4740,6 +4855,170 @@
                   ]
                 }
               }
+            },
+            {
+              "name": "30 - Ordenar por un campo no permitido",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.eql(\"Solo se puede ordenar por date o amount.\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions?sort=description,asc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "sort",
+                      "value": "description,asc"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "31 - Tipo inválido",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.eql(\"El tipo debe ser I o G.\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions?type=X",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "X"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "32 - Rango de fechas invertido",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.eql(\"La fecha inicial no puede ser posterior a la final.\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions?from={{fechaHoy}}&to={{fechaOcurrencia}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{fechaHoy}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{fechaOcurrencia}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "33 - Estado de recurrente inválido",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail', () => pm.expect(pm.response.json().detail).to.eql(\"El estado debe ser A, S o B.\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/recurring-transactions?status=X",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "recurring-transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "X"
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
@@ -4946,7 +5225,9 @@
                       "const e = pm.response.json();",
                       "pm.test('consumido 10000', () => pm.expect(e.consumedAmount).to.eql(10000));",
                       "pm.test('disponible -2000', () => pm.expect(e.availableAmount).to.eql(-2000));",
-                      "pm.test('porcentaje 125', () => pm.expect(e.percentage).to.eql(125));"
+                      "pm.test('porcentaje 125', () => pm.expect(e.percentage).to.eql(125));",
+                      "pm.test('alerta EXCEEDED', () => pm.expect(e.alertLevel).to.eql('EXCEEDED'));",
+                      "pm.test('exceso 2000', () => pm.expect(e.exceededAmount).to.eql(2000));"
                     ]
                   }
                 }
@@ -4986,7 +5267,9 @@
                       "pm.test('2 entradas', () => pm.expect(lista.length).to.eql(2));",
                       "const gym = lista.find(e => e.categoryName === 'Gimnasio y Deporte');",
                       "pm.test('Gimnasio consumido 99000', () => pm.expect(gym.consumedAmount).to.eql(99000));",
-                      "pm.test('Gimnasio porcentaje 82.5', () => pm.expect(gym.percentage).to.eql(82.5));"
+                      "pm.test('Gimnasio porcentaje 82.5', () => pm.expect(gym.percentage).to.eql(82.5));",
+                      "pm.test('Gimnasio alerta NEAR', () => pm.expect(gym.alertLevel).to.eql('NEAR'));",
+                      "pm.test('Gimnasio exceso 0', () => pm.expect(gym.exceededAmount).to.eql(0));"
                     ]
                   }
                 }

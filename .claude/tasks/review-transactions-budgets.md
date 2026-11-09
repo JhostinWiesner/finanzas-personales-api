@@ -16,7 +16,7 @@
 - [x] T03 — "Hoy" en America/Bogota para la fecha de los movimientos [P]
 - [x] T04 — Recurrentes filtrados por estado
 - [x] T05 — Nivel de alerta y exceso en la ejecución de presupuestos [P]
-- [ ] T06 — Postman: carpetas `2 - Movimientos` y `3 - Presupuestos`
+- [x] T06 — Postman: carpetas `2 - Movimientos` y `3 - Presupuestos`
 - [ ] T07 — Verificación final
 
 **Orden.** T01 va primero. T02 y T04 requieren T01. T03 y T05 no dependen de ninguna otra tarea; para evitar conflictos en `TransactionServiceImpl`, T03 conviene hacerla después de T02. T06 requiere T02, T04 y T05.
