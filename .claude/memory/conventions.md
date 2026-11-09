@@ -187,6 +187,7 @@ Igual que `exercise-rest.postman_collection.json` del proyecto de ejemplo:
 - Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.collectionVariables.set`. Los recursos creados se eliminan al final de su carpeta. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
 - Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario).
 - Trabajo en equipo: workspace compartido de Postman, una carpeta por responsable; nadie edita a mano el JSON exportado.
+- Excepción autorizada por Juan José el2026-11-09 para M5/M6: generar carpetas4/5 y su login auxiliar con `src/test/postman/generate-debts-savings.cjs`, preservando objetos de carpetas ajenas, y validar la colección completa con Newman. No equivale a exportación desde un workspace; registrar resultados y comandos en el informe.
 
 ## Git
 
