@@ -78,6 +78,12 @@ Informe de código y verificación local de M6: [savings-plans-report](.claude/t
 
 Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/tasks/debts-postman.md). Preparada; no acredita exportación ni Runner.
 
+### Documentación Swagger — transversal
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `rest-docs` | [spec](.claude/specs/rest-docs.md) | [plan](.claude/plan/rest-docs.md) | [tareas](.claude/tasks/rest-docs.md) | Implementado: T01–T11 verificados (1273 pruebas en verde; colección completa en Newman: 240 requests, 0 fallos); documentación base y 8 controladores de A (33 operaciones). Daniel y Juan José anotan los suyos en sus `review-*`. Cierre de entrega pendiente. |
+
 ### Refactors transversales — Jhostin
 
 | Feature | Spec | Plan | Tareas | Estado actual |
