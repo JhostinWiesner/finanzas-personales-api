@@ -14,7 +14,7 @@
 
 - [x] T01 — Consultas de movimientos para reportes
 - [x] T02 — Consulta de deudas próximas a vencer [P]
-- [ ] T03 — Consultas de aportes propios [P]
+- [x] T03 — Consultas de aportes propios [P]
 - [ ] T04 — `ReportService`: distribución de gastos y comparación de ingresos y gastos
 - [ ] T05 — `ReportService`: evolución del ahorro
 - [ ] T06 — DTOs y mapper de distribución, comparación y evolución
