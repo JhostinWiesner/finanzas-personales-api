@@ -31,7 +31,7 @@ Como usuario quiero conocer mi saldo por pagar y cobrar, con las deudas vencidas
 Como participante aceptado quiero ver cuánto falta para la meta, cuánto aportar mensualmente y el nombre de cada participante.
 
 - CA-05: GET progreso conserva los campos previos y agrega remainingAmount y monthlyRequired al avance global; cada entrada individual agrega participantName.
-- CA-06: aportesR no suman; si se supera la meta remainingAmount y monthlyRequired son0.00, sin limitar el porcentaje existente.
+- CA-06: aportesR no suman; si se supera la meta remainingAmount es0.00 y monthlyRequired es0.00 mientras la fecha siga vigente (null si venció), sin limitar el porcentaje existente.
 - CA-07: meta actual, futura y vencida no producen división por cero. Meses completos entre hoy y meta, mínimo 1 para metas vigentes; cuota restante/meses redondeada hacia arriba a centavos; null si venció.
 - CA-08: las sumas global e individual se obtienen de una misma lectura de aportes; el nombre se obtiene de la cuenta del participante, sin correo/hash.
 - CA-09: ajeno o membresía no aceptada no accede al avance completo (404); conservar acceso propio histórico de aportes.

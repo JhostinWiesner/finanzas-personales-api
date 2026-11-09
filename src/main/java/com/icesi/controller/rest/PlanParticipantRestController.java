@@ -89,6 +89,13 @@ public class PlanParticipantRestController {
         return ResponseEntity.ok(mapper.entityToDto(service.reject(user.getId(), planId)));
     }
 
+    @PatchMapping("/{planId}/participants/me/withdraw")
+    @PreAuthorize("hasAuthority('SAVINGS_MANAGE')")
+    public ResponseEntity<PlanParticipantResponse> withdrawSelf(
+        @AuthenticationPrincipal SecurityUser user, @PathVariable Long planId) {
+        return ResponseEntity.ok(mapper.entityToDto(service.withdrawSelf(user.getId(), planId)));
+    }
+
     @PatchMapping("/{planId}/participants/{id}/withdraw")
     @PreAuthorize("hasAuthority('SAVINGS_MANAGE')")
     public ResponseEntity<PlanParticipantResponse> withdraw(
