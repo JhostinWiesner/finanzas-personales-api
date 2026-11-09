@@ -22,7 +22,7 @@
 - [x] T08 — `ReportService`: resumen del mes
 - [x] T09 — DTOs y mapper del resumen
 - [x] T10 — `ReportRestController`: R1
-- [ ] T11 — Carpeta `6 - Reportes` de Postman
+- [x] T11 — Carpeta `6 - Reportes` de Postman
 - [ ] T12 — Verificación final
 
 Orden: T01 va primero; T02 y T03 son independientes entre sí y de T01. T04 requiere T01; T05 requiere T03 y T04 (extiende `IReportService`); T06 requiere T04 y T05; T07 requiere T06. T08 requiere T02, T04 y `budgets` en esta rama; T09 requiere T06 y T08; T10 requiere T07 y T09; T11 requiere T07 y T10. `data.sql` no cambia (plan §9). No se tocan `controller/mvc`, `templates/` ni `WebSecurityConfig`, y las entidades no cambian. Sin anotaciones de Swagger, porque `rest-docs` aún no está en `develop`. Pruebas con `@DisplayName` en español citando CA/RN. Sin comentarios ni Javadoc en las clases.
