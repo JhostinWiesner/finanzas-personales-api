@@ -75,6 +75,7 @@ La spec de cada feature puede agregar rutas de acción, pero siempre bajo su rut
   - El controlador recibe `Pageable` (`?page=0&size=20&sort=date,desc` o `sort=amount,asc`) y devuelve `Page<TransactionResponse>` (con `page.map(mapper::entityToDto)`).
   - La serialización se fija con `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` en una clase de `config`, para que el JSON tenga la forma estable `{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }`.
   - Solo se permite ordenar por `date` y `amount`; otro campo responde 400.
+  - Tamaño de página: 20 por defecto y 100 como máximo; sin `sort`, el orden es `date,desc`. Un `size` mayor que 100 se ajusta a 100, uno menor que 1 a 20 y una `page` negativa a 0, sin error (spec `review-transactions-budgets`, C-01 y C-05).
   - Los demás listados devuelven `List` y se filtran con query params (como el proyecto de ejemplo).
 - Delete físico por defecto. Si la entidad tiene dependientes, `409`. Si la spec define borrado lógico (aportes: `status = 'R'`; cuentas: archivar), el `DELETE` hace eso y la spec lo dice.
 
