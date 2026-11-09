@@ -3,12 +3,15 @@ package com.icesi.service;
 import com.icesi.model.RecurringTransaction;
 import com.icesi.model.Transaction;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import java.time.LocalDate;
-import java.util.List;
 
 public interface ITransactionService {
 
-    List<Transaction> findAll(Long accessAccountId, Long financialAccountId, LocalDate from, LocalDate to);
+    Page<Transaction> findAll(Long accessAccountId, Long financialAccountId, Long categoryId, Character type,
+                              LocalDate from, LocalDate to, Pageable pageable);
 
     Transaction findById(Long accessAccountId, Long id);
 

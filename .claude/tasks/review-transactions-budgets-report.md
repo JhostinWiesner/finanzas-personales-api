@@ -51,4 +51,4 @@
 
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
-| T01 | `0befc9c` | `ITransactionRepository`, `IRecurringTransactionRepository`, `RecurringTransactionStatusFilterTest` [nuevo] | `RecurringTransactionStatusFilterTest` (5 casos: A, S, B, ajenos, vacío) | Rama renombrada a `feature/rest-review-transactions-budgets` (aprobado), con el plan y las tareas actualizados en este mismo commit. La consulta paginada de `ITransactionRepository` todavía no tiene prueba propia: la cubre T02 desde `TransactionFindAllFiltersTest`. 1039 pruebas en verde. |
+| T01 | `ed81a22` | `ITransactionRepository`, `IRecurringTransactionRepository`, `RecurringTransactionStatusFilterTest` [nuevo] | `RecurringTransactionStatusFilterTest` (5 casos: A, S, B, ajenos, vacío) | Rama renombrada a `feature/rest-review-transactions-budgets` (aprobado), con el plan y las tareas actualizados en este mismo commit. La consulta paginada de `ITransactionRepository` todavía no tiene prueba propia: la cubre T02 desde `TransactionFindAllFiltersTest`. 1039 pruebas en verde. |

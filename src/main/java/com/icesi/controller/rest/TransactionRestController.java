@@ -7,6 +7,10 @@ import com.icesi.model.Transaction;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.ITransactionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,7 +28,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.time.LocalDate;
-import java.util.List;
 
 @RestController
 @RequestMapping("/rest/transactions")
@@ -36,13 +39,16 @@ public class TransactionRestController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('FINANCE_READ')")
-    public List<TransactionResponse> findAll(@AuthenticationPrincipal SecurityUser user,
+    public Page<TransactionResponse> findAll(@AuthenticationPrincipal SecurityUser user,
                                              @RequestParam(name = "accountId", required = false) Long accountId,
+                                             @RequestParam(name = "categoryId", required = false) Long categoryId,
+                                             @RequestParam(name = "type", required = false) Character type,
                                              @RequestParam(name = "from", required = false) LocalDate from,
-                                             @RequestParam(name = "to", required = false) LocalDate to) {
-        return transactionService.findAll(user.getId(), accountId, from, to).stream()
-                .map(mapper::entityToDto)
-                .toList();
+                                             @RequestParam(name = "to", required = false) LocalDate to,
+                                             @PageableDefault(size = 20, sort = "date", direction = Sort.Direction.DESC)
+                                             Pageable pageable) {
+        return transactionService.findAll(user.getId(), accountId, categoryId, type, from, to, pageable)
+                .map(mapper::entityToDto);
     }
 
     @GetMapping("/{id}")

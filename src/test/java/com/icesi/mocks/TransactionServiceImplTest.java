@@ -18,6 +18,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -61,30 +65,77 @@ class TransactionServiceImplTest {
     private TransactionServiceImpl service;
 
     @Test
-    @DisplayName("CA-01 / CA-02: findAll consulta con los filtros y ordena por fecha descendente")
-    void findAllWithFilters() {
-        List<Transaction> expected = List.of(buildTransaction());
-        Sort byDateDescending = Sort.by(Sort.Direction.DESC, "date");
-        when(transactionRepository.findAll(any(Specification.class), eq(byDateDescending))).thenReturn(expected);
+    @DisplayName("CA-01 / CA-09: findAll consulta con los filtros y la página pedida, con desempate por id descendente")
+    void findAllWithFiltersAndPage() {
+        Page<Transaction> expected = new PageImpl<>(List.of(buildTransaction()));
+        Pageable requested = PageRequest.of(1, 5, Sort.by(Sort.Direction.ASC, "amount"));
+        Pageable expectedPageable = PageRequest.of(1, 5,
+                Sort.by(Sort.Direction.ASC, "amount").and(Sort.by(Sort.Direction.DESC, "id")));
+        when(transactionRepository.findAll(any(Specification.class), eq(expectedPageable))).thenReturn(expected);
 
-        List<Transaction> result = service.findAll(USER_ID, ACCOUNT_ID,
-                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+        Page<Transaction> result = service.findAll(USER_ID, ACCOUNT_ID, CATEGORY_ID, 'G',
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), requested);
 
         assertSame(expected, result);
         ArgumentCaptor<Specification<Transaction>> captor = ArgumentCaptor.forClass(Specification.class);
-        verify(transactionRepository).findAll(captor.capture(), eq(byDateDescending));
+        verify(transactionRepository).findAll(captor.capture(), eq(expectedPageable));
         assertNotNull(captor.getValue());
     }
 
     @Test
     @DisplayName("CA-01: findAll sin filtros consulta solo los movimientos del usuario")
     void findAllWithoutFilters() {
-        List<Transaction> expected = List.of(buildTransaction(), buildTransaction());
-        when(transactionRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(expected);
+        Page<Transaction> expected = new PageImpl<>(List.of(buildTransaction(), buildTransaction()));
+        when(transactionRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(expected);
 
-        List<Transaction> result = service.findAll(USER_ID, null, null, null);
+        Page<Transaction> result = service.findAll(USER_ID, null, null, null, null, null,
+                PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "date")));
 
-        assertEquals(2, result.size());
+        assertEquals(2, result.getContent().size());
+    }
+
+    @Test
+    @DisplayName("CA-12: findAll con from igual a to consulta sin error")
+    void findAllSameDayRange() {
+        LocalDate day = LocalDate.of(2026, 10, 10);
+        when(transactionRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
+
+        Page<Transaction> result = service.findAll(USER_ID, null, null, null, day, day, PageRequest.of(0, 20));
+
+        assertEquals(0, result.getTotalElements());
+    }
+
+    @Test
+    @DisplayName("CA-10 / RN-04: findAll ordenando por un campo distinto de date o amount lanza ValidationException")
+    void findAllRejectsUnsupportedSort() {
+        Pageable bySomethingElse = PageRequest.of(0, 20, Sort.by("date").and(Sort.by("category")));
+
+        ValidationException ex = assertThrows(ValidationException.class,
+                () -> service.findAll(USER_ID, null, null, null, null, null, bySomethingElse));
+
+        assertEquals("Solo se puede ordenar por date o amount.", ex.getMessage());
+        verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    @DisplayName("CA-11 / RN-13: findAll con un tipo distinto de I o G lanza ValidationException")
+    void findAllRejectsInvalidType() {
+        ValidationException ex = assertThrows(ValidationException.class,
+                () -> service.findAll(USER_ID, null, null, 'X', null, null, PageRequest.of(0, 20)));
+
+        assertEquals("El tipo debe ser I o G.", ex.getMessage());
+        verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    @DisplayName("CA-12 / RN-12: findAll con from posterior a to lanza ValidationException")
+    void findAllRejectsInvertedRange() {
+        ValidationException ex = assertThrows(ValidationException.class,
+                () -> service.findAll(USER_ID, null, null, null,
+                        LocalDate.of(2026, 11, 1), LocalDate.of(2026, 10, 1), PageRequest.of(0, 20)));
+
+        assertEquals("La fecha inicial no puede ser posterior a la final.", ex.getMessage());
+        verifyNoInteractions(transactionRepository);
     }
 
     @Test
