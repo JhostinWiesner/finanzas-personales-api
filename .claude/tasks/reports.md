@@ -20,7 +20,7 @@
 - [x] T06 — DTOs y mapper de distribución, comparación y evolución
 - [x] T07 — `ReportRestController`: R2, R3 y R4
 - [x] T08 — `ReportService`: resumen del mes
-- [ ] T09 — DTOs y mapper del resumen
+- [x] T09 — DTOs y mapper del resumen
 - [ ] T10 — `ReportRestController`: R1
 - [ ] T11 — Carpeta `6 - Reportes` de Postman
 - [ ] T12 — Verificación final
