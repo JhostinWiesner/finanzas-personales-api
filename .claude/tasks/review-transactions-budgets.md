@@ -13,7 +13,7 @@
 
 - [x] T01 — Consultas de repositorio (página de movimientos y recurrentes por estado)
 - [x] T02 — Movimientos paginados: configuración, servicio y controlador
-- [ ] T03 — "Hoy" en America/Bogota para la fecha de los movimientos [P]
+- [x] T03 — "Hoy" en America/Bogota para la fecha de los movimientos [P]
 - [ ] T04 — Recurrentes filtrados por estado
 - [ ] T05 — Nivel de alerta y exceso en la ejecución de presupuestos [P]
 - [ ] T06 — Postman: carpetas `2 - Movimientos` y `3 - Presupuestos`

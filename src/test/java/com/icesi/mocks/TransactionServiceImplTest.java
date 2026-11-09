@@ -11,6 +11,8 @@ import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.impl.TransactionServiceImpl;
+import com.icesi.util.PeriodPolicy;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.TimeZone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -63,6 +66,13 @@ class TransactionServiceImplTest {
 
     @InjectMocks
     private TransactionServiceImpl service;
+
+    private final TimeZone originalTimeZone = TimeZone.getDefault();
+
+    @AfterEach
+    void restoreTimeZone() {
+        TimeZone.setDefault(originalTimeZone);
+    }
 
     @Test
     @DisplayName("CA-01 / CA-09: findAll consulta con los filtros y la página pedida, con desempate por id descendente")
@@ -165,7 +175,7 @@ class TransactionServiceImplTest {
         stubOwnAccount(account);
         stubVisibleCategory(category);
         stubSave();
-        Transaction draft = buildDraft(LocalDate.now(), null);
+        Transaction draft = buildDraft(today(), null);
 
         Transaction result = service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID);
 
@@ -183,7 +193,7 @@ class TransactionServiceImplTest {
         stubVisibleCategory(ownCategory);
         stubSave();
 
-        Transaction result = service.create(USER_ID, buildDraft(LocalDate.now(), null), ACCOUNT_ID, CATEGORY_ID);
+        Transaction result = service.create(USER_ID, buildDraft(today(), null), ACCOUNT_ID, CATEGORY_ID);
 
         assertSame(ownCategory, result.getCategory());
     }
@@ -195,7 +205,7 @@ class TransactionServiceImplTest {
         stubVisibleCategory(buildCategory('I', null));
         stubSave();
 
-        Transaction result = service.create(USER_ID, buildDraft(LocalDate.now(), null), ACCOUNT_ID, CATEGORY_ID);
+        Transaction result = service.create(USER_ID, buildDraft(today(), null), ACCOUNT_ID, CATEGORY_ID);
 
         assertNotNull(result);
     }
@@ -207,7 +217,7 @@ class TransactionServiceImplTest {
         stubVisibleCategory(buildCategory('G', null));
         stubSave();
 
-        Transaction result = service.create(USER_ID, buildDraft(LocalDate.now(), "recibo.jpg"),
+        Transaction result = service.create(USER_ID, buildDraft(today(), "recibo.jpg"),
                 ACCOUNT_ID, CATEGORY_ID);
 
         assertEquals("recibo.jpg", result.getReceiptImage());
@@ -218,7 +228,7 @@ class TransactionServiceImplTest {
     void createIncomeWithReceipt() {
         stubOwnAccount(buildAccount('A'));
         stubVisibleCategory(buildCategory('I', null));
-        Transaction draft = buildDraft(LocalDate.now(), "recibo.jpg");
+        Transaction draft = buildDraft(today(), "recibo.jpg");
 
         assertThrows(ValidationException.class, () -> service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID));
 
@@ -230,7 +240,7 @@ class TransactionServiceImplTest {
     void createWithForeignAccount() {
         when(financialAccountRepository.findByIdAndAccessAccount_Id(ACCOUNT_ID, USER_ID))
                 .thenReturn(Optional.empty());
-        Transaction draft = buildDraft(LocalDate.now(), null);
+        Transaction draft = buildDraft(today(), null);
 
         assertThrows(EntityNotFoundException.class, () -> service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID));
 
@@ -243,7 +253,7 @@ class TransactionServiceImplTest {
     void createWithForeignCategory() {
         stubOwnAccount(buildAccount('A'));
         when(categoryRepository.findVisibleById(CATEGORY_ID, USER_ID)).thenReturn(Optional.empty());
-        Transaction draft = buildDraft(LocalDate.now(), null);
+        Transaction draft = buildDraft(today(), null);
 
         assertThrows(EntityNotFoundException.class, () -> service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID));
 
@@ -254,7 +264,7 @@ class TransactionServiceImplTest {
     @DisplayName("CA-48 / RN-15: create sobre una cuenta archivada lanza ValidationException y no guarda")
     void createOnArchivedAccount() {
         stubOwnAccount(buildAccount('R'));
-        Transaction draft = buildDraft(LocalDate.now(), null);
+        Transaction draft = buildDraft(today(), null);
 
         assertThrows(ValidationException.class, () -> service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID));
 
@@ -267,7 +277,7 @@ class TransactionServiceImplTest {
     void createWithFutureDate() {
         stubOwnAccount(buildAccount('A'));
         stubVisibleCategory(buildCategory('G', null));
-        Transaction draft = buildDraft(LocalDate.now().plusDays(1), null);
+        Transaction draft = buildDraft(today().plusDays(1), null);
 
         assertThrows(ValidationException.class, () -> service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID));
 
@@ -281,9 +291,38 @@ class TransactionServiceImplTest {
         stubVisibleCategory(buildCategory('G', null));
         stubSave();
 
-        Transaction result = service.create(USER_ID, buildDraft(LocalDate.now(), null), ACCOUNT_ID, CATEGORY_ID);
+        Transaction result = service.create(USER_ID, buildDraft(today(), null), ACCOUNT_ID, CATEGORY_ID);
 
-        assertEquals(LocalDate.now(), result.getDate());
+        assertEquals(today(), result.getDate());
+    }
+
+    @Test
+    @DisplayName("CA-27 / RN-10: create acepta la fecha de hoy en Bogotá aunque el servidor vaya atrasado")
+    void createAcceptsBusinessTodayWhenServerZoneIsBehind() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT+12"));
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        stubSave();
+        LocalDate businessToday = today();
+
+        Transaction result = service.create(USER_ID, buildDraft(businessToday, null), ACCOUNT_ID, CATEGORY_ID);
+
+        assertEquals(businessToday, result.getDate());
+    }
+
+    @Test
+    @DisplayName("CA-28 / RN-10: create rechaza mañana en Bogotá aunque el servidor vaya adelantado")
+    void createRejectsBusinessTomorrowWhenServerZoneIsAhead() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"));
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        Transaction draft = buildDraft(today().plusDays(1), null);
+
+        ValidationException ex = assertThrows(ValidationException.class,
+                () -> service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID));
+
+        assertEquals("La fecha del movimiento no puede ser posterior a hoy.", ex.getMessage());
+        verify(transactionRepository, never()).save(any());
     }
 
     @Test
@@ -292,7 +331,7 @@ class TransactionServiceImplTest {
         stubOwnAccount(buildAccount('A'));
         stubVisibleCategory(buildCategory('G', null));
         stubSave();
-        Transaction draft = buildDraft(LocalDate.now(), null);
+        Transaction draft = buildDraft(today(), null);
         draft.setRecurringTransaction(RecurringTransaction.builder().id(99L).build());
 
         Transaction result = service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID);
@@ -308,13 +347,13 @@ class TransactionServiceImplTest {
         stubOwnAccount(buildAccount('A'));
         stubVisibleCategory(buildCategory('G', null));
         stubSave();
-        Transaction changes = buildChanges(LocalDate.now(), "recibo-nuevo.jpg");
+        Transaction changes = buildChanges(today(), "recibo-nuevo.jpg");
 
         Transaction result = service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID);
 
         assertSame(existing, result);
         assertEquals(0, new BigDecimal("20000.00").compareTo(result.getAmount()));
-        assertEquals(LocalDate.now(), result.getDate());
+        assertEquals(today(), result.getDate());
         assertEquals("Descripción nueva", result.getDescription());
         assertEquals("recibo-nuevo.jpg", result.getReceiptImage());
     }
@@ -332,7 +371,7 @@ class TransactionServiceImplTest {
         when(categoryRepository.findVisibleById(NEW_CATEGORY_ID, USER_ID)).thenReturn(Optional.of(newCategory));
         stubSave();
 
-        Transaction result = service.update(USER_ID, TRANSACTION_ID, buildChanges(LocalDate.now(), null),
+        Transaction result = service.update(USER_ID, TRANSACTION_ID, buildChanges(today(), null),
                 NEW_ACCOUNT_ID, NEW_CATEGORY_ID);
 
         assertSame(newAccount, result.getFinancialAccount());
@@ -348,7 +387,7 @@ class TransactionServiceImplTest {
         stubFindExisting(existing);
         stubOwnAccount(buildAccount('A'));
         stubVisibleCategory(buildCategory('I', null));
-        Transaction changes = buildChanges(LocalDate.now(), "viejo.jpg");
+        Transaction changes = buildChanges(today(), "viejo.jpg");
 
         assertThrows(ValidationException.class,
                 () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
@@ -362,7 +401,7 @@ class TransactionServiceImplTest {
     void updateForeignTransaction() {
         when(transactionRepository.findByIdAndFinancialAccount_AccessAccount_Id(TRANSACTION_ID, USER_ID))
                 .thenReturn(Optional.empty());
-        Transaction changes = buildChanges(LocalDate.now(), null);
+        Transaction changes = buildChanges(today(), null);
 
         assertThrows(EntityNotFoundException.class,
                 () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
@@ -377,7 +416,7 @@ class TransactionServiceImplTest {
         Transaction existing = buildExisting();
         existing.setFinancialAccount(buildAccount('R'));
         stubFindExisting(existing);
-        Transaction changes = buildChanges(LocalDate.now(), null);
+        Transaction changes = buildChanges(today(), null);
 
         assertThrows(ValidationException.class,
                 () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
@@ -394,7 +433,7 @@ class TransactionServiceImplTest {
         stubFindExisting(existing);
         when(financialAccountRepository.findByIdAndAccessAccount_Id(NEW_ACCOUNT_ID, USER_ID))
                 .thenReturn(Optional.of(buildAccount(NEW_ACCOUNT_ID, 'R')));
-        Transaction changes = buildChanges(LocalDate.now(), null);
+        Transaction changes = buildChanges(today(), null);
 
         assertThrows(ValidationException.class,
                 () -> service.update(USER_ID, TRANSACTION_ID, changes, NEW_ACCOUNT_ID, CATEGORY_ID));
@@ -410,7 +449,7 @@ class TransactionServiceImplTest {
         stubFindExisting(buildExisting());
         when(financialAccountRepository.findByIdAndAccessAccount_Id(NEW_ACCOUNT_ID, USER_ID))
                 .thenReturn(Optional.empty());
-        Transaction changes = buildChanges(LocalDate.now(), null);
+        Transaction changes = buildChanges(today(), null);
 
         assertThrows(EntityNotFoundException.class,
                 () -> service.update(USER_ID, TRANSACTION_ID, changes, NEW_ACCOUNT_ID, CATEGORY_ID));
@@ -424,7 +463,7 @@ class TransactionServiceImplTest {
         stubFindExisting(buildExisting());
         stubOwnAccount(buildAccount('A'));
         when(categoryRepository.findVisibleById(NEW_CATEGORY_ID, USER_ID)).thenReturn(Optional.empty());
-        Transaction changes = buildChanges(LocalDate.now(), null);
+        Transaction changes = buildChanges(today(), null);
 
         assertThrows(EntityNotFoundException.class,
                 () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, NEW_CATEGORY_ID));
@@ -440,7 +479,7 @@ class TransactionServiceImplTest {
         stubFindExisting(existing);
         stubOwnAccount(buildAccount('A'));
         stubVisibleCategory(buildCategory('G', null));
-        Transaction changes = buildChanges(LocalDate.now().plusDays(1), null);
+        Transaction changes = buildChanges(today().plusDays(1), null);
 
         assertThrows(ValidationException.class,
                 () -> service.update(USER_ID, TRANSACTION_ID, changes, ACCOUNT_ID, CATEGORY_ID));
@@ -501,7 +540,7 @@ class TransactionServiceImplTest {
     void createFromRecurringCopiesTemplate() {
         RecurringTransaction origin = buildRecurring('G');
         stubSave();
-        Transaction draft = buildDraft(LocalDate.now(), null);
+        Transaction draft = buildDraft(today(), null);
 
         Transaction result = service.createFromRecurring(origin, draft);
 
@@ -515,7 +554,7 @@ class TransactionServiceImplTest {
     @DisplayName("CA-47: createFromRecurring con descripción usa la indicada")
     void createFromRecurringKeepsGivenDescription() {
         stubSave();
-        Transaction draft = buildDraft(LocalDate.now(), null);
+        Transaction draft = buildDraft(today(), null);
         draft.setDescription("Pago de noviembre");
 
         Transaction result = service.createFromRecurring(buildRecurring('G'), draft);
@@ -528,8 +567,8 @@ class TransactionServiceImplTest {
     void createFromRecurringCopiesDescription() {
         RecurringTransaction origin = buildRecurring('G');
         stubSave();
-        Transaction withoutDescription = buildDraft(LocalDate.now(), null);
-        Transaction blankDescription = buildDraft(LocalDate.now(), null);
+        Transaction withoutDescription = buildDraft(today(), null);
+        Transaction blankDescription = buildDraft(today(), null);
         blankDescription.setDescription("   ");
 
         assertEquals("Plantilla gimnasio", service.createFromRecurring(origin, withoutDescription).getDescription());
@@ -542,7 +581,7 @@ class TransactionServiceImplTest {
         stubSave();
 
         Transaction result = service.createFromRecurring(buildRecurring('G'),
-                buildDraft(LocalDate.now(), "recibo.jpg"));
+                buildDraft(today(), "recibo.jpg"));
 
         assertEquals("recibo.jpg", result.getReceiptImage());
     }
@@ -551,7 +590,7 @@ class TransactionServiceImplTest {
     @DisplayName("CA-37 / RN-06: createFromRecurring de un ingreso con soporte lanza ValidationException y no guarda")
     void createFromRecurringIncomeWithReceipt() {
         RecurringTransaction origin = buildRecurring('I');
-        Transaction draft = buildDraft(LocalDate.now(), "recibo.jpg");
+        Transaction draft = buildDraft(today(), "recibo.jpg");
 
         assertThrows(ValidationException.class, () -> service.createFromRecurring(origin, draft));
 
@@ -562,7 +601,7 @@ class TransactionServiceImplTest {
     @DisplayName("CA-49 / RN-16: createFromRecurring con una fecha posterior a hoy lanza ValidationException")
     void createFromRecurringWithFutureDate() {
         RecurringTransaction origin = buildRecurring('G');
-        Transaction draft = buildDraft(LocalDate.now().plusDays(1), null);
+        Transaction draft = buildDraft(today().plusDays(1), null);
 
         assertThrows(ValidationException.class, () -> service.createFromRecurring(origin, draft));
 
@@ -654,5 +693,9 @@ class TransactionServiceImplTest {
                 .date(date)
                 .receiptImage(receiptImage)
                 .build();
+    }
+
+    private static LocalDate today() {
+        return LocalDate.now(PeriodPolicy.BUSINESS_ZONE);
     }
 }
