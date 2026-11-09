@@ -20,7 +20,7 @@ Al aprobar el plan, la persona aceptó también sus propuestas: el ajuste de una
 - [x] T05 — `POST /rest/public/auth/register`
 - [x] T06 — `ProfileRestController` (`/rest/me`)
 - [x] T07 — Fotos de la semilla como URL
-- [ ] T08 — Carpeta de Postman `7 - Perfil`
+- [x] T08 — Carpeta de Postman `7 - Perfil`
 - [ ] T09 — Verificación final
 
 Orden y paralelismo: T01 → T02 (ambas tocan `AccessAccountServiceImpl` y su prueba, no se paralelizan) → T03 → {T04 [P], T05, T06}. T04 solo necesita T03; T05 necesita T01 y T03; T06 necesita T02 y T03. T07 es independiente del código (se puede hacer en cualquier momento tras T03, pero se deja después de los controladores para que sus pruebas no dependan de la semilla modificada). T08 necesita T04–T07. T09 cierra.
