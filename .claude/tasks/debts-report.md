@@ -114,3 +114,7 @@ Postman CLI 1.76.0 está instalado; `postman whoami` informa que no existe sesi�
 - **Postman y Newman:** El usuario autorizó la excepción de generar el JSON de Postman mediante `node src/test/postman/generate-debts-savings.cjs` (script probado mediante `node --test src/test/postman/generate-debts-savings.test.cjs`, 4/4 pruebas verdes). La colección completa `src/test/postman/finanzas-personales.postman_collection.json` fue ejecutada con Newman 6.2.3 (`npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json`), completando 310 requests y 807 assertions con 0 fallos (la carpeta `4 - Deudas` cuenta con 46 requests). Las demás carpetas, logins y variables se mantuvieron intactos.
 - **Pendientes resueltos:** JWT y M2 están completamente integrados y operativos. Se deja constancia de que no hubo exportación desde workspace web de Postman (validado vía Newman).
 - **Notas de alcance diferido:** Las anotaciones de Swagger/OpenAPI quedan diferidas a `rest-docs`. Despliegue en servidor externo y PostgreSQL se mantienen fuera de alcance.
+
+### Cierre de Swagger — 2026-11-09
+
+Anotaciones del módulo completadas con la infraestructura rest-docs integrada. Ver [informe de revisión T06](review-debts-savings-report.md): compilación sin tests y comprobación HTTP del descriptor/UI. Esta continuación no ejecuta JUnit/Newman ni altera la lógica del módulo.

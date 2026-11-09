@@ -154,3 +154,7 @@ finanzas-personales/
 - M6: progreso conserva contrato previo y añade remainingAmount y monthlyRequired; participantes incluyen participantName. Cuota = restante/max(1,meses completos restantes), CEILING a2decimales; null si la fecha venció. Progreso con REPEATABLE_READ para metas/agregados consistentes.
 - RF30: PATCH `/rest/savings-plans/{planId}/participants/me/withdraw` permite salida propia de miembro accepted en planA, idempotente mientras el plan esté activo. Propietario no se retira. Usa el mismo lock de plan que aportes y conserva historial/aportes y acceso de autor. La administración de terceros sigue exclusiva del propietario.
 - Trazabilidad: `.claude/specs/review-debts-savings.md`, plan/tasks/report del mismo slug. Postman4/5 generado con script reproducible y validado con Newman por excepción autorizada el2026-11-09:310 requests/807 assertions sin fallos, generador4/4. No acredita exportación de workspace.
+
+## Swagger M5/M6 completado — 2026-11-09
+
+Los cinco controladores M5/M6 ya siguen el patrón Swagger del equipo:36 operaciones adicionales, cinco tags españoles y bearerAuth, sin exponer SecurityUser. El descriptor completo reúne93 operaciones (87 protegidas/6 públicas) y17tags. OpenApiDocsIntegrationTest mantiene su matriz y garantías ampliadas. Verificación de esta continuación: compilación -DskipTests y comprobación HTTP del descriptor/UI; no nueva ejecución de suites. Detalles en review-debts-savings-report T06.

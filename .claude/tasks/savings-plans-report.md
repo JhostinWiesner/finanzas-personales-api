@@ -109,3 +109,7 @@ No se modificaron MVC, plantillas, entidades, seguridad global, data.sql, pom.xm
   - Swagger/OpenAPI diferido a `rest-docs`.
   - PostgreSQL y despliegue fuera de alcance.
   - Sin exportación manual desde workspace (validación vía script generador y Newman autorizada por usuario).
+
+### Cierre de Swagger — 2026-11-09
+
+Anotaciones del módulo completadas con la infraestructura rest-docs integrada. Ver [informe de revisión T06](review-debts-savings-report.md): compilación sin tests y comprobación HTTP del descriptor/UI. Esta continuación no ejecuta JUnit/Newman ni altera la lógica del módulo.

@@ -69,8 +69,8 @@ Informes de ejecución: [transactions-report](.claude/tasks/transactions-report.
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Implementado: T00–T09, código y carpeta4 verificados con Maven/Newman; Swagger diferido. |
-| `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Implementado: T00–T15, código y carpeta5 verificados con Maven/Newman; Swagger diferido. |
+| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Implementado: T00–T09, código y carpeta4 verificados con Maven/Newman; Swagger documentado (T06 de revisión). |
+| `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Implementado: T00–T15, código y carpeta5 verificados con Maven/Newman; Swagger documentado (T06 de revisión). |
 
 Informe parcial de ejecución de M5: [debts-report](.claude/tasks/debts-report.md).
 
@@ -99,7 +99,7 @@ Los seis documentos base se prepararon juntos por petición de la persona como p
 
 ### Revisión M5/M6 — 2026-11-09
 
-`review-debts-savings`: [spec](.claude/specs/review-debts-savings.md), [plan](.claude/plan/review-debts-savings.md), [tareas](.claude/tasks/review-debts-savings.md), [informe](.claude/tasks/review-debts-savings-report.md). Implementado: RF22/RF25/RF28/RF30 y Postman4/5 verificados con Newman por excepción autorizada. Swagger diferido a rest-docs. Cambios previos de M6 conservados en stash `Preserve local M6 reports before review fixes 2026-11-09`.
+`review-debts-savings`: [spec](.claude/specs/review-debts-savings.md), [plan](.claude/plan/review-debts-savings.md), [tareas](.claude/tasks/review-debts-savings.md), [informe](.claude/tasks/review-debts-savings-report.md). Implementado: RF22/RF25/RF28/RF30 y Postman4/5 verificados con Newman por excepción autorizada. Swagger M5/M6 completado en T06 con descriptor/UI verificados; tests de esta continuación no ejecutados. Cambios previos de M6 conservados en stash `Preserve local M6 reports before review fixes 2026-11-09`.
 
 Nombra los archivos de un mismo feature con el mismo slug: `specs/<feature>.md`, `plan/<feature>.md`, `tasks/<feature>.md`. Los slugs válidos están en el backlog de [`memory/prd.md`](.claude/memory/prd.md).
 

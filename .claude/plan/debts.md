@@ -6,7 +6,7 @@
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
 | Rama | `feature/rest-debts` desde `develop` |
-| Estado | Implementado (Swagger diferido a rest-docs) |
+| Estado | Implementado — Swagger M5/M6 completado en revisión T06 |
 | Última actualización | 2026-11-09 |
 
 ## 1. Objetivo, arquitectura y trazabilidad

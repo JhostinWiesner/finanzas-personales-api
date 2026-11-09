@@ -5,7 +5,7 @@
 | Slug | `savings-plans` |
 | Módulo | M6 |
 | Responsable | C — Juan José Aponza |
-| Estado | Implementado (Swagger diferido a rest-docs) |
+| Estado | Implementado — Swagger M5/M6 completado en revisión T06 |
 | Última actualización | 2026-11-09 |
 | Fuentes | `docs/modelo_datos.md` §M2/M6; `.claude/memory/{prd,architecture,conventions}.md`; reparto del equipo del 2026-10-31 |
 
