@@ -80,6 +80,10 @@ Los seis documentos base se prepararon juntos por petición de la persona como p
 `specify` → `clarify` → `plan` → `tasks` → `implement`
 (`specs/` → `plan/` → `tasks/` → código).
 
+### Revisión M5/M6 — 2026-11-09
+
+`review-debts-savings`: [spec](.claude/specs/review-debts-savings.md), [plan](.claude/plan/review-debts-savings.md), [tareas](.claude/tasks/review-debts-savings.md). Borradores: completar C-01 y aprobar diseño antes de activar implementación. Rama desde develop; conservar los cambios previos de la copia local de M6 en el stash `Preserve local M6 reports before review fixes 2026-11-09`.
+
 Nombra los archivos de un mismo feature con el mismo slug: `specs/<feature>.md`, `plan/<feature>.md`, `tasks/<feature>.md`. Los slugs válidos están en el backlog de [`memory/prd.md`](.claude/memory/prd.md).
 
 Cada documento lleva un estado en su encabezado (`Borrador` → `Clarificada` / `Aprobado` → `Implementado`). Ninguna skill avanza sobre un documento que no esté en el estado que necesita.

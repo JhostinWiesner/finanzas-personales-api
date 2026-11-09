@@ -71,6 +71,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `savings-plans` | M6: planes, participantes y aportes; reglas RF27–RF32; retiro de aporte = 'R'; consulta de aportes activos por cuenta para el saldo. | C — Juan José | `accounts-categories` (solo entidades) |
 | `reports` | M7 (RF33): resumen del mes, distribución de gastos por categoría, ingresos vs. gastos por mes, evolución del ahorro. | B — Daniel (los cuatro reportes; decidido en la clarificación de `reports`, C-01, 2026-11-08) | `transactions`, `budgets`, `debts`, `savings-plans` |
 | `rest-docs` | Swagger: dependencia springdoc 3.x, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)` y anotaciones en todos los controladores REST. | A — Jhostin (cada quien anota sus controladores) | todos los features con controladores |
+| `review-debts-savings` | Pendientes de la revisión de Jhostin: resumen de deudas RF22; restante y cuota mensual RF25; nombre de participante RF28; retiro voluntario RF30; Postman M5/M6 pendiente. | C — Juan José | `debts`, `savings-plans`, `accounts-categories`, `auth-jwt` |
 
 ## Entregables
 
