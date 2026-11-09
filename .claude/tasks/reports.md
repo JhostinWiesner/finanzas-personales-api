@@ -18,7 +18,7 @@
 - [x] T04 — `ReportService`: distribución de gastos y comparación de ingresos y gastos
 - [x] T05 — `ReportService`: evolución del ahorro
 - [x] T06 — DTOs y mapper de distribución, comparación y evolución
-- [ ] T07 — `ReportRestController`: R2, R3 y R4
+- [x] T07 — `ReportRestController`: R2, R3 y R4
 - [ ] T08 — `ReportService`: resumen del mes
 - [ ] T09 — DTOs y mapper del resumen
 - [ ] T10 — `ReportRestController`: R1
