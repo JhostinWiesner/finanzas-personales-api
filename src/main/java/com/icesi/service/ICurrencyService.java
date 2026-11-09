@@ -9,4 +9,13 @@ public interface ICurrencyService {
     List<Currency> findAll();
 
     Currency findByCode(String code);
+
+    /** Crea una moneda; el código se normaliza a mayúsculas y debe ser único. */
+    Currency create(Currency currency);
+
+    /** Actualiza solo {@code name} y {@code symbol}; el código no cambia. */
+    Currency update(String code, Currency changes);
+
+    /** Elimina una moneda que no sea COP ni esté en uso en las preferencias de algún usuario. */
+    void delete(String code);
 }
