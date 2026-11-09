@@ -1,14 +1,18 @@
 package com.icesi.mocks;
 
 import com.icesi.exception.ValidationException;
+import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryExpenseTotal;
+import com.icesi.repository.projection.MonthAmountTotal;
 import com.icesi.repository.projection.MonthTypeAmountTotal;
 import com.icesi.service.impl.ReportServiceImpl;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
 import com.icesi.service.result.IncomeExpenseComparison;
 import com.icesi.service.result.MonthlyIncomeExpense;
+import com.icesi.service.result.MonthlySavings;
+import com.icesi.service.result.SavingsEvolution;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +46,7 @@ class ReportServiceImplTest {
     private static final LocalDate OCTOBER_LAST = LocalDate.of(2026, 10, 31);
 
     @Mock private ITransactionRepository transactionRepository;
+    @Mock private IPlanContributionRepository contributionRepository;
     @InjectMocks private ReportServiceImpl service;
 
     @Test
@@ -200,6 +205,75 @@ class ReportServiceImplTest {
         verifyNoInteractions(transactionRepository);
     }
 
+    @Test
+    @DisplayName("CA-23 / CA-24 / RN-06 / RN-11: evolución suma el acumulado previo y los aportes mes a mes en 12 entradas")
+    void savingsEvolutionAccumulatesMonthByMonth() {
+        LocalDate yearFirst = LocalDate.of(2026, 1, 1);
+        when(contributionRepository.sumActiveOwnBefore(USER_ID, yearFirst)).thenReturn(amount("50000.00"));
+        when(contributionRepository.sumActiveOwnByMonth(USER_ID, yearFirst, LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(new MonthRow(3, amount("10000.00")), new MonthRow(10, amount("200000.50"))));
+
+        SavingsEvolution result = service.getSavingsEvolution(USER_ID, 2026);
+
+        assertEquals(2026, result.year());
+        assertEquals(12, result.months().size());
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
+                result.months().stream().map(MonthlySavings::month).toList());
+        MonthlySavings january = result.months().get(0);
+        assertEquals(new BigDecimal("0.00"), january.contributed());
+        assertAmount("50000.00", january.accumulated());
+        assertAmount("10000.00", result.months().get(2).contributed());
+        assertAmount("60000.00", result.months().get(2).accumulated());
+        assertAmount("60000.00", result.months().get(8).accumulated());
+        assertAmount("200000.50", result.months().get(9).contributed());
+        assertAmount("260000.50", result.months().get(9).accumulated());
+        assertEquals(new BigDecimal("0.00"), result.months().get(11).contributed());
+        assertAmount("260000.50", result.months().get(11).accumulated());
+    }
+
+    @Test
+    @DisplayName("CA-27: evolución sin aportes devuelve 12 entradas en 0")
+    void savingsEvolutionWithoutContributions() {
+        LocalDate yearFirst = LocalDate.of(2026, 1, 1);
+        when(contributionRepository.sumActiveOwnBefore(USER_ID, yearFirst)).thenReturn(BigDecimal.ZERO);
+        when(contributionRepository.sumActiveOwnByMonth(USER_ID, yearFirst, LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of());
+
+        SavingsEvolution result = service.getSavingsEvolution(USER_ID, 2026);
+
+        assertEquals(12, result.months().size());
+        result.months().forEach(month -> {
+            assertEquals(new BigDecimal("0.00"), month.contributed());
+            assertEquals(new BigDecimal("0.00"), month.accumulated());
+        });
+    }
+
+    @Test
+    @DisplayName("CA-28 / RN-09: evolución sin año usa el año en curso")
+    void savingsEvolutionDefaultsToCurrentYear() {
+        int currentYear = YearMonth.now(BUSINESS_ZONE).getYear();
+        LocalDate yearFirst = LocalDate.of(currentYear, 1, 1);
+        when(contributionRepository.sumActiveOwnBefore(USER_ID, yearFirst)).thenReturn(BigDecimal.ZERO);
+        when(contributionRepository.sumActiveOwnByMonth(USER_ID, yearFirst, LocalDate.of(currentYear, 12, 31)))
+                .thenReturn(List.of());
+
+        SavingsEvolution result = service.getSavingsEvolution(USER_ID, null);
+
+        assertEquals(currentYear, result.year());
+        assertEquals(12, result.months().size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {26, 999, 10000})
+    @DisplayName("CA-28: evolución con año inválido lanza ValidationException sin consultar")
+    void savingsEvolutionRejectsInvalidYear(int year) {
+        ValidationException exception = assertThrows(ValidationException.class,
+                () -> service.getSavingsEvolution(USER_ID, year));
+
+        assertEquals("El año debe tener 4 dígitos.", exception.getMessage());
+        verifyNoInteractions(contributionRepository);
+    }
+
     private static BigDecimal amount(String value) {
         return new BigDecimal(value);
     }
@@ -210,6 +284,9 @@ class ReportServiceImplTest {
 
     private record CategoryRow(Long getCategoryId, String getCategoryName, BigDecimal getTotal)
             implements CategoryExpenseTotal {
+    }
+
+    private record MonthRow(Integer getMonth, BigDecimal getTotal) implements MonthAmountTotal {
     }
 
     private record MonthTypeRow(Integer getMonth, Character getType, BigDecimal getTotal)

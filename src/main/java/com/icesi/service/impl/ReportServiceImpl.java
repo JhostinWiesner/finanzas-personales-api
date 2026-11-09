@@ -1,14 +1,18 @@
 package com.icesi.service.impl;
 
 import com.icesi.exception.ValidationException;
+import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryExpenseTotal;
+import com.icesi.repository.projection.MonthAmountTotal;
 import com.icesi.repository.projection.MonthTypeAmountTotal;
 import com.icesi.service.IReportService;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
 import com.icesi.service.result.IncomeExpenseComparison;
 import com.icesi.service.result.MonthlyIncomeExpense;
+import com.icesi.service.result.MonthlySavings;
+import com.icesi.service.result.SavingsEvolution;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +46,7 @@ public class ReportServiceImpl implements IReportService {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
 
     private final ITransactionRepository transactionRepository;
+    private final IPlanContributionRepository contributionRepository;
 
     @Override
     public ExpenseDistribution getExpenseDistribution(Long accessAccountId, Integer month, Integer year) {
@@ -87,6 +92,26 @@ public class ReportServiceImpl implements IReportService {
             months.add(new MonthlyIncomeExpense(month, income, expense, income.subtract(expense)));
         }
         return new IncomeExpenseComparison(resolvedYear, months);
+    }
+
+    @Override
+    public SavingsEvolution getSavingsEvolution(Long accessAccountId, Integer year) {
+        int resolvedYear = resolveYear(year);
+        LocalDate yearFirst = LocalDate.of(resolvedYear, 1, 1);
+        BigDecimal accumulated = contributionRepository.sumActiveOwnBefore(accessAccountId, yearFirst);
+        Map<Integer, BigDecimal> contributedByMonth = new HashMap<>();
+        for (MonthAmountTotal row : contributionRepository.sumActiveOwnByMonth(
+                accessAccountId, yearFirst, LocalDate.of(resolvedYear, 12, 31))) {
+            contributedByMonth.merge(row.getMonth(), row.getTotal(), BigDecimal::add);
+        }
+
+        List<MonthlySavings> months = new ArrayList<>(MONTHS_PER_YEAR);
+        for (int month = 1; month <= MONTHS_PER_YEAR; month++) {
+            BigDecimal contributed = contributedByMonth.getOrDefault(month, ZERO);
+            accumulated = accumulated.add(contributed);
+            months.add(new MonthlySavings(month, contributed, accumulated));
+        }
+        return new SavingsEvolution(resolvedYear, months);
     }
 
     private int resolveYear(Integer year) {
