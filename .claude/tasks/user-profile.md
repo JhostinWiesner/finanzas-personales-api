@@ -6,7 +6,7 @@
 | Plan | [`plan/user-profile.md`](../plan/user-profile.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-user-profile` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`auth-jwt` ya está implementado) |
 
 Al aprobar el plan, la persona aceptó también sus propuestas: el ajuste de una línea en `AuthController` del MVC (T01), el `@Size(max = 72)` en contraseñas (T03), el cambio de las fotos de la semilla a URL (T07) y la ausencia de `Location` en el `201` del registro (T05). T01 es la única tarea que toca `controller/mvc` y lo hace de forma explícita.
@@ -21,7 +21,7 @@ Al aprobar el plan, la persona aceptó también sus propuestas: el ajuste de una
 - [x] T06 — `ProfileRestController` (`/rest/me`)
 - [x] T07 — Fotos de la semilla como URL
 - [x] T08 — Carpeta de Postman `7 - Perfil`
-- [ ] T09 — Verificación final
+- [x] T09 — Verificación final
 
 Orden y paralelismo: T01 → T02 (ambas tocan `AccessAccountServiceImpl` y su prueba, no se paralelizan) → T03 → {T04 [P], T05, T06}. T04 solo necesita T03; T05 necesita T01 y T03; T06 necesita T02 y T03. T07 es independiente del código (se puede hacer en cualquier momento tras T03, pero se deja después de los controladores para que sus pruebas no dependan de la semilla modificada). T08 necesita T04–T07. T09 cierra.
 
@@ -260,11 +260,11 @@ El servicio y el catch del MVC van en la misma tarea porque, si se separan, el r
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Carpeta `7 - Perfil` ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos (o anotado en el informe si no se pudo ejecutar).
-- [ ] El login y el registro del MVC siguen funcionando, incluido el rechazo por correo duplicado.
-- [ ] Las cuentas semilla `laura.perez`, `mateo.rios` y `admin.sistema` conservan nombre, preferencias y contraseña tras correr la carpeta.
-- [ ] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`.
+- [x] `./mvnw clean verify` en verde.
+- [x] Carpeta `7 - Perfil` ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos (o anotado en el informe si no se pudo ejecutar).
+- [x] El login y el registro del MVC siguen funcionando, incluido el rechazo por correo duplicado.
+- [x] Las cuentas semilla `laura.perez`, `mateo.rios` y `admin.sistema` conservan nombre, preferencias y contraseña tras correr la carpeta.
+- [x] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`.
 
 **Commit:** `chore(user-profile): verify feature and update memory (user-profile T09)`

@@ -6,7 +6,7 @@
 | Spec | [`specs/user-profile.md`](../specs/user-profile.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-user-profile` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-08 |
 
 ## 1. Resumen y trazabilidad

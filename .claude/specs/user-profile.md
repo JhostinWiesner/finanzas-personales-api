@@ -5,7 +5,7 @@
 | Slug | `user-profile` |
 | Módulo | Transversal (autoservicio sobre el M1: cuentas de acceso, preferencias y catálogos) |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-08 |
 | Fuentes | `docs/modelo_datos.md` §M1, `.claude/memory/prd.md` (decisión de `auth-jwt`), `.claude/memory/conventions.md`, `.claude/specs/auth-jwt.md`, servicios `IAccessAccountService`, `IUserSettingsService`, `IAcademicProgramService`, `ICurrencyService` |
 
