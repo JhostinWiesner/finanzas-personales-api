@@ -6,6 +6,13 @@ import com.icesi.dto.response.CategoryResponse;
 import com.icesi.mapper.CategoryMapper;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.ICategoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +31,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 
+@Tag(name = "Categorías", description = "Categorías globales (administradas por ADMIN) y propias de cada usuario")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/rest/categories")
 @RequiredArgsConstructor
@@ -34,6 +43,13 @@ public class CategoryRestController {
     private final ICategoryService service;
     private final CategoryMapper mapper;
 
+    @Operation(summary = "Listar las categorías visibles (globales y propias; filtro opcional por tipo)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Categorías visibles para el usuario"),
+            @ApiResponse(responseCode = "400", description = "El filtro type no es I ni G"),
+            @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
+            @ApiResponse(responseCode = "403", description = "No tiene el permiso requerido")
+    })
     @GetMapping
     @PreAuthorize("hasAuthority('FINANCE_READ')")
     public ResponseEntity<List<CategoryResponse>> findAll(@AuthenticationPrincipal SecurityUser user,
@@ -41,6 +57,14 @@ public class CategoryRestController {
         return ResponseEntity.ok(service.findAll(user.getId(), type).stream().map(mapper::entityToDto).toList());
     }
 
+    @Operation(summary = "Consultar una categoría")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Categoría encontrada"),
+            @ApiResponse(responseCode = "400", description = "El id no es un número"),
+            @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
+            @ApiResponse(responseCode = "403", description = "No tiene el permiso requerido"),
+            @ApiResponse(responseCode = "404", description = "No existe, o es propia de otro usuario")
+    })
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('FINANCE_READ')")
     public ResponseEntity<CategoryResponse> findById(@AuthenticationPrincipal SecurityUser user,
@@ -48,6 +72,14 @@ public class CategoryRestController {
         return ResponseEntity.ok(mapper.entityToDto(service.findById(user.getId(), id)));
     }
 
+    @Operation(summary = "Crear una categoría propia (o global, si el usuario es ADMIN)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Categoría creada", content = @Content(schema = @Schema(implementation = CategoryResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Nombre o tipo inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
+            @ApiResponse(responseCode = "403", description = "Sin FINANCE_WRITE, o un USER intenta crear una categoría global"),
+            @ApiResponse(responseCode = "409", description = "Ya existe una categoría con ese nombre")
+    })
     @PostMapping
     @PreAuthorize("hasAuthority('FINANCE_WRITE')")
     public ResponseEntity<CategoryResponse> create(@AuthenticationPrincipal SecurityUser user,
@@ -59,6 +91,15 @@ public class CategoryRestController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @Operation(summary = "Actualizar una categoría")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Categoría actualizada"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o id que no es un número"),
+            @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
+            @ApiResponse(responseCode = "403", description = "Sin FINANCE_WRITE, o un USER intenta cambiar una categoría global"),
+            @ApiResponse(responseCode = "404", description = "No existe, o es propia de otro usuario"),
+            @ApiResponse(responseCode = "409", description = "Nombre repetido o la categoría tiene movimientos, recurrentes o presupuestos")
+    })
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('FINANCE_WRITE')")
     public ResponseEntity<CategoryResponse> update(@AuthenticationPrincipal SecurityUser user,
@@ -68,6 +109,15 @@ public class CategoryRestController {
                 service.update(user.getId(), isAdmin(user), id, mapper.dtoToEntity(request))));
     }
 
+    @Operation(summary = "Eliminar una categoría sin usos")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Categoría eliminada"),
+            @ApiResponse(responseCode = "400", description = "El id no es un número"),
+            @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
+            @ApiResponse(responseCode = "403", description = "Sin FINANCE_WRITE, o un USER intenta eliminar una categoría global"),
+            @ApiResponse(responseCode = "404", description = "No existe, o es propia de otro usuario"),
+            @ApiResponse(responseCode = "409", description = "La categoría tiene movimientos, recurrentes o presupuestos")
+    })
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('FINANCE_WRITE')")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal SecurityUser user, @PathVariable Long id) {

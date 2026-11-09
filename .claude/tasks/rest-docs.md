@@ -16,11 +16,11 @@ Alcance acordado: la base y los 8 controladores de A (33 operaciones: 27 protegi
 - [x] T01 — Dependencia springdoc y propiedades; el contexto arranca
 - [x] T02 — Acceso público a la documentación y pruebas base (`@Order(3)`)
 - [x] T03 — `OpenApiConfig`: información, `bearerAuth` y `ProblemDetail`
-- [ ] T04 — Anotar `AuthRestController` y `PublicCatalogRestController` (6 operaciones, públicas)
-- [ ] T05 — Anotar `ProfileRestController` (4 operaciones)
-- [ ] T06 — Anotar `AccountTypeRestController` y `CategoryRestController` (10 operaciones)
-- [ ] T07 — Anotar `FinancialAccountRestController` (7 operaciones)
-- [ ] T08 — Anotar `CurrencyRestController` y `AcademicProgramRestController` (6 operaciones)
+- [x] T04 — Anotar `AuthRestController` y `PublicCatalogRestController` (6 operaciones, públicas)
+- [x] T05 — Anotar `ProfileRestController` (4 operaciones)
+- [x] T06 — Anotar `AccountTypeRestController` y `CategoryRestController` (10 operaciones)
+- [x] T07 — Anotar `FinancialAccountRestController` (7 operaciones)
+- [x] T08 — Anotar `CurrencyRestController` y `AcademicProgramRestController` (6 operaciones)
 - [ ] T09 — Pruebas de completitud (33 operaciones, 8 etiquetas)
 - [ ] T10 — Guía en `conventions.md` y ajuste de `architecture.md`
 - [ ] T11 — Verificación final

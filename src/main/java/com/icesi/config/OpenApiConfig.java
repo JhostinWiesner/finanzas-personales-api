@@ -46,9 +46,11 @@ public class OpenApiConfig {
     }
 
     /**
-     * Agrega el esquema {@code ProblemDetail} a las respuestas de error (400, 403, 404, 409 y 500) que no declaren
-     * contenido, para no repetirlo en cada {@code @ApiResponse}. El 401 queda sin contenido: lo responde el punto de
-     * entrada de seguridad sin cuerpo; el del login declara su {@code ProblemDetail} de forma explícita.
+     * Springdoc rellena toda {@code @ApiResponse} sin contenido con el esquema de retorno del método, incluso en los
+     * errores (un 404 aparecería con el esquema del éxito). Este personalizador lo corrige para no repetir el contenido
+     * en cada anotación: las respuestas 400, 403, 404, 409 y 500 pasan a {@code ProblemDetail}, y el 401 queda sin
+     * contenido porque lo responde el punto de entrada de seguridad sin cuerpo. Solo se conserva el 401 que declara
+     * {@code application/problem+json} de forma explícita (el del login).
      */
     @Bean
     public OpenApiCustomizer problemDetailCustomizer() {
@@ -73,10 +75,15 @@ public class OpenApiConfig {
                 }
                 for (String code : PROBLEM_CODES) {
                     ApiResponse response = operation.getResponses().get(code);
-                    if (response != null && (response.getContent() == null || response.getContent().isEmpty())) {
+                    if (response != null) {
                         response.setContent(new Content().addMediaType(PROBLEM_JSON,
                                 new MediaType().schema(new Schema<>().$ref("#/components/schemas/" + PROBLEM_SCHEMA))));
                     }
+                }
+                ApiResponse unauthorized = operation.getResponses().get("401");
+                if (unauthorized != null && unauthorized.getContent() != null
+                        && !unauthorized.getContent().containsKey(PROBLEM_JSON)) {
+                    unauthorized.setContent(null);
                 }
             }));
         };

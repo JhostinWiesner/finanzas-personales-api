@@ -90,19 +90,39 @@ class OpenApiConfigTest {
     }
 
     @Test
-    @DisplayName("CA-12: respeta el contenido que una respuesta ya declara")
-    void keepsDeclaredContent() {
-        ApiResponses responses = responses("400");
-        responses.get("400").setContent(new Content().addMediaType("application/json",
-                new MediaType().schema(new StringSchema())));
+    @DisplayName("CA-12: reemplaza el contenido que springdoc genera en los errores (el esquema del éxito) por ProblemDetail")
+    void replacesGeneratedContentInErrors() {
+        ApiResponses responses = responses("201", "404");
+        Content generated = new Content().addMediaType("*/*", new MediaType().schema(new StringSchema()));
+        responses.get("201").setContent(generated);
+        responses.get("404").setContent(generated);
         OpenAPI api = apiWithOperation(responses);
 
         config.problemDetailCustomizer().customise(api);
 
-        Content content = response(api, "400").getContent();
-        assertEquals(1, content.size());
-        assertNotNull(content.get("application/json"));
-        assertNull(content.get("application/problem+json"));
+        Content notFound = response(api, "404").getContent();
+        assertEquals(1, notFound.size());
+        assertNotNull(notFound.get("application/problem+json"));
+        assertNull(notFound.get("*/*"));
+        assertNotNull(response(api, "201").getContent().get("*/*"), "el éxito conserva su contenido");
+    }
+
+    @Test
+    @DisplayName("CA-12: quita el contenido generado del 401, salvo el que declara application/problem+json (el del login)")
+    void removesGeneratedContentFromUnauthorizedExceptExplicitProblemDetail() {
+        ApiResponses protectedEndpoint = responses("401");
+        protectedEndpoint.get("401").setContent(new Content().addMediaType("*/*", new MediaType().schema(new StringSchema())));
+        OpenAPI protectedApi = apiWithOperation(protectedEndpoint);
+
+        ApiResponses login = responses("401");
+        login.get("401").setContent(new Content().addMediaType("application/problem+json", new MediaType().schema(new StringSchema())));
+        OpenAPI loginApi = apiWithOperation(login);
+
+        config.problemDetailCustomizer().customise(protectedApi);
+        config.problemDetailCustomizer().customise(loginApi);
+
+        assertNull(response(protectedApi, "401").getContent());
+        assertNotNull(response(loginApi, "401").getContent().get("application/problem+json"));
     }
 
     @Test

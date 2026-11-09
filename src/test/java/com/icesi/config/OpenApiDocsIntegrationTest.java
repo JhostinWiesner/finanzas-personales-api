@@ -3,15 +3,24 @@ package com.icesi.config;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -96,5 +105,194 @@ class OpenApiDocsIntegrationTest {
         mockMvc.perform(get(API_DOCS + "/swagger-config"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.persistAuthorization").value(true));
+    }
+
+    // ------------------------------------------------------------------ operaciones anotadas
+    // Cada tarea de anotación agrega las filas de su controlador: verbo, ruta, si es protegida y el
+    // conjunto exacto de códigos de respuesta que debe documentar (CA-13).
+
+    /** Operación que debe estar documentada. */
+    record Op(String method, String path, boolean secured, Set<String> codes) {
+        @Override
+        public String toString() {
+            return method + " " + path;
+        }
+    }
+
+    /** El 401 de estos endpoints lo responde RestExceptionHandler con cuerpo; el resto, el punto de entrada sin cuerpo. */
+    private static final Set<String> UNAUTHORIZED_WITH_BODY = Set.of("POST /rest/public/auth/login");
+
+    private static final List<String> PROBLEM_CODES = List.of("400", "403", "404", "409");
+
+    private static Op op(String method, String path, boolean secured, String... codes) {
+        return new Op(method, path, secured, new LinkedHashSet<>(List.of(codes)));
+    }
+
+    static List<Op> expected() {
+        List<Op> ops = new ArrayList<>();
+        // <expected-rows>
+        ops.add(op("POST", "/rest/public/auth/login", false, "200", "400", "401"));
+        ops.add(op("POST", "/rest/public/auth/register", false, "201", "400", "404", "409"));
+        ops.add(op("GET", "/rest/public/currencies", false, "200"));
+        ops.add(op("GET", "/rest/public/currencies/{code}", false, "200", "404"));
+        ops.add(op("GET", "/rest/public/academic-programs", false, "200"));
+        ops.add(op("GET", "/rest/public/academic-programs/{id}", false, "200", "400", "404"));
+        ops.add(op("GET", "/rest/me", true, "200", "401"));
+        ops.add(op("PUT", "/rest/me", true, "200", "400", "401"));
+        ops.add(op("PUT", "/rest/me/settings", true, "200", "400", "401", "404"));
+        ops.add(op("PUT", "/rest/me/password", true, "204", "400", "401"));
+        ops.add(op("GET", "/rest/account-types", true, "200", "401", "403"));
+        ops.add(op("GET", "/rest/account-types/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/account-types", true, "201", "400", "401", "403", "409"));
+        ops.add(op("PUT", "/rest/account-types/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/account-types/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/categories", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/categories/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/categories", true, "201", "400", "401", "403", "409"));
+        ops.add(op("PUT", "/rest/categories/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/categories/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/accounts", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/accounts/balance", true, "200", "401", "403"));
+        ops.add(op("GET", "/rest/accounts/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/accounts", true, "201", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/accounts/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/accounts/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/accounts/{id}/balance", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/currencies", true, "201", "400", "401", "403", "409"));
+        ops.add(op("PUT", "/rest/currencies/{code}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/currencies/{code}", true, "204", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/academic-programs", true, "201", "400", "401", "403", "409"));
+        ops.add(op("PUT", "/rest/academic-programs/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/academic-programs/{id}", true, "204", "400", "401", "403", "404", "409"));
+        // </expected-rows>
+        return ops;
+    }
+
+    static Stream<Op> expectedOperations() {
+        return expected().stream();
+    }
+
+    private Map<String, Object> descriptor() throws Exception {
+        String body = mockMvc.perform(get(API_DOCS)).andReturn().getResponse().getContentAsString();
+        return JsonPath.parse(body).read("$");
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> operationOf(Op op) throws Exception {
+        Map<String, Object> paths = (Map<String, Object>) descriptor().get("paths");
+        Map<String, Object> item = (Map<String, Object>) paths.get(op.path());
+        assertNotNull(item, "falta la ruta " + op.path());
+        Map<String, Object> operation = (Map<String, Object>) item.get(op.method().toLowerCase(Locale.ROOT));
+        assertNotNull(operation, "falta la operación " + op);
+        return operation;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> responsesOf(Op op) throws Exception {
+        return (Map<String, Object>) operationOf(op).get("responses");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expectedOperations")
+    @DisplayName("CA-10: cada operación anotada tiene un resumen en español")
+    void everyOperationHasASummary(Op op) throws Exception {
+        Object summary = operationOf(op).get("summary");
+        assertTrue(summary instanceof String text && !text.isBlank(), "falta el resumen de " + op);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expectedOperations")
+    @DisplayName("CA-11 / CA-13: cada operación documenta exactamente los códigos de respuesta que la API devuelve")
+    void everyOperationDocumentsExactlyItsCodes(Op op) throws Exception {
+        assertEquals(op.codes(), responsesOf(op).keySet(), "códigos documentados de " + op);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expectedOperations")
+    @DisplayName("CA-07: las operaciones protegidas exigen bearerAuth y las públicas no declaran seguridad")
+    void securityRequirementMatchesAccess(Op op) throws Exception {
+        Object security = operationOf(op).get("security");
+        if (op.secured()) {
+            assertTrue(security instanceof List<?> list && list.stream()
+                            .anyMatch(entry -> entry instanceof Map<?, ?> map && map.containsKey("bearerAuth")),
+                    op + " debe exigir bearerAuth");
+        } else {
+            assertTrue(security == null || (security instanceof List<?> list && list.isEmpty()),
+                    op + " es público y no debe declarar seguridad");
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expectedOperations")
+    @DisplayName("CA-12: los errores con cuerpo usan ProblemDetail y el 401 de un endpoint protegido no tiene cuerpo")
+    @SuppressWarnings("unchecked")
+    void errorResponsesUseProblemDetail(Op op) throws Exception {
+        Map<String, Object> responses = responsesOf(op);
+        for (String code : PROBLEM_CODES) {
+            if (responses.containsKey(code)) {
+                Map<String, Object> content = (Map<String, Object>) ((Map<String, Object>) responses.get(code)).get("content");
+                assertNotNull(content, op + " " + code + " debe tener cuerpo ProblemDetail");
+                Map<String, Object> media = (Map<String, Object>) content.get("application/problem+json");
+                assertNotNull(media, op + " " + code + " debe responder application/problem+json");
+                assertTrue(String.valueOf(((Map<String, Object>) media.get("schema")).get("$ref")).endsWith("/ProblemDetail"),
+                        op + " " + code + " debe referir el esquema ProblemDetail");
+            }
+        }
+        if (responses.containsKey("401")) {
+            Object content = ((Map<String, Object>) responses.get("401")).get("content");
+            if (UNAUTHORIZED_WITH_BODY.contains(op.toString())) {
+                assertNotNull(content, op + " 401 debe tener cuerpo ProblemDetail");
+            } else {
+                assertTrue(content == null, op + " 401 no debe tener cuerpo");
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expectedOperations")
+    @DisplayName("CA-11: las respuestas de éxito con cuerpo declaran su esquema (el 204 no tiene cuerpo)")
+    @SuppressWarnings("unchecked")
+    void successResponsesDescribeTheirBody(Op op) throws Exception {
+        Map<String, Object> responses = responsesOf(op);
+        for (String code : op.codes()) {
+            if (code.startsWith("2")) {
+                Object content = ((Map<String, Object>) responses.get(code)).get("content");
+                if ("204".equals(code)) {
+                    assertTrue(content == null, op + " 204 no debe tener cuerpo");
+                } else {
+                    assertTrue(content instanceof Map<?, ?> map && !map.isEmpty(), op + " " + code + " debe declarar su cuerpo");
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expectedOperations")
+    @DisplayName("El usuario autenticado es un dato interno: ninguna operación lo muestra como parámetro")
+    @SuppressWarnings("unchecked")
+    void authenticatedPrincipalIsNotAParameter(Op op) throws Exception {
+        List<Map<String, Object>> parameters = (List<Map<String, Object>>) operationOf(op).get("parameters");
+        if (parameters != null) {
+            for (Map<String, Object> parameter : parameters) {
+                String name = String.valueOf(parameter.get("name")).toLowerCase(Locale.ROOT);
+                assertFalse(name.equals("user") || name.contains("securityuser") || name.equals("principal"),
+                        op + " no debe exponer el usuario autenticado: " + parameter);
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expectedOperations")
+    @DisplayName("CA-04: cada operación pertenece a un grupo con nombre y descripción en español")
+    @SuppressWarnings("unchecked")
+    void everyOperationHasADescribedTag(Op op) throws Exception {
+        List<String> tags = (List<String>) operationOf(op).get("tags");
+        assertTrue(tags != null && !tags.isEmpty(), op + " debe tener etiqueta");
+        List<Map<String, Object>> declared = (List<Map<String, Object>>) descriptor().get("tags");
+        for (String tag : tags) {
+            Object description = declared.stream().filter(t -> tag.equals(t.get("name"))).findFirst()
+                    .map(t -> t.get("description")).orElse(null);
+            assertTrue(description instanceof String text && !text.isBlank(), "la etiqueta " + tag + " debe tener descripción");
+        }
     }
 }

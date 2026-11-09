@@ -113,7 +113,7 @@ springdoc.swagger-ui.persistAuthorization=true
 | Bean | Qué hace |
 |------|----------|
 | `OpenAPI openApi()` | `Info`: título «Finanzas Personales API», descripción en español (qué es, que usa JWT y cómo obtener el token en `POST /rest/public/auth/login`), versión `1.0.0`. `Components` con el esquema `bearerAuth`: tipo `HTTP`, esquema `bearer`, formato `JWT`. |
-| `OpenApiCustomizer problemDetailCustomizer()` | Recorre todas las operaciones y, a cada respuesta `400`, `403`, `404`, `409` y `500` que no declare contenido, le asigna `application/problem+json` con el esquema `ProblemDetail`. El `401` no se toca: las anotaciones lo dejan sin contenido, salvo el login, que declara `ProblemDetail` explícito. |
+| `OpenApiCustomizer problemDetailCustomizer()` | Recorre todas las operaciones. Springdoc rellena toda `@ApiResponse` sin contenido con el esquema de retorno del método (también en los errores), así que el personalizador **reemplaza** el contenido de `400`, `403`, `404`, `409` y `500` por `application/problem+json` con el esquema `ProblemDetail`, y **quita** el contenido generado del `401` (lo responde el punto de entrada sin cuerpo), salvo el `401` que declara `application/problem+json` de forma explícita (el del login). *(Corregido en la implementación: el plan original suponía que solo había que completar las respuestas sin contenido.)* |
 
 ## 5. Anotaciones por controlador
 
@@ -215,7 +215,7 @@ Ninguno: no hay `INSERT` en `data.sql` ni fixtures nuevos. Las pruebas usan el u
 **Guía para `conventions.md` §Swagger** (reemplaza el bloque «diferido»):
 
 - Cada controlador REST: `@Tag(name, description)` en español; `@SecurityRequirement(name = "bearerAuth")` solo si es protegido (no en `/rest/public/**`).
-- Cada método: `@Operation(summary = "...")` y un `@ApiResponse` por **cada** código posible (éxito y errores, según la matriz de autorización y la tabla de errores). No repetir `content` en los errores `400`, `403`, `404`, `409` y `500`: el personalizador les agrega `ProblemDetail`. El `401` de un endpoint protegido no lleva cuerpo.
+- Cada método: `@Operation(summary = "...")` y un `@ApiResponse` por **cada** código posible (éxito y errores, según la matriz de autorización y la tabla de errores). No declarar `content` en los errores `400`, `403`, `404`, `409` y `500`: el personalizador los reemplaza por `ProblemDetail` (aunque lo declaren). El `401` de un endpoint protegido no lleva cuerpo; el del login declara `application/problem+json` de forma explícita.
 - Las respuestas de éxito distintas de 200 declaran su `content` con el esquema del response.
 - Parámetros de paginación: anotar el `Pageable` con `@ParameterObject` (lo necesita `review-transactions-budgets`, RF15) para que springdoc muestre `page`, `size` y `sort` en vez de un objeto.
 - Si un parámetro interno (`@AuthenticationPrincipal`) aparece en el descriptor, marcarlo con `@Parameter(hidden = true)`.
