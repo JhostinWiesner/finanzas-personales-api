@@ -23,7 +23,7 @@
 
 ### Códigos de estado del dominio
 
-La API expone los mismos códigos que el modelo; cada spec los documenta (y Swagger, cuando llegue `rest-docs`, con `@Schema(allowableValues = ...)`).
+La API expone los mismos códigos que el modelo; cada spec los documenta (y Swagger, con `@Schema(allowableValues = ...)` cuando documente un campo con valores cerrados).
 
 | Campo | Valores |
 |-------|---------|
@@ -158,14 +158,46 @@ Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) 
   - **Respuesta plana** (pocos campos): el controlador construye el response a mano, como `DebtBalanceResponse`.
   - **Respuesta con listas o records anidados**: un mapper MapStruct del módulo con métodos `toResponse(<Resultado>)`, como `ReportMapper`. El nombre `toResponse` distingue estos métodos de `entityToDto`, que se reserva para entidades.
 
-## Swagger (springdoc) — diferido
+## Swagger (springdoc)
 
-> **Diferido al feature `rest-docs`.** springdoc no está en el classpath: hasta que ese feature entre a `develop`, **no** agregues anotaciones `@Tag`, `@Operation`, `@ApiResponse`, `@Schema` ni `@SecurityRequirement` (no compilan). Las reglas de abajo aplican a partir de `rest-docs`.
+springdoc 3.2.0 (`springdoc-openapi-starter-webmvc-ui`; la línea 3.0.x es para Boot 4.0). Solo se documentan los controladores de `com.icesi.controller.rest` y las rutas `/rest/**`; el MVC no aparece. UI: `/finanzas-personales/swagger-ui.html`. Descriptor JSON: `/finanzas-personales/v3/api-docs`. Ambos son públicos (regla en la cadena `@Order(3)`) y `OpenApiConfig` define la información de la API, el esquema `bearerAuth` y el personalizador de `ProblemDetail`.
 
+Cada controlador y cada método se anotan así:
 
-- Cada controlador REST: `@Tag(name = "...", description = "...")` y `@SecurityRequirement(name = "bearerAuth")` (esquema definido en `OpenApiConfig`).
-- Cada método: `@Operation(summary = "...")` y un `@ApiResponse` por cada código posible.
-- UI: `/finanzas-personales/swagger-ui.html`. JSON: `/finanzas-personales/v3/api-docs`.
+- **Controlador:** `@Tag(name, description)` en español. `@SecurityRequirement(name = "bearerAuth")` solo si es protegido; no se pone en lo que cuelga de `/rest/public/**`. Sin ese requisito, la interfaz no envía el token en las llamadas de ese controlador.
+- **Método:** `@Operation(summary = "...")` en español y un `@ApiResponse` por **cada** código que puede devolver (el de éxito y los de error según la matriz de autorización y la tabla de errores de este documento). Un `{id}` numérico agrega `400` (id que no es un número). El `500` no se repite por método.
+- **Éxitos:** `200` no necesita `content` (springdoc toma el esquema del tipo de retorno). Los demás éxitos con cuerpo (`201`) declaran `content = @Content(schema = @Schema(implementation = XResponse.class))`; el `204` no lleva cuerpo.
+- **Errores:** **no declarar `content`** en `400`, `403`, `404`, `409` ni `500`. Springdoc los rellena con el esquema del éxito, y `OpenApiConfig` los reemplaza por `application/problem+json` con el esquema `ProblemDetail`. El `401` de un endpoint protegido no tiene cuerpo (lo responde el punto de entrada de seguridad) y el personalizador le quita el contenido generado; si un `401` sí responde `ProblemDetail` (el login), declara `content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))`.
+- **Paginación:** el parámetro `Pageable` se anota con `@ParameterObject` (`org.springdoc.core.annotations.ParameterObject`), para que la interfaz muestre `page`, `size` y `sort` y no un objeto. Lo necesita el listado de movimientos (RF15).
+- **Parámetros internos:** `@AuthenticationPrincipal` lo ignora springdoc; si otro parámetro interno aparece en el descriptor, se oculta con `@Parameter(hidden = true)`.
+- **Verificación:** `OpenApiDocsIntegrationTest` (`src/test/java/com/icesi/config/`) tiene una tabla con las operaciones anotadas (verbo, ruta, si es protegida y el conjunto exacto de códigos). Quien anote un controlador agrega sus filas y ajusta los totales de `documentedOperationsAreAllThoseOfTheAnnotatedControllers` y la lista de etiquetas.
+
+Ejemplo (tomado de `CurrencyRestController`):
+
+```java
+@Tag(name = "Monedas", description = "Escritura del catálogo de monedas (solo ADMIN); la lectura es pública")
+@SecurityRequirement(name = "bearerAuth")
+@RestController
+@RequestMapping("/rest/currencies")
+@RequiredArgsConstructor
+public class CurrencyRestController {
+    // ...
+
+    @Operation(summary = "Crear una moneda (solo ADMIN)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Moneda creada; el código se guarda en mayúsculas", content = @Content(schema = @Schema(implementation = CurrencyResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Código que no son 3 letras A-Z, o nombre o símbolo vacíos o demasiado largos"),
+            @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
+            @ApiResponse(responseCode = "403", description = "No es ADMIN"),
+            @ApiResponse(responseCode = "409", description = "Ya existe una moneda con ese código")
+    })
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CurrencyResponse> create(@Valid @RequestBody CurrencyRequest request) {
+        // ...
+    }
+}
+```
 
 ## Pruebas
 

@@ -6,7 +6,7 @@
 | Plan | [`plan/rest-docs.md`](../plan/rest-docs.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-docs` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno. La rama sale de `feature/rest-review-accounts`, así que `CurrencyRestController`, `AcademicProgramRestController` y el consolidado ya existen; el PR a `develop` debe ir después del de `review-accounts` (o incluirlo). |
 
 Alcance acordado: la base y los 8 controladores de A (33 operaciones: 27 protegidas y 6 públicas). Los otros 9 controladores los anotan Daniel y Juan José en sus features `review-*`. No hay cambios de servicios, repositorios, DTOs, mappers, `data.sql` ni Postman.
@@ -21,9 +21,9 @@ Alcance acordado: la base y los 8 controladores de A (33 operaciones: 27 protegi
 - [x] T06 — Anotar `AccountTypeRestController` y `CategoryRestController` (10 operaciones)
 - [x] T07 — Anotar `FinancialAccountRestController` (7 operaciones)
 - [x] T08 — Anotar `CurrencyRestController` y `AcademicProgramRestController` (6 operaciones)
-- [ ] T09 — Pruebas de completitud (33 operaciones, 8 etiquetas)
-- [ ] T10 — Guía en `conventions.md` y ajuste de `architecture.md`
-- [ ] T11 — Verificación final
+- [x] T09 — Pruebas de completitud (33 operaciones, 8 etiquetas)
+- [x] T10 — Guía en `conventions.md` y ajuste de `architecture.md`
+- [x] T11 — Verificación final
 
 Orden y paralelismo: T01 → T02 → T03 → {T04 … T08} → T09 → T10 → T11. Ninguna se marca `[P]`: T04–T08 son independientes entre sí en el código, pero todas agregan filas a la misma tabla de operaciones esperadas de `OpenApiDocsIntegrationTest` (creada en T02), así que hacerlas en paralelo produciría conflictos en ese archivo. T05 va primero entre las protegidas porque es la primera que usa `@AuthenticationPrincipal` y comprueba que no aparezca como parámetro. T10 (documentos) depende de haber aplicado el patrón en código real (T04–T08), porque la guía copia un ejemplo del código real (CA-20).
 
@@ -268,7 +268,7 @@ Pruebas incrementales: `OpenApiDocsIntegrationTest` (T02) tiene una tabla `EXPEC
   - Están las ocho etiquetas, cada una con descripción en español no vacía.
   - Las 27 operaciones protegidas declaran `bearerAuth` y las 6 públicas no declaran `security`.
 - Agregar una comprobación de rutas: toda ruta `/rest/public/**` del descriptor es pública y ninguna otra lo es.
-- Documentar en un comentario de la clase que las operaciones de B y C (58) aparecen sin etiqueta ni resumen hasta que anoten sus controladores, y que las comprobaciones de totales se ajustan a medida que ellos agreguen sus filas.
+- Documentar en un comentario de la clase que las operaciones de B y C (58) aparecen bajo grupos con el nombre automático de springdoc (por ejemplo `budget-rest-controller`), sin resumen, hasta que anoten sus controladores, y que las comprobaciones de totales se ajustan a medida que ellos agreguen sus filas.
 
 **Validación**
 
@@ -312,14 +312,14 @@ Pruebas incrementales: `OpenApiDocsIntegrationTest` (T02) tiene una tabla `EXPEC
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Arranque real (`./mvnw spring-boot:run`): `GET /finanzas-personales/v3/api-docs` responde 200 sin token, con 33 operaciones de A anotadas, y `/finanzas-personales/swagger-ui.html` carga.
-- [ ] Desde la interfaz: autorizarse con el token de `POST /rest/public/auth/login` y probar un endpoint protegido de A.
-- [ ] Colección de Postman completa con Newman sobre una base recién iniciada, sin cambios y sin fallos (CA-17).
-- [ ] El login y las pantallas del MVC siguen funcionando.
-- [ ] Toda HU, RN y CA de la spec está cubierta (tabla de trazabilidad del informe).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
-- [ ] Informe `.claude/tasks/rest-docs-report.md` (reutilización, bitácora, resultados, trazabilidad, hallazgos).
-- [ ] Aviso a Daniel y Juan José: anotar sus controladores con la guía de `conventions.md` (sus filas del backlog ya lo incluyen).
+- [x] `./mvnw clean verify` en verde.
+- [x] Arranque real (`./mvnw spring-boot:run`): `GET /finanzas-personales/v3/api-docs` responde 200 sin token, con 33 operaciones de A anotadas, y `/finanzas-personales/swagger-ui.html` carga.
+- [x] Autorizarse con el token de `POST /rest/public/auth/login` y probar un endpoint protegido de A (hecho con `curl` contra el servidor real; falta una revisión visual en el navegador).
+- [x] Colección de Postman completa con Newman sobre una base recién iniciada, sin cambios y sin fallos (CA-17).
+- [x] El login y las pantallas del MVC siguen funcionando.
+- [x] Toda HU, RN y CA de la spec está cubierta (tabla de trazabilidad del informe).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
+- [x] Informe `.claude/tasks/rest-docs-report.md` (reutilización, bitácora, resultados, trazabilidad, hallazgos).
+- [x] Aviso a Daniel y Juan José: anotar sus controladores con la guía de `conventions.md` (sus filas del backlog ya lo incluyen).
 
 **Commit:** `chore(rest-docs): verify feature and update memory (rest-docs T11)` (solo si hubo cambios)

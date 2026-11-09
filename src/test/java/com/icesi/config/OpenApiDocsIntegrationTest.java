@@ -27,6 +27,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Pruebas del descriptor OpenAPI y de la interfaz de documentación.
+ *
+ * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 33 de los ocho controladores de A.
+ * Las 58 operaciones de los controladores de B y C aparecen en el descriptor (springdoc las descubre) pero bajo
+ * grupos con el nombre automático de springdoc (por ejemplo {@code budget-rest-controller}), sin resumen y sin
+ * requisito de seguridad, hasta que cada responsable las anote en sus features
+ * {@code review-*}. Cuando lo hagan, agregan sus filas a la tabla y las comprobaciones de totales de esta clase
+ * ({@link #documentedOperationsAreAllThoseOfTheAnnotatedControllers}) se ajustan a la nueva cifra.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @DisplayName("Documentación Swagger: descriptor, interfaz y acceso público")
@@ -190,6 +200,51 @@ class OpenApiDocsIntegrationTest {
     @SuppressWarnings("unchecked")
     private Map<String, Object> responsesOf(Op op) throws Exception {
         return (Map<String, Object>) operationOf(op).get("responses");
+    }
+
+    /** Etiquetas (una por controlador anotado) con las que debe aparecer cada grupo en la interfaz. */
+    private static final Set<String> EXPECTED_TAGS = Set.of(
+            "Autenticación", "Catálogos públicos", "Perfil propio", "Tipos de cuenta",
+            "Cuentas financieras", "Categorías", "Monedas", "Programas académicos");
+
+    @Test
+    @DisplayName("CA-01 / CA-03: las 33 operaciones de los ocho controladores anotados están en el descriptor (27 protegidas y 6 públicas)")
+    void documentedOperationsAreAllThoseOfTheAnnotatedControllers() throws Exception {
+        List<Op> operations = expected();
+        assertEquals(33, operations.size(), "operaciones esperadas");
+        assertEquals(27, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
+        assertEquals(6, operations.stream().filter(op -> !op.secured()).count(), "operaciones públicas");
+        assertEquals(33, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
+        for (Op operation : operations) {
+            operationOf(operation);
+        }
+    }
+
+    @Test
+    @DisplayName("CA-04: el descriptor declara las ocho etiquetas, cada una con descripción en español")
+    @SuppressWarnings("unchecked")
+    void describesTheEightControllerGroups() throws Exception {
+        List<Map<String, Object>> tags = (List<Map<String, Object>>) descriptor().get("tags");
+
+        assertEquals(EXPECTED_TAGS, tags.stream().map(tag -> (String) tag.get("name")).collect(java.util.stream.Collectors.toSet()));
+        for (Map<String, Object> tag : tags) {
+            assertTrue(tag.get("description") instanceof String text && !text.isBlank(),
+                    "la etiqueta " + tag.get("name") + " debe tener descripción");
+        }
+        Set<String> usedTags = new java.util.HashSet<>();
+        for (Op operation : expected()) {
+            usedTags.addAll((List<String>) operationOf(operation).get("tags"));
+        }
+        assertEquals(EXPECTED_TAGS, usedTags, "cada etiqueta debe estar en uso y no sobrar ninguna");
+    }
+
+    @Test
+    @DisplayName("CA-07: son públicas exactamente las operaciones que cuelgan de /rest/public/**")
+    void publicOperationsAreExactlyThoseUnderRestPublic() {
+        for (Op operation : expected()) {
+            assertEquals(!operation.path().startsWith("/rest/public/"), operation.secured(),
+                    operation + " debe ser " + (operation.path().startsWith("/rest/public/") ? "pública" : "protegida"));
+        }
     }
 
     @ParameterizedTest(name = "{0}")

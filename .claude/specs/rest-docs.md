@@ -5,7 +5,7 @@
 | Slug | `rest-docs` |
 | Módulo | Transversal (configuración base y controladores de A) |
 | Responsable | A — Jhostin (los controladores de B y C los anotan ellos en sus features `review-*`) |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-09 |
 | Fuentes | `.claude/memory/prd.md` (alcance del Taller 4 y backlog); `.claude/memory/conventions.md` (§Swagger, §Errores, §Autorización, §Códigos de estado); `.claude/memory/architecture.md` (§Stack y §Cadenas de seguridad); `WebSecurityConfig`; controladores de `controller/rest`; indicaciones de la persona en la petición |
 
@@ -19,7 +19,7 @@ Este feature entrega **la base y los controladores de A**:
 2. La anotación de los ocho controladores de A (33 operaciones): `AuthRestController`, `PublicCatalogRestController`, `ProfileRestController`, `AccountTypeRestController`, `FinancialAccountRestController`, `CategoryRestController`, `CurrencyRestController` y `AcademicProgramRestController`.
 3. La guía de anotación en `conventions.md` para que B y C anoten los suyos en sus features `review-*`.
 
-Los otros nueve controladores (58 operaciones) los anotan Daniel y Juan José. Mientras tanto aparecen en la interfaz (springdoc los descubre) pero sin etiqueta ni descripción. La documentación no cambia el comportamiento de la API ni sus permisos.
+Los otros nueve controladores (58 operaciones) los anotan Daniel y Juan José. Mientras tanto aparecen en la interfaz (springdoc los descubre) pero bajo grupos con el nombre automático de springdoc (por ejemplo `budget-rest-controller`), sin descripción ni resumen. La documentación no cambia el comportamiento de la API ni sus permisos.
 
 ## 2. Actores y permisos
 
@@ -129,7 +129,7 @@ Controladores anotados en este feature (todos de A):
 
 - **Necesita de:** `rest-foundation`, `auth-jwt`, `user-profile`, `accounts-categories` y `review-accounts` (los controladores que se anotan) y la cadena genérica de seguridad (`@Order(3)`).
 - **Ofrece a:** `review-transactions-budgets` (B) y `review-debts-savings` (C): la base, la convención y el ejemplo para anotar sus controladores. Ambos features incluyen esa anotación en el backlog (C-03).
-- **Estado intermedio (aceptado, C-02):** hasta que B y C anoten los suyos, sus nueve controladores (58 operaciones) aparecen en la interfaz sin etiqueta, sin resumen y sin requisito de seguridad, y la interfaz no envía el token en sus endpoints protegidos.
+- **Estado intermedio (aceptado, C-02):** hasta que B y C anoten los suyos, sus nueve controladores (58 operaciones) aparecen en la interfaz bajo grupos con el nombre automático de springdoc (por ejemplo `budget-rest-controller`), sin resumen y sin requisito de seguridad, y la interfaz no envía el token en sus endpoints protegidos.
 
 ## 8. Fuera de alcance
 

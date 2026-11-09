@@ -6,7 +6,7 @@
 | Spec | [`specs/rest-docs.md`](../specs/rest-docs.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-docs` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-09 |
 
 ## 1. Resumen y trazabilidad
@@ -233,6 +233,6 @@ Sin cambios. La colección de Postman no se modifica (RN-09 y fuera de alcance);
 - **`401` sin contenido, salvo el login:** los endpoints protegidos responden `401` sin cuerpo (`HttpStatusEntryPoint`), pero el login lo responde `RestExceptionHandler` con `ProblemDetail`. Se documenta cada uno como es.
 - **El `500` no se repite por operación:** se documenta una vez en la guía y el personalizador lo cubre si una operación lo declara; no se añade a las 33.
 - **`id` no numérico (`400`):** se incluye en todas las operaciones con `{id}` de tipo `Long`, porque la API devuelve `400` por `MethodArgumentTypeMismatchException`. Descartado: omitirlo, porque la prueba exige que la lista de códigos sea exacta (CA-13).
-- **Estado intermedio aceptado (C-02 de la spec):** los controladores de B y C aparecen sin etiqueta ni requisito de seguridad hasta que anoten; la interfaz no envía el token en sus endpoints protegidos. Se avisa a B y C al cerrar el feature.
+- **Estado intermedio aceptado (C-02 de la spec):** los controladores de B y C aparecen bajo grupos con el nombre automático de springdoc (por ejemplo `budget-rest-controller`), sin resumen ni requisito de seguridad, hasta que anoten; la interfaz no envía el token en sus endpoints protegidos. Se avisa a B y C al cerrar el feature.
 - **Código existente vs memoria:** `conventions.md` y `architecture.md` dicen «diferido»; se actualizan al implementar (§7).
 - **`@AuthenticationPrincipal` en el descriptor:** springdoc normalmente lo ignora; si no, se oculta con `@Parameter(hidden = true)`. La prueba lo detecta.

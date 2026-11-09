@@ -26,7 +26,7 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 - Spring Security 7, Spring Data JPA, Bean Validation, Lombok, Thymeleaf + `thymeleaf-extras-springsecurity6`.
 - Spring Boot 4 usa **Jackson 3** (paquetes `tools.jackson.*`); las anotaciones siguen en `com.fasterxml.jackson.annotation`.
 - MapStruct 1.6.3 (`mapstruct`; `mapstruct-processor` y `lombok-mapstruct-binding` en `annotationProcessorPaths`) y jjwt 0.12.6 (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`). WAR con `<finalName>finanzas-personales</finalName>`. `jjwt-jackson` funciona con Jackson 3 (verificado en `auth-jwt`).
-- **(diferido, `rest-docs`)** `springdoc-openapi-starter-webmvc-ui` **3.x** (la 2.x no funciona con Boot 4). No está en el classpath hasta ese feature.
+- `springdoc-openapi-starter-webmvc-ui` **3.2.0** (la 2.x no funciona con Boot 4; la 3.0.x es para Boot 4.0). Documentación Swagger de `/rest/**`, con las reglas de anotación en `conventions.md`.
 - Perfiles: `dev` por defecto (H2 en memoria, `create-drop`, carga `data.sql`); `prod` (PostgreSQL, `ddl-auto=update`, sin datos semilla).
 - `server.servlet.context-path=/finanzas-personales`, `spring.jpa.open-in-view=true`.
 
@@ -44,7 +44,7 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`); `RegisterRequest`, `ProfileUpdateRequest`, `SettingsRequest`, `ChangePasswordRequest`, `ProfileResponse`, `CurrencyResponse` y `AcademicProgramResponse` (`user-profile`); `CurrencyRequest`, `CurrencyUpdateRequest` (sin `code`), `AcademicProgramRequest` y `ConsolidatedBalanceResponse` (`review-accounts`). | auth-jwt, user-profile, review-accounts, M2, M3, M5 y M6. |
 | `mapper` | Mappers MapStruct (`entityToDto`, `dtoToEntity`). | M3, M5 y M6, sin relaciones de entrada ni datos sensibles de salida. M7: `ReportMapper` (`toResponse` de records de `service/result` a responses, con listas anidadas). `ProfileMapper` aplana programa y moneda, devuelve los roles como lista de nombres y nunca expone contraseña ni hash; `CurrencyMapper` y `AcademicProgramMapper` tienen `entityToDto` y, desde `review-accounts`, `dtoToEntity` para la escritura ADMIN (el de actualización de moneda ignora `code`; el de programa ignora `id`). `BalanceMapper` (`toResponse` de `AccountBalance` y de `ConsolidatedBalance`, con lista anidada). |
 | `security` | `SecurityUser`, `CustomUserDetailsService`; `IJwtService`, `JwtService`, `JwtAuthenticationFilter`. | Completo. |
-| `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
+| `config` | `WebSecurityConfig`; `OpenApiConfig` (información de la API, esquema `bearerAuth` y personalizador que deja `ProblemDetail` en los errores); **(diferido)** CORS (cuando se integre React). | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
 | `util` | `PasswordPolicy`; `TextPolicy` (`requireTrimmed`: texto recortado y no vacío, usado por los catálogos de moneda y programa); `PeriodPolicy` (zona `America/Bogota`, validación de mes 1–12 y año de 4 dígitos con sus mensajes, y resolución del periodo con el mes o año en curso). Todo servicio que reciba `month`/`year` opcionales la usa en vez de repetir la validación. | Existente. `PeriodPolicy` la usan `budgets` y `reports`. |
 
@@ -62,7 +62,7 @@ Responsabilidades:
 |-------|---------|----------|--------|
 | `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Existente (`auth-jwt`). |
 | `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
-| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**` → `permitAll`; lo demás `denyAll`. | Existente. **(diferido, `rest-docs`)** agregar `permitAll` para `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html`, que no están bajo `/rest`. |
+| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**`, `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html` → `permitAll`; lo demás `denyAll`. | Existente. La documentación es pública en todos los perfiles. |
 
 ### Cadena de la API
 
