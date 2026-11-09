@@ -68,14 +68,14 @@ Informes de ejecución: [transactions-report](.claude/tasks/transactions-report.
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | T00–T07 verificados; Postman y cierre de entrega pendientes. |
-| `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | T00–T13 verificados; código REST completo. Postman/exportación/Runner y cierre de entrega pendientes. |
+| `debts` | [spec](.claude/specs/debts.md) | [plan](.claude/plan/debts.md) | [tareas](.claude/tasks/debts.md) | Implementado: T00–T09, código y carpeta4 verificados con Maven/Newman; Swagger diferido. |
+| `savings-plans` | [spec](.claude/specs/savings-plans.md) | [plan](.claude/plan/savings-plans.md) | [tareas](.claude/tasks/savings-plans.md) | Implementado: T00–T15, código y carpeta5 verificados con Maven/Newman; Swagger diferido. |
 
 Informe parcial de ejecución de M5: [debts-report](.claude/tasks/debts-report.md).
 
 Informe de código y verificación local de M6: [savings-plans-report](.claude/tasks/savings-plans-report.md).
 
-Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/tasks/debts-postman.md). Preparada; no acredita exportación ni Runner.
+Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/tasks/debts-postman.md). Generada y validada con Newman por excepción autorizada; no acredita exportación de workspace.
 
 ### Refactors transversales — Jhostin
 
@@ -89,6 +89,10 @@ Los seis documentos base se prepararon juntos por petición de la persona como p
 
 `specify` → `clarify` → `plan` → `tasks` → `implement`
 (`specs/` → `plan/` → `tasks/` → código).
+
+### Revisión M5/M6 — 2026-11-09
+
+`review-debts-savings`: [spec](.claude/specs/review-debts-savings.md), [plan](.claude/plan/review-debts-savings.md), [tareas](.claude/tasks/review-debts-savings.md), [informe](.claude/tasks/review-debts-savings-report.md). Implementado: RF22/RF25/RF28/RF30 y Postman4/5 verificados con Newman por excepción autorizada. Swagger diferido a rest-docs. Cambios previos de M6 conservados en stash `Preserve local M6 reports before review fixes 2026-11-09`.
 
 Nombra los archivos de un mismo feature con el mismo slug: `specs/<feature>.md`, `plan/<feature>.md`, `tasks/<feature>.md`. Los slugs válidos están en el backlog de [`memory/prd.md`](.claude/memory/prd.md).
 
@@ -104,3 +108,7 @@ Cada documento lleva un estado en su encabezado (`Borrador` → `Clarificada` / 
 - Ejecuta `./mvnw clean test` al cerrar cada tarea; no marques una tarea como hecha con pruebas en rojo.
 - Actualiza `memory/` cuando cambie la arquitectura o una convención.
 - Mantén este índice al día cuando agregues o elimines archivos en `.claude/`.
+
+Informe de revisión: [review-debts-savings-report](.claude/tasks/review-debts-savings-report.md).
+
+Guías Postman verificadas con Newman: [deudas](.claude/tasks/debts-postman.md) y [planes](.claude/tasks/savings-plans-postman.md).

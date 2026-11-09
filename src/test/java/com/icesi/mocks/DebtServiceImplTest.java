@@ -322,4 +322,12 @@ class DebtServiceImplTest {
         when(view.getStatus()).thenReturn(debt.getStatus());
         return view;
     }
+    @Test
+    @DisplayName("RF22 CA-03: resumen valida actor y cuenta inexistente")
+    void summaryRejectsInvalidOrUnknownAccount() {
+        assertThrows(ValidationException.class, () -> service.getSummary(null));
+        assertThrows(ValidationException.class, () -> service.getSummary(0L));
+        when(debtRepository.findSummaryTotals(99L)).thenReturn(Optional.empty());
+        assertThrows(EntityNotFoundException.class, () -> service.getSummary(99L));
+    }
 }

@@ -5,8 +5,8 @@
 | Slug | `debts` |
 | Módulo | M5 |
 | Responsable | C — Juan José Aponza |
-| Estado | Clarificada |
-| Última actualización | 2026-11-04 |
+| Estado | Implementado (Swagger diferido a rest-docs) |
+| Última actualización | 2026-11-09 |
 | Fuentes | `docs/modelo_datos.md` §M5; `.claude/memory/{prd,architecture,conventions}.md`; reparto del equipo del 2026-10-31 |
 
 ## 1. Contexto y objetivo

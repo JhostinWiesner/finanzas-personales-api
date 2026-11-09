@@ -17,4 +17,5 @@ public interface IPlanParticipantService {
     PlanParticipant accept(Long accessAccountId, Long planId);
     PlanParticipant reject(Long accessAccountId, Long planId);
     PlanParticipant withdraw(Long accessAccountId, Long planId, Long id);
+    PlanParticipant withdrawSelf(Long accessAccountId, Long planId);
 }

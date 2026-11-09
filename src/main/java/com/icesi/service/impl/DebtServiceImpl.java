@@ -1,5 +1,11 @@
 package com.icesi.service.impl;
 
+import com.icesi.service.result.DebtSummary;
+import com.icesi.service.result.UpcomingDebt;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import org.springframework.transaction.annotation.Isolation;
+
 import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
@@ -26,6 +32,22 @@ public class DebtServiceImpl implements IDebtService {
     private final IDebtRepository debtRepository;
     private final IDebtPaymentRepository paymentRepository;
     private final IAccessAccountRepository accountRepository;
+
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public DebtSummary getSummary(Long accessAccountId) {
+        validateId(accessAccountId);
+        var today = LocalDate.now(ZoneId.of("America/Bogota"));
+        var totals = debtRepository.findSummaryTotals(accessAccountId)
+                .orElseThrow(() -> new EntityNotFoundException("No se encontró la cuenta de acceso."));
+        var entries = debtRepository.findPendingDueUntil(accessAccountId, today.plusDays(30)).stream()
+                .map(d -> new UpcomingDebt(d.getDebtId(), d.getCounterparty(),
+                        d.getType(), d.getDueDate(), d.getPendingAmount())).toList();
+        return new DebtSummary(totals.getTotalOwed().setScale(2),
+                totals.getTotalReceivable().setScale(2),
+                entries.stream().filter(d -> d.dueDate().isBefore(today)).toList(),
+                entries.stream().filter(d -> !d.dueDate().isBefore(today)).toList());
+    }
 
     @Override
     public List<Debt> findAll(Long accessAccountId) {

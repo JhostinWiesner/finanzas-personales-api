@@ -103,6 +103,23 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
         m.setStatus("withdrawn");
         return members.save(m);
     }
+    @Transactional
+    public PlanParticipant withdrawSelf(Long actor, Long planId) {
+        var plan = lock(actor, planId);
+        var membership = members.findByPlanIdAndAccessAccountId(planId, actor)
+            .orElseThrow(() -> new EntityNotFoundException("No se encontró el participante."));
+        if (Objects.equals(plan.getOwner().getId(), actor)) {
+            throw new ValidationException("No se puede retirar al propietario.");
+        }
+        active(plan);
+        if ("withdrawn".equals(membership.getStatus())) return membership;
+        if (!"accepted".equals(membership.getStatus())) {
+            throw new ValidationException("Solo un participante aceptado puede retirarse voluntariamente.");
+        }
+        membership.setStatus("withdrawn");
+        return members.save(membership);
+    }
+
     private PlanParticipant member(Long planId, Long id) {
         return members.findByIdAndPlanId(id, planId)
             .orElseThrow(() -> new EntityNotFoundException("No se encontró el participante."));

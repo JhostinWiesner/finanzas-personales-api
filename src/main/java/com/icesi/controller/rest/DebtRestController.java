@@ -1,5 +1,9 @@
 package com.icesi.controller.rest;
 
+import com.icesi.dto.response.DebtSummaryResponse;
+import com.icesi.dto.response.UpcomingDebtResponse;
+import com.icesi.service.result.UpcomingDebt;
+
 import com.icesi.dto.request.DebtRequest;
 import com.icesi.dto.response.DebtResponse;
 import com.icesi.dto.response.DebtBalanceResponse;
@@ -21,6 +25,21 @@ import java.util.List;
 public class DebtRestController {
     private final IDebtService service;
     private final DebtMapper mapper;
+
+    @GetMapping("/summary")
+    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    public ResponseEntity<DebtSummaryResponse> getSummary(
+            @AuthenticationPrincipal SecurityUser user) {
+        var result = service.getSummary(user.getId());
+        return ResponseEntity.ok(new DebtSummaryResponse(result.totalOwed(),
+                result.totalReceivable(), result.overdueDebts().stream().map(this::summaryEntry).toList(),
+                result.upcomingDebts().stream().map(this::summaryEntry).toList()));
+    }
+
+    private UpcomingDebtResponse summaryEntry(UpcomingDebt entry) {
+        return new UpcomingDebtResponse(entry.debtId(), entry.counterparty(),
+                entry.type(), entry.dueDate(), entry.pendingAmount());
+    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('FINANCE_READ')")

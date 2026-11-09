@@ -77,6 +77,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `refactor-ownership-lookup` | Refactor sin cambio de contrato: una sola implementación de «cuenta propia», «categoría visible» e «id positivo», hoy copiadas en 10 servicios. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets`, `review-debts-savings` (editan los mismos servicios) |
 | `refactor-test-contexts` | Refactor solo de pruebas: reducir el tiempo de la suite reutilizando contextos de Spring en las pruebas de controlador, sin perder casos ni cobertura. | A — Jhostin | — |
 | `rest-docs` | Swagger: dependencia springdoc 3.x, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)` y anotaciones en todos los controladores REST. | A — Jhostin (cada quien anota sus controladores) | todos los features con controladores |
+| `review-debts-savings` | Pendientes de la revisión de Jhostin: resumen de deudas RF22; restante y cuota mensual RF25; nombre de participante RF28; retiro voluntario RF30; Postman M5/M6 pendiente. | C — Juan José | `debts`, `savings-plans`, `accounts-categories`, `auth-jwt` |
 
 ## Entregables
 

@@ -6,8 +6,8 @@
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
 | Rama | `feature/rest-debts` desde `develop` |
-| Estado | Aprobado; completar T04–T09 autorizado el 2026-11-05 |
-| Última actualización | 2026-11-04 |
+| Estado | Implementado (Swagger diferido a rest-docs) |
+| Última actualización | 2026-11-09 |
 
 ## 1. Objetivo, arquitectura y trazabilidad
 
