@@ -5814,6 +5814,781 @@
           ]
         }
       ]
+    },
+    {
+      "name": "6 - Reportes",
+      "item": [
+        {
+          "name": "Casos felices",
+          "item": [
+            {
+              "name": "1 - Distribución de gastos de octubre 2026",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('mes 10 y año 2026', () => { pm.expect(b.month).to.eql(10); pm.expect(b.year).to.eql(2026); });",
+                      "pm.test('total 134000', () => pm.expect(b.totalExpense).to.eql(134000));",
+                      "pm.test('2 categorías', () => pm.expect(b.categories).to.have.lengthOf(2));",
+                      "pm.test('primero Gimnasio y Deporte con 99000 y 73.88', () => {",
+                      "    pm.expect(b.categories[0].categoryName).to.eql('Gimnasio y Deporte');",
+                      "    pm.expect(b.categories[0].amount).to.eql(99000);",
+                      "    pm.expect(b.categories[0].percentage).to.eql(73.88);",
+                      "});",
+                      "pm.test('luego Alimentación con 26.12', () => {",
+                      "    pm.expect(b.categories[1].categoryName).to.eql('Alimentación');",
+                      "    pm.expect(b.categories[1].percentage).to.eql(26.12);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/expenses-by-category?month=10&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "expenses-by-category"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "10"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "2 - Distribución de septiembre 2026 (cuenta archivada)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('una sola categoría', () => pm.expect(b.categories).to.have.lengthOf(1));",
+                      "pm.test('Transporte 10000 y 100.00 (la cuenta archivada cuenta)', () => {",
+                      "    pm.expect(b.categories[0].categoryName).to.eql('Transporte');",
+                      "    pm.expect(b.categories[0].amount).to.eql(10000);",
+                      "    pm.expect(b.categories[0].percentage).to.eql(100);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/expenses-by-category?month=9&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "expenses-by-category"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "9"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "3 - Ingresos vs. gastos de 2026",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('año 2026 con 12 meses', () => { pm.expect(b.year).to.eql(2026); pm.expect(b.months).to.have.lengthOf(12); });",
+                      "const octubre = b.months.find(m => m.month === 10);",
+                      "pm.test('octubre: gastos 134000, ingresos 0 y balance -134000', () => {",
+                      "    pm.expect(octubre.totalExpense).to.eql(134000);",
+                      "    pm.expect(octubre.totalIncome).to.eql(0);",
+                      "    pm.expect(octubre.balance).to.eql(-134000);",
+                      "});",
+                      "const enero = b.months.find(m => m.month === 1);",
+                      "pm.test('enero en 0', () => {",
+                      "    pm.expect(enero.totalIncome).to.eql(0);",
+                      "    pm.expect(enero.totalExpense).to.eql(0);",
+                      "    pm.expect(enero.balance).to.eql(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/income-vs-expenses?year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "income-vs-expenses"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "4 - Evolución del ahorro de 2026",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('año 2026 con 12 meses', () => { pm.expect(b.year).to.eql(2026); pm.expect(b.months).to.have.lengthOf(12); });",
+                      "const mes = n => b.months.find(m => m.month === n);",
+                      "pm.test('septiembre acumulado 0', () => pm.expect(mes(9).accumulated).to.eql(0));",
+                      "pm.test('octubre aportado 200000 y acumulado 200000', () => {",
+                      "    pm.expect(mes(10).contributed).to.eql(200000);",
+                      "    pm.expect(mes(10).accumulated).to.eql(200000);",
+                      "});",
+                      "pm.test('diciembre acumulado 200000', () => pm.expect(mes(12).accumulated).to.eql(200000));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/savings-evolution?year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "savings-evolution"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "5 - Resumen del mes en curso",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('mes y año en curso', () => {",
+                      "    pm.expect(b.month).to.eql(Number(pm.collectionVariables.get('repMesActual')));",
+                      "    pm.expect(b.year).to.eql(Number(pm.collectionVariables.get('repAnioActual')));",
+                      "});",
+                      "pm.test('balance = ingresos - gastos', () => pm.expect(b.balance).to.be.closeTo(b.totalIncome - b.totalExpense, 0.001));",
+                      "pm.test('budgets es una lista', () => pm.expect(b.budgets).to.be.an('array'));",
+                      "const carlos = b.upcomingDebts.find(d => d.counterparty === 'Carlos Ruiz');",
+                      "pm.test('incluye a Carlos Ruiz con 50000 pendientes', () => {",
+                      "    pm.expect(carlos).to.not.be.undefined;",
+                      "    pm.expect(carlos.type).to.eql('D');",
+                      "    pm.expect(carlos.pendingAmount).to.eql(50000);",
+                      "});",
+                      "pm.test('no incluye a Andrés López (deuda de otro usuario)', () => {",
+                      "    pm.expect(b.upcomingDebts.some(d => d.counterparty === 'Andrés López')).to.be.false;",
+                      "});",
+                      "pm.collectionVariables.set('repIngresoAntes', b.totalIncome);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/monthly-summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "monthly-summary"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "6 - Preparar: registrar ingreso de 300000 hoy",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const b = pm.response.json();",
+                      "pm.test('monto 300000', () => pm.expect(b.amount).to.eql(300000));",
+                      "pm.collectionVariables.set('repTransactionId', b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"financialAccountId\": {{seedUserAccountId}}, \"categoryId\": {{seedIncomeCategoryId}}, \"amount\": 300000.00, \"date\": \"{{repFechaHoy}}\", \"description\": \"Ingreso de prueba para reportes\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "7 - Verificar: el resumen suma el ingreso nuevo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "const antes = Number(pm.collectionVariables.get('repIngresoAntes'));",
+                      "pm.test('totalIncome = ingreso anterior + 300000', () => pm.expect(b.totalIncome).to.be.closeTo(antes + 300000, 0.001));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/monthly-summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "monthly-summary"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8 - Limpieza: eliminar el ingreso de prueba",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/transactions/{{repTransactionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "transactions",
+                    "{{repTransactionId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Casos de error",
+          "item": [
+            {
+              "name": "9 - Distribución con mes 13",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('mensaje del mes', () => pm.expect(pm.response.json().detail).to.eql('El mes debe estar entre 1 y 12.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/expenses-by-category?month=13&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "expenses-by-category"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "13"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10 - Distribución con mes no numérico",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('mensaje del parámetro', () => pm.expect(pm.response.json().detail).to.eql(\"El valor del parámetro 'month' no es válido.\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/expenses-by-category?month=abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "expenses-by-category"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "abc"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "11 - Comparación con año de 2 dígitos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('mensaje del año', () => pm.expect(pm.response.json().detail).to.eql('El año debe tener 4 dígitos.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/income-vs-expenses?year=99",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "income-vs-expenses"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "99"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "12 - Evolución con año no numérico",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('mensaje del parámetro', () => pm.expect(pm.response.json().detail).to.eql(\"El valor del parámetro 'year' no es válido.\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/savings-evolution?year=abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "savings-evolution"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "abc"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "13 - Resumen sin token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/monthly-summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "monthly-summary"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "14 - Distribución sin FINANCE_READ",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/expenses-by-category",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "expenses-by-category"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "15 - Evolución sin FINANCE_READ",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenNoPermissions}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/savings-evolution",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "savings-evolution"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "16 - Distribución de octubre con otro usuario (admin)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('total 0 y lista vacía: los gastos de Laura no se mezclan', () => {",
+                      "    pm.expect(b.totalExpense).to.eql(0);",
+                      "    pm.expect(b.categories).to.have.lengthOf(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/expenses-by-category?month=10&year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "expenses-by-category"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "10"
+                    },
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "17 - Comparación de 2026 con otro usuario (admin)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('12 meses en 0', () => {",
+                      "    pm.expect(b.months).to.have.lengthOf(12);",
+                      "    b.months.forEach(m => {",
+                      "        pm.expect(m.totalIncome).to.eql(0);",
+                      "        pm.expect(m.totalExpense).to.eql(0);",
+                      "        pm.expect(m.balance).to.eql(0);",
+                      "    });",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/reports/income-vs-expenses?year=2026",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "reports",
+                    "income-vs-expenses"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "2026"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ahora = new Date();",
+              "const dos = n => String(n).padStart(2, \"0\");",
+              "pm.collectionVariables.set(\"repMesActual\", String(ahora.getMonth() + 1));",
+              "pm.collectionVariables.set(\"repAnioActual\", String(ahora.getFullYear()));",
+              "pm.collectionVariables.set(\"repFechaHoy\", `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`);"
+            ]
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -6026,6 +6801,16 @@
     {
       "key": "seedGymCategoryId",
       "value": "4",
+      "type": "string"
+    },
+    {
+      "key": "repIngresoAntes",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "repTransactionId",
+      "value": "",
       "type": "string"
     }
   ]

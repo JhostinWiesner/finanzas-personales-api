@@ -16,6 +16,8 @@ import org.springframework.data.repository.query.Param;
 
 import com.icesi.model.Transaction;
 import com.icesi.repository.projection.CategoryAmountTotal;
+import com.icesi.repository.projection.CategoryExpenseTotal;
+import com.icesi.repository.projection.MonthTypeAmountTotal;
 
 public interface ITransactionRepository
         extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
@@ -63,4 +65,35 @@ public interface ITransactionRepository
                                                              @Param("categoryIds") Collection<Long> categoryIds,
                                                              @Param("from") LocalDate from,
                                                              @Param("to") LocalDate to);
+
+    @Query("""
+            SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t
+            WHERE t.financialAccount.accessAccount.id = :accessAccountId
+              AND t.category.type = :type
+              AND t.date BETWEEN :from AND :to
+            """)
+    BigDecimal sumAmountByTypeAndPeriod(@Param("accessAccountId") Long accessAccountId,
+                                        @Param("type") Character type,
+                                        @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Query("""
+            SELECT t.category.id AS categoryId, t.category.name AS categoryName, SUM(t.amount) AS total
+            FROM Transaction t
+            WHERE t.financialAccount.accessAccount.id = :accessAccountId
+              AND t.category.type = 'G'
+              AND t.date BETWEEN :from AND :to
+            GROUP BY t.category.id, t.category.name
+            """)
+    List<CategoryExpenseTotal> sumExpensesByCategory(@Param("accessAccountId") Long accessAccountId,
+                                                     @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Query("""
+            SELECT EXTRACT(MONTH FROM t.date) AS month, t.category.type AS type, SUM(t.amount) AS total
+            FROM Transaction t
+            WHERE t.financialAccount.accessAccount.id = :accessAccountId
+              AND t.date BETWEEN :from AND :to
+            GROUP BY EXTRACT(MONTH FROM t.date), t.category.type
+            """)
+    List<MonthTypeAmountTotal> sumAmountByMonthAndType(@Param("accessAccountId") Long accessAccountId,
+                                                       @Param("from") LocalDate from, @Param("to") LocalDate to);
 }
