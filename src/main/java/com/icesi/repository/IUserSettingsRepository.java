@@ -11,4 +11,8 @@ public interface IUserSettingsRepository extends JpaRepository<UserSettings, Lon
     List<UserSettings> findByAcademicProgramId(Long academicProgramId);
 
     List<UserSettings> findByCurrencyCode(String currencyCode);
+
+    boolean existsByCurrencyCode(String currencyCode);
+
+    boolean existsByAcademicProgramId(Long academicProgramId);
 }

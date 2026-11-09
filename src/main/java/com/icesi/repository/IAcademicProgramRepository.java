@@ -6,4 +6,8 @@ import com.icesi.model.AcademicProgram;
 
 public interface IAcademicProgramRepository extends JpaRepository<AcademicProgram, Long> {
 
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
 }
