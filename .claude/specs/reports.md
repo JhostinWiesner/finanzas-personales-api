@@ -5,7 +5,7 @@
 | Slug | `reports` |
 | Módulo | M7 |
 | Responsable | B — Daniel (los cuatro reportes, C-01) |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-08 |
 | Fuentes | `docs/modelo_datos.md` §Módulo 7 (RF33), `.claude/memory/prd.md`, `.claude/memory/conventions.md`, specs de `transactions`, `budgets`, `debts` y `savings-plans` |
 

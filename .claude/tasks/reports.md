@@ -7,7 +7,7 @@
 | Spec | [`specs/reports.md`](../specs/reports.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-reports` (desde `develop`) |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | T08 a T11 necesitan `budgets` (PR #23) unido a `develop` y traído a esta rama: el resumen usa `IBudgetService.getExecutions`, `BudgetExecution` y `BudgetExecutionResponse`, y Postman usa `seedIncomeCategoryId`. T01 a T07 no dependen de él. |
 
 ## Progreso
@@ -23,7 +23,7 @@
 - [x] T09 — DTOs y mapper del resumen
 - [x] T10 — `ReportRestController`: R1
 - [x] T11 — Carpeta `6 - Reportes` de Postman
-- [ ] T12 — Verificación final
+- [x] T12 — Verificación final
 
 Orden: T01 va primero; T02 y T03 son independientes entre sí y de T01. T04 requiere T01; T05 requiere T03 y T04 (extiende `IReportService`); T06 requiere T04 y T05; T07 requiere T06. T08 requiere T02, T04 y `budgets` en esta rama; T09 requiere T06 y T08; T10 requiere T07 y T09; T11 requiere T07 y T10. `data.sql` no cambia (plan §9). No se tocan `controller/mvc`, `templates/` ni `WebSecurityConfig`, y las entidades no cambian. Sin anotaciones de Swagger, porque `rest-docs` aún no está en `develop`. Pruebas con `@DisplayName` en español citando CA/RN. Sin comentarios ni Javadoc en las clases.
 
@@ -335,13 +335,13 @@ Orden: T01 va primero; T02 y T03 son independientes entre sí y de T01. T04 requ
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde, revisando en JaCoCo la cobertura de `ReportServiceImpl`.
-- [ ] Colección de Postman ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos.
+- [x] `./mvnw clean verify` en verde, revisando en JaCoCo la cobertura de `ReportServiceImpl`.
+- [x] Colección de Postman ejecutada en el Collection Runner sobre una base recién iniciada, sin fallos.
 - [ ] (Solo si `rest-docs` ya está en `develop`) Los cuatro endpoints aparecen documentados en `/finanzas-personales/swagger-ui.html`.
-- [ ] El login y las pantallas del MVC siguen funcionando.
-- [ ] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
-- [ ] `architecture.md` actualizado: M7 en las tablas de capas y filas de datos calculados de reportes; `AGENTS.md` con la fila de `reports` en la sección de M3 y M4.
-- [ ] Informe `tasks/reports-report.md` escrito con la plantilla completa.
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`.
+- [x] El login y las pantallas del MVC siguen funcionando.
+- [x] Toda HU y RN de la spec está cubierta (tabla de trazabilidad del plan).
+- [x] `architecture.md` actualizado: M7 en las tablas de capas y filas de datos calculados de reportes; `AGENTS.md` con la fila de `reports` en la sección de M3 y M4.
+- [x] Informe `tasks/reports-report.md` escrito con la plantilla completa.
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`.
 
 **Commit:** `chore(reports): verify feature (reports T12)` (solo si hubo cambios)

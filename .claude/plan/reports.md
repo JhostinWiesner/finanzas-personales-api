@@ -6,7 +6,7 @@
 | Spec | [`specs/reports.md`](../specs/reports.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-reports` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-08 |
 
 ## 1. Resumen y trazabilidad
