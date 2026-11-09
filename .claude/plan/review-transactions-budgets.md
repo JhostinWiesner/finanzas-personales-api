@@ -107,7 +107,7 @@ Cómo se llegó a cada código (misma regla que `rest-docs`):
 - **`400`:** hay cuerpo que se valida, un `{id}` que puede no ser numérico, o parámetros de consulta que se validan (`type`, `status`, `from`/`to`, `sort`, mes y año). `monthly-summary` no recibe parámetros, por eso no lleva `400`.
 - **`403`:** todas usan `hasAuthority('FINANCE_READ')` o `hasAuthority('FINANCE_WRITE')`.
 - **`404`:** el recurso puede no existir o ser de otra persona, o el cuerpo referencia una cuenta o categoría que puede faltar.
-- **`409`:** solo donde el servicio lanza `ConflictException`: borrar un recurrente con movimientos (10), ocurrencia que no coincide o ya confirmada por otra solicitud (11), presupuesto duplicado (14) y confirmar la sugerencia sobre un mes que ya tiene presupuestos (20).
+- **`409`:** solo donde el servicio lanza `ConflictException`: borrar un recurrente con movimientos (10), ocurrencia que no coincide o ya confirmada por otra solicitud (11), presupuesto duplicado (14) y confirmar la sugerencia con una categoría repetida en la lista o que ya tiene presupuesto en ese mes y año (20).
 - Los movimientos sobre una cuenta archivada responden `400` (`ValidationException`), no `409`. Borrar un movimiento o un presupuesto no tiene dependientes, por eso no lleva `409`.
 
 Detalles de anotación:

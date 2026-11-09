@@ -19,7 +19,7 @@
 - [x] T06 — Postman: carpetas `2 - Movimientos` y `3 - Presupuestos`
 - [x] T07 — Verificación final (primera entrega, T01 a T06)
 - [x] T08 — Documentar con Swagger los movimientos y los recurrentes (11 operaciones)
-- [ ] T09 — Documentar con Swagger los presupuestos (9 operaciones)
+- [x] T09 — Documentar con Swagger los presupuestos (9 operaciones)
 - [ ] T10 — Documentar con Swagger los reportes (4 operaciones)
 - [ ] T11 — Verificación final de la documentación (HU-05)
 

@@ -30,9 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Pruebas del descriptor OpenAPI y de la interfaz de documentación.
  *
- * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 44 de diez controladores (las 33 de A
- * y las 11 de movimientos y recurrentes de B).
- * Las 47 operaciones restantes de los controladores de B y C aparecen en el descriptor (springdoc las descubre) pero bajo
+ * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 53 de once controladores (las 33 de A
+ * y las 20 de movimientos, recurrentes y presupuestos de B).
+ * Las 38 operaciones restantes de los controladores de B y C aparecen en el descriptor (springdoc las descubre) pero bajo
  * grupos con el nombre automático de springdoc (por ejemplo {@code budget-rest-controller}), sin resumen y sin
  * requisito de seguridad, hasta que cada responsable las anote en sus features
  * {@code review-*}. Cuando lo hagan, agregan sus filas a la tabla y las comprobaciones de totales de esta clase
@@ -186,6 +186,15 @@ class OpenApiDocsIntegrationTest {
         ops.add(op("PUT", "/rest/recurring-transactions/{id}", true, "200", "400", "401", "403", "404"));
         ops.add(op("DELETE", "/rest/recurring-transactions/{id}", true, "204", "400", "401", "403", "404", "409"));
         ops.add(op("POST", "/rest/recurring-transactions/{id}/confirm", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/budgets", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/budgets/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/budgets", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/budgets/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/budgets/{id}", true, "204", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/budgets/{id}/execution", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/budgets/execution", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/budgets/suggestions", true, "200", "400", "401", "403"));
+        ops.add(op("POST", "/rest/budgets/suggestions/confirm", true, "201", "400", "401", "403", "404", "409"));
         // </expected-rows>
         return ops;
     }
@@ -218,25 +227,25 @@ class OpenApiDocsIntegrationTest {
     private static final Set<String> EXPECTED_TAGS = Set.of(
             "Autenticación", "Catálogos públicos", "Perfil propio", "Tipos de cuenta",
             "Cuentas financieras", "Categorías", "Monedas", "Programas académicos",
-            "Movimientos", "Movimientos recurrentes");
+            "Movimientos", "Movimientos recurrentes", "Presupuestos");
 
     @Test
-    @DisplayName("CA-01 / CA-03 / CA-32: las 44 operaciones de los diez controladores anotados están en el descriptor (38 protegidas y 6 públicas)")
+    @DisplayName("CA-01 / CA-03 / CA-32: las 53 operaciones de los once controladores anotados están en el descriptor (47 protegidas y 6 públicas)")
     void documentedOperationsAreAllThoseOfTheAnnotatedControllers() throws Exception {
         List<Op> operations = expected();
-        assertEquals(44, operations.size(), "operaciones esperadas");
-        assertEquals(38, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
+        assertEquals(53, operations.size(), "operaciones esperadas");
+        assertEquals(47, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
         assertEquals(6, operations.stream().filter(op -> !op.secured()).count(), "operaciones públicas");
-        assertEquals(44, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
+        assertEquals(53, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
         for (Op operation : operations) {
             operationOf(operation);
         }
     }
 
     @Test
-    @DisplayName("CA-04 / CA-37: el descriptor declara las diez etiquetas, cada una con descripción en español")
+    @DisplayName("CA-04 / CA-37: el descriptor declara las once etiquetas, cada una con descripción en español")
     @SuppressWarnings("unchecked")
-    void describesTheTenControllerGroups() throws Exception {
+    void describesTheElevenControllerGroups() throws Exception {
         List<Map<String, Object>> tags = (List<Map<String, Object>>) descriptor().get("tags");
 
         assertEquals(EXPECTED_TAGS, tags.stream().map(tag -> (String) tag.get("name")).collect(java.util.stream.Collectors.toSet()));
