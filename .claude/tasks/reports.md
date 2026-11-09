@@ -24,6 +24,7 @@
 - [x] T10 — `ReportRestController`: R1
 - [x] T11 — Carpeta `6 - Reportes` de Postman
 - [x] T12 — Verificación final
+- [x] T13 — Extraer la validación de periodo a `util/PeriodPolicy`
 
 Orden: T01 va primero; T02 y T03 son independientes entre sí y de T01. T04 requiere T01; T05 requiere T03 y T04 (extiende `IReportService`); T06 requiere T04 y T05; T07 requiere T06. T08 requiere T02, T04 y `budgets` en esta rama; T09 requiere T06 y T08; T10 requiere T07 y T09; T11 requiere T07 y T10. `data.sql` no cambia (plan §9). No se tocan `controller/mvc`, `templates/` ni `WebSecurityConfig`, y las entidades no cambian. Sin anotaciones de Swagger, porque `rest-docs` aún no está en `develop`. Pruebas con `@DisplayName` en español citando CA/RN. Sin comentarios ni Javadoc en las clases.
 
@@ -345,3 +346,31 @@ Orden: T01 va primero; T02 y T03 son independientes entre sí y de T01. T04 requ
 - [x] Estados actualizados: spec, plan y tasks → `Implementado`.
 
 **Commit:** `chore(reports): verify feature (reports T12)` (solo si hubo cambios)
+
+---
+
+## T13 — Extraer la validación de periodo a `util/PeriodPolicy`
+
+**Cubre:** hallazgo de deuda técnica de T12 (validación duplicada entre `budgets` y `reports`); RN-09 y RN-13 de `reports`; reglas de periodo de `budgets` (C-02, C-09)
+**Depende de:** T12
+**Origen:** pedido explícito de la persona el 2026-11-08, después de cerrar T12.
+
+**Archivos**
+
+- `[nuevo]` `src/main/java/com/icesi/util/PeriodPolicy.java`
+- `[nuevo]` `src/test/java/com/icesi/util/PeriodPolicyTest.java`
+- `[modificar]` `src/main/java/com/icesi/service/impl/BudgetServiceImpl.java`
+- `[modificar]` `src/main/java/com/icesi/service/impl/ReportServiceImpl.java`
+
+**Cambios**
+
+- `PeriodPolicy` (clase final con constructor privado, como `PasswordPolicy`): `BUSINESS_ZONE` (`America/Bogota`), `validate(month, year)` con los mismos rangos y mensajes ("El mes debe estar entre 1 y 12.", "El año debe tener 4 dígitos.") y `resolve(month, year)`, que completa con el mes o el año en curso lo que llegue nulo.
+- `BudgetServiceImpl` y `ReportServiceImpl` usan `PeriodPolicy` y eliminan sus constantes y métodos privados duplicados. Sin cambios de comportamiento.
+- `PeriodPolicyTest` con los límites de mes y año, los nulos y los valores por defecto.
+
+**Validación**
+
+- `./mvnw clean verify` en verde, sin modificar las pruebas existentes de `budgets` ni de `reports` (siguen validando los mismos mensajes).
+
+**Commit:** `refactor(reports): extract period validation to PeriodPolicy (reports T13)`
+

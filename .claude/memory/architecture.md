@@ -46,7 +46,7 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | `security` | `SecurityUser`, `CustomUserDetailsService`; `IJwtService`, `JwtService`, `JwtAuthenticationFilter`. | Completo. |
 | `config` | `WebSecurityConfig`; **(diferido)** CORS (cuando se integre React) y, en `rest-docs`, `OpenApiConfig`. | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
-| `util` | `PasswordPolicy`. | Existente. |
+| `util` | `PasswordPolicy`; `PeriodPolicy` (zona `America/Bogota`, validación de mes 1–12 y año de 4 dígitos con sus mensajes, y resolución del periodo con el mes o año en curso). Todo servicio que reciba `month`/`year` opcionales la usa en vez de repetir la validación. | Existente. `PeriodPolicy` la usan `budgets` y `reports`. |
 
 Responsabilidades:
 
