@@ -77,6 +77,14 @@ Informe de código y verificación local de M6: [savings-plans-report](.claude/t
 
 Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/tasks/debts-postman.md). Preparada; no acredita exportación ni Runner.
 
+### Refactors transversales — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `refactor-business-clock` | [spec](.claude/specs/refactor-business-clock.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify` (coordinar con `review-transactions-budgets`). |
+| `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify` (coordinar con `review-transactions-budgets` y `review-debts-savings`). |
+| `refactor-test-contexts` | [spec](.claude/specs/refactor-test-contexts.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify`. |
+
 Los seis documentos base se prepararon juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 
 `specify` → `clarify` → `plan` → `tasks` → `implement`
