@@ -67,7 +67,6 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `accounts-categories` | M2: tipos de cuenta (catálogo ADMIN), cuentas financieras, categorías globales + propias (reglas RF13 y nombre único), `BalanceService` y `GET /accounts/{id}/balance`. | A — Jhostin | `rest-foundation` |
 | `transactions` | M3: movimientos y recurrentes; soporte solo en gastos (RF14); confirmar recurrente (copia categoría, avanza `next_date`); consulta de suma con signo por cuenta para el saldo. | B — Daniel | `accounts-categories` (solo entidades) |
 | `budgets` | M4: presupuestos solo sobre gastos (RF18), ejecución (consumido / disponible / %) (RF19), sugerencia del mes anterior con confirmación. | B — Daniel | `transactions` (consulta de consumido) |
-| `review-transactions-budgets` | Ajustes de M3 y M4 tras la revisión contra el enunciado (2026-11-09): listado de movimientos paginado y filtrable (RF15), filtro por estado de recurrentes (RF17), nivel de alerta y exceso en la ejecución de presupuestos (RF19) y "hoy" en la zona del negocio para la fecha de los movimientos. | B — Daniel | `transactions`, `budgets` |
 | `debts` | M5: deudas y abonos; abono ≤ saldo pendiente; cierre automático (RF21). | C — Juan José | — |
 | `savings-plans` | M6: planes, participantes y aportes; reglas RF27–RF32; retiro de aporte = 'R'; consulta de aportes activos por cuenta para el saldo. | C — Juan José | `accounts-categories` (solo entidades) |
 | `reports` | M7 (RF33): resumen del mes, distribución de gastos por categoría, ingresos vs. gastos por mes, evolución del ahorro. | B — Daniel (los cuatro reportes; decidido en la clarificación de `reports`, C-01, 2026-11-08) | `transactions`, `budgets`, `debts`, `savings-plans` |
@@ -78,6 +77,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `refactor-ownership-lookup` | Refactor sin cambio de contrato: una sola implementación de «cuenta propia», «categoría visible» e «id positivo», hoy copiadas en 10 servicios. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets`, `review-debts-savings` (editan los mismos servicios) |
 | `refactor-test-contexts` | Refactor solo de pruebas: reducir el tiempo de la suite reutilizando contextos de Spring en las pruebas de controlador, sin perder casos ni cobertura. | A — Jhostin | — |
 | `rest-docs` | Swagger: dependencia springdoc 3.2.0, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)`, anotaciones en los controladores de A (Auth, PublicCatalog, Profile, AccountType, FinancialAccount, Category, Currency y AcademicProgram) y la guía de anotación en `conventions.md`. Los controladores de B y C los anotan ellos en `review-transactions-budgets` y `review-debts-savings`. | A — Jhostin | `review-accounts` |
+| `review-debts-savings` | Pendientes de la revisión de Jhostin: resumen de deudas RF22; restante y cuota mensual RF25; nombre de participante RF28; retiro voluntario RF30; Postman M5/M6 pendiente. | C — Juan José | `debts`, `savings-plans`, `accounts-categories`, `auth-jwt` |
 
 ## Entregables
 

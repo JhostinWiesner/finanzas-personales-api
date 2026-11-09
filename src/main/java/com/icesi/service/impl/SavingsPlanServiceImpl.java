@@ -52,6 +52,7 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
         members.save(PlanParticipant.builder().plan(plan).accessAccount(owner).status("accepted").build());
         return plan;
     }
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PlanProgress getProgress(Long actor, Long id) {
         var plan = findById(actor, id);
         var totals = contributions.sumActiveByParticipantForPlan(id).stream().collect(
@@ -61,13 +62,21 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
                 .stream()
                 .map(m -> {
                     var total = totals.getOrDefault(m.getId(), BigDecimal.ZERO);
-                    return new ParticipantProgress(m.getId(), m.getIndividualGoal(), total,
+                    return new ParticipantProgress(m.getId(), m.getAccessAccount().getFullName(), m.getIndividualGoal(), total,
                         m.getIndividualGoal() == null ? null : percentage(total, m.getIndividualGoal()));
                 })
                 .toList();
         var total = contributions.sumActiveByPlanId(id);
+        var remaining = plan.getTargetAmount().subtract(total).max(BigDecimal.ZERO).setScale(2);
         return new PlanProgress(
-            id, plan.getTargetAmount(), total, percentage(total, plan.getTargetAmount()), progress);
+            id, plan.getTargetAmount(), total, percentage(total, plan.getTargetAmount()), remaining,
+            monthlyRequired(remaining, LocalDate.now(ZoneId.of("America/Bogota")), plan.getTargetDate()), progress);
+    }
+
+    static BigDecimal monthlyRequired(BigDecimal remaining, LocalDate today, LocalDate deadline) {
+        if (deadline.isBefore(today)) return null;
+        long months = Math.max(1L, java.time.temporal.ChronoUnit.MONTHS.between(today, deadline));
+        return remaining.divide(BigDecimal.valueOf(months), 2, RoundingMode.CEILING);
     }
     @Transactional
     public SavingsPlan update(Long actor, Long id, SavingsPlan input) {

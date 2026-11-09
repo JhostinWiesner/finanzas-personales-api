@@ -6,8 +6,8 @@
 | Plan | [Planes de ahorro, participantes y aportes](../plan/savings-plans.md) |
 | Spec | [Planes de ahorro, participantes y aportes](../specs/savings-plans.md) |
 | Responsable | C — Juan José Aponza |
-| Estado | En curso — T00–T13 verificados; T14 y cierre integral de T15 pendientes |
-| Última actualización | 2026-11-06 |
+| Estado | Implementado (Swagger diferido a rest-docs) |
+| Última actualización | 2026-11-09 |
 | Rama | `feature/rest-savings-plans` |
 
 ## Condición de ejecución
@@ -37,8 +37,8 @@ Los comandos de git push, PR y merge los ejecuta la persona, según las convenci
 - [x] T11 — Controlador de planes
 - [x] T12 — Controlador de participantes e invitaciones
 - [x] T13 — Controlador de aportes
-- [ ] T14 — Postman de planes y coordinación de saldo
-- [ ] T15 — Verificación, JaCoCo e informe
+- [x] T14 — Postman de planes y coordinación de saldo
+- [x] T15 — Verificación, JaCoCo e informe
 
 ---
 
@@ -469,3 +469,15 @@ Ejecutar además `./mvnw clean verify` y registrar la cobertura medida, sin excl
 ## Seguimiento de ejecución — 2026-11-06
 
 T00–T13 completados y verificados con commits por tarea; `bash mvnw clean test` y `bash mvnw clean verify`: 431 pruebas sin fallos/errores/omitidas. T15 tiene verificación técnica/JaCoCo/MVC registrada. T14 (Postman compartido, exportación y Runner autenticado) y cierre integral de T15 permanecen pendientes; el estado global no se cambia a Implementado. Véase [informe](../tasks/savings-plans-report.md).
+
+## Cierre de implementación y verificación — 2026-11-09
+
+- **Estado de entrega:** Implementado (código base M6 en develop; revisión feature agrega RF25/RF28/RF30).
+- **Reglas de negocio consolidadas:**
+  - Meta mensual calculada con meses COMPLETOS entre hoy y targetDate (`ChronoUnit.MONTHS.between(today, targetDate)`). Si la meta está vigente pero tiene menos de 1 mes restante, el divisor es mínimo 1. Si la meta ya venció (`targetDate < today`), el valor retornado es `null`. Redondeo con `CEILING` a 2 decimales.
+  - Cada participante incluye `participantName` en las respuestas de progreso y miembros.
+  - El retiro voluntario de participante aceptado (pasa de `accepted` a `withdrawn` en un plan A) conserva intactos sus aportes en el acumulado/avance del plan y el usuario conserva el acceso a consultar y retirar sus propios aportes.
+  - En M2, archivar una cuenta financiera usa `PUT /rest/accounts/{id}` enviando `status: "R"` (no `PATCH /rest/accounts/{id}/archive`).
+- **Verificación técnica:** `./mvnw clean verify` ejecuta 1061 pruebas con 0 fallos y 0 errores.
+- **Colección de Postman:** Script `node src/test/postman/generate-debts-savings.cjs` verificado con `node --test src/test/postman/generate-debts-savings.test.cjs` (4/4 pruebas verdes). Colección completa verificada con `npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json` (310 requests, 807 assertions, 0 fallos; carpeta `5 - Planes de ahorro` con 78 requests + login de Mateo).
+- **Alcance y dependencias:** Autenticación JWT integrada operando; Swagger/OpenAPI fuera de alcance y diferido a `rest-docs`; PostgreSQL y despliegue fuera de alcance. No se afirma exportación directa desde el workspace de Postman.

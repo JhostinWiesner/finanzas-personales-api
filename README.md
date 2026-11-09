@@ -1,5 +1,32 @@
 # Finanzas Personales — Universidad Icesi
 
+## Verificar deudas y planes de ahorro (M5/M6)
+
+Los ajustes RF22/RF25/RF28/RF30 y las carpetas `4 - Deudas` / `5 - Planes de ahorro` están en `feature/rest-review-debts-savings`. La colección conserva las carpetas de los demás módulos. Por autorización de Juan José del 2026-11-09, estas dos carpetas se generan con un script y se verifican con Newman; no se presentan como una exportación desde el workspace compartido.
+
+Requisitos: JDK 17 o superior, Node.js/npm y conexión para obtener Newman. En PowerShell:
+
+```powershell
+# Verificar código y generar WAR/JaCoCo
+.\mvnw.cmd clean verify
+
+# Regenerar solo carpetas M5/M6 y su login auxiliar (idempotente)
+node src/test/postman/generate-debts-savings.cjs
+node --test src/test/postman/generate-debts-savings.test.cjs
+
+# En una terminal, iniciar dev con H2 limpia (puerto 8080 por defecto)
+.\mvnw.cmd spring-boot:run
+
+# En otra terminal, ejecutar TODA la colección desde login
+npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json
+```
+
+Si se usa otro puerto, añadir `--env-var baseUrl=http://localhost:18091/finanzas-personales` al comando Newman. Reiniciar `dev` antes de la corrida completa: H2 se crea de nuevo y las carpetas de otros módulos también esperan los datos semilla iniciales. Los logins usan únicamente credenciales de prueba de `data.sql`; los tokens se obtienen durante la corrida y no se versionan.
+
+M5 cubre resumen, CRUD, abonos, cierre y reapertura. M6 cubre invitaciones/rechazos, aportes, avance con cuota por meses completos, retiro voluntario, privacidad, reinvitación y cierre/archivo. Los saldos de cuenta se comprueban antes y después de retirar aportes. Los planes y cuentas con historial se archivan sin borrar aportes; los recursos sin historial se eliminan cuando corresponde. Las metas vencidas devuelven cuota `null`; sus casos de calendario se verifican con JUnit, pues la API no permite preparar metas ya pasadas mediante POST.
+
+Contrato y resultados detallados: [spec](.claude/specs/review-debts-savings.md), [plan](.claude/plan/review-debts-savings.md) e [informe](.claude/tasks/review-debts-savings-report.md). Swagger sigue diferido al feature del equipo `rest-docs`.
+
 Proyecto de la asignatura **Computación en Internet 2**.
 
 Plataforma web para que la comunidad Icesi (estudiantes y colaboradores) registre sus ingresos y gastos, presupueste su mes, controle sus deudas y lleve planes de ahorro — incluidos planes compartidos donde varias personas aportan a una misma meta.

@@ -68,12 +68,12 @@ public class SavingsPlanRestController {
         @AuthenticationPrincipal SecurityUser user, @PathVariable Long planId) {
         var result = service.getProgress(user.getId(), planId);
         return ResponseEntity.ok(new PlanProgressResponse(result.planId(), result.targetAmount(),
-            result.accumulatedAmount(), result.percentage(),
+            result.accumulatedAmount(), result.percentage(), result.remainingAmount(), result.monthlyRequired(),
             result.participants()
                 .stream()
                 .map(p
                     -> new ParticipantProgressResponse(
-                        p.participantId(), p.individualGoal(), p.accumulatedAmount(), p.percentage()))
+                        p.participantId(), p.participantName(), p.individualGoal(), p.accumulatedAmount(), p.percentage()))
                 .toList()));
     }
 

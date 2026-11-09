@@ -173,6 +173,38 @@ class DebtPaymentConcurrencyTest {
         }
     }
 
+    @Test
+    @DisplayName("RF22 CA-04: pago entre totales y listas no mezcla instantáneas del resumen")
+    void summarySnapshot() throws Exception {
+        var read = new CountDownLatch(1);
+        var committed = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            var amount = entityManager.find(Debt.class, debtId).getTotalAmount();
+            var pending = amount.subtract(paymentRepository.sumByDebtId(debtId));
+            read.countDown();
+            await(committed);
+            return Optional.of(new com.icesi.repository.projection.DebtSummaryTotals() {
+                public BigDecimal getTotalOwed() { return pending; }
+                public BigDecimal getTotalReceivable() { return BigDecimal.ZERO; }
+            });
+        }).when(debtRepository).findSummaryTotals(ownerId);
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            var reader = executor.submit(() -> debtService.getSummary(ownerId));
+            assertTrue(read.await(10, TimeUnit.SECONDS));
+            paymentService.create(ownerId, debtId, payment("60000.00"));
+            committed.countDown();
+            var result = reader.get(15, TimeUnit.SECONDS);
+            assertEquals(0, new BigDecimal("60000").compareTo(result.totalOwed()));
+            assertEquals(1, result.upcomingDebts().size());
+            assertEquals(0, result.totalOwed().compareTo(result.upcomingDebts().get(0).pendingAmount()));
+        } finally {
+            committed.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             if (!latch.await(15, TimeUnit.SECONDS)) {

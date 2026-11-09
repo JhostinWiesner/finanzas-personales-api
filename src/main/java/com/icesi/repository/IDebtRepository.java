@@ -1,5 +1,7 @@
 package com.icesi.repository;
 
+import com.icesi.repository.projection.DebtSummaryTotals;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +17,20 @@ import com.icesi.repository.projection.DebtBalanceView;
 import com.icesi.repository.projection.UpcomingDebtView;
 
 public interface IDebtRepository extends JpaRepository<Debt, Long> {
+
+    @Query("""
+            SELECT COALESCE((SELECT SUM(d.totalAmount) FROM Debt d
+                             WHERE d.accessAccount.id = :accessAccountId AND d.status = 'P' AND d.type = 'D'), 0)
+                 - COALESCE((SELECT SUM(p.amount) FROM DebtPayment p
+                             WHERE p.debt.accessAccount.id = :accessAccountId AND p.debt.status = 'P' AND p.debt.type = 'D'), 0) AS totalOwed,
+                   COALESCE((SELECT SUM(d.totalAmount) FROM Debt d
+                             WHERE d.accessAccount.id = :accessAccountId AND d.status = 'P' AND d.type = 'A'), 0)
+                 - COALESCE((SELECT SUM(p.amount) FROM DebtPayment p
+                             WHERE p.debt.accessAccount.id = :accessAccountId AND p.debt.status = 'P' AND p.debt.type = 'A'), 0) AS totalReceivable
+            FROM AccessAccount a WHERE a.id = :accessAccountId
+            """)
+    Optional<DebtSummaryTotals> findSummaryTotals(
+            @Param("accessAccountId") Long accessAccountId);
 
     List<Debt> findByAccessAccountId(Long accessAccountId);
 

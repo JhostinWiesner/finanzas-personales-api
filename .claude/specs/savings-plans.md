@@ -5,8 +5,8 @@
 | Slug | `savings-plans` |
 | Módulo | M6 |
 | Responsable | C — Juan José Aponza |
-| Estado | Clarificada |
-| Última actualización | 2026-11-06 |
+| Estado | Implementado (Swagger diferido a rest-docs) |
+| Última actualización | 2026-11-09 |
 | Fuentes | `docs/modelo_datos.md` §M2/M6; `.claude/memory/{prd,architecture,conventions}.md`; reparto del equipo del 2026-10-31 |
 
 ## 1. Contexto y objetivo
@@ -99,7 +99,7 @@ Como usuario quiero proteger mis ahorros y comprender los errores de cada acció
 | RN-04 | Para aportar se requiere membresía `accepted` y cuenta financiera propia. | RF27, entidad PlanContribution |
 | RN-05 | Solo el autor puede editar/retirar sus aportes. | RF29 |
 | RN-06 | Retirar un aporte significa estado `R`, nunca DELETE físico. Solo `A` cuenta en agregados. | RF24, modelo M6 |
-| RN-07 | Solo el propietario retira participantes, cierra o archiva el plan. | RF30 |
+| RN-07 | Solo el propietario retira a terceros, cierra o archiva el plan. El participante accepted puede retirarse de un plan activo por la ruta propia; el propietario no puede retirarse (revisión RF30 del 2026-11-09). | RF30 |
 | RN-08 | Montos positivos `BigDecimal(14,2)`; avances y sumas no se almacenan. | Modelo y convenciones |
 | RN-09 | Retirar una membresía no retira sus aportes: el autor conserva la posibilidad de retirar los propios; no puede aportar de nuevo mientras siga `withdrawn`. | Decisión de Juan José, C-02, 2026-11-04; RF27/RF29 |
 | RN-10 | Cierre manual por el propietario al alcanzar la meta, sin cierre automático por aportar. | Decisión de Juan José, C-01, 2026-11-05 |

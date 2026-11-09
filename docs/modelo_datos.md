@@ -142,7 +142,7 @@ Este documento explica las decisiones de diseño detrás del modelo, además de 
 **Validaciones que quedan para la aplicación:**
 - Retirar un aporte es un `UPDATE ... SET status = 'R'`, no un `DELETE` — la aplicación debe usar siempre esta operación en vez de eliminar la fila.
 - Un participante solo puede editar/eliminar sus **propios** aportes (RF29) — se valida comparando el usuario autenticado contra el dueño de la fila en `plan_participants`, no hay forma de expresarlo en la estructura relacional (la BD no sabe "quién pregunta").
-- Solo el propietario (`owner_id`) puede retirar participantes, cerrar o archivar el plan (RF30) — regla de autorización en el backend.
+- Solo el propietario (`owner_id`) puede retirar a otros participantes, cerrar o archivar el plan (RF30). Un participante aceptado puede retirarse voluntariamente de un plan activo por la ruta propia `participants/me/withdraw`; el propietario no puede retirarse. Se conservan sus aportes e historial (revisión solicitada por Juan José, 2026-11-09).
 - Visibilidad: quien no sea participante no debe poder ver el plan ni sus aportes (RF32) — se resuelve filtrando siempre por `plan_participants` en las consultas del backend; la base de datos no impone esto por sí sola.
 - El propietario cierra el plan manualmente cuando el acumulado de aportes activos alcanza la meta (RF30). Registrar un aporte no lo cierra automáticamente. Decisión aclarada por Juan José el 2026-11-05; ver `.claude/specs/savings-plans.md`, C-01.
 

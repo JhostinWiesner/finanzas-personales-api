@@ -7,8 +7,8 @@
 | Responsable | C — Juan José Aponza |
 | Rama de implementación | `feature/rest-savings-plans` desde `develop`, cuando incluya este SDD |
 | Primer commit documental | `feature/rest-debts`; incluye el SDD de ambos módulos, sin implementación |
-| Estado | Aprobado para implementación por petición de terminar del 2026-11-05 |
-| Última actualización | 2026-11-06 |
+| Estado | Implementado (Swagger diferido a rest-docs) |
+| Última actualización | 2026-11-09 |
 
 ## 1. Objetivo, arquitectura y trazabilidad
 

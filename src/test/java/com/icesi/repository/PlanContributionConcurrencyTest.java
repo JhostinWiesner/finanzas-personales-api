@@ -44,6 +44,8 @@ class PlanContributionConcurrencyTest {
     @Autowired private IFinancialAccountRepository financialAccounts;
     @Autowired private IFinancialAccountTypeRepository types;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private jakarta.persistence.EntityManager entityManager;
+    @Autowired private com.icesi.service.IPlanParticipantService participantService;
     private TransactionTemplate transaction;
     private Long ownerId;
     private Long planId;
@@ -203,6 +205,67 @@ class PlanContributionConcurrencyTest {
     private static LocalDate today() {
         return LocalDate.now(ZoneId.of("America/Bogota"));
     }
+    @Test
+    @DisplayName("RF25 CA-08: aporte entre sumas conserva un único avance global e individual")
+    void progressSnapshot() throws Exception {
+        var read = new CountDownLatch(1);
+        var committed = new CountDownLatch(1);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            var result = entityManager.createQuery("SELECT m FROM PlanParticipant m WHERE m.plan.id=:id", PlanParticipant.class)
+                .setParameter("id",planId).getResultList();
+            read.countDown();
+            await(committed);
+            return result;
+        }).when(participants).findByPlanId(planId);
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            var reader = executor.submit(() -> planService.getProgress(ownerId,planId));
+            assertTrue(read.await(10, TimeUnit.SECONDS));
+            contributionService.create(ownerId,planId,contribution("1000.00"),financialAccountId);
+            committed.countDown();
+            var result = reader.get(15,TimeUnit.SECONDS);
+            assertEquals(0,result.accumulatedAmount().signum());
+            assertEquals(0,result.participants().get(0).accumulatedAmount().signum());
+            assertEquals(0,new BigDecimal("100000").compareTo(result.remainingAmount()));
+        } finally { committed.countDown(); stop(executor); }
+    }
+
+    @Test
+    @DisplayName("RF30: salida propia espera aporte en curso, lo conserva y bloquea nuevos aportes")
+    void voluntaryWithdrawalSerializesContribution() throws Exception {
+        Long[] actor = transaction.execute(status -> {
+            var person = accounts.save(AccessAccount.builder().email(UUID.randomUUID()+"@icesi.edu.co")
+                .fullName("Participante").passwordHash("unused").status('A').registrationDate(today()).build());
+            participants.save(PlanParticipant.builder().plan(plans.findById(planId).orElseThrow())
+                .accessAccount(person).status("accepted").build());
+            var account = financialAccounts.save(FinancialAccount.builder().accessAccount(person)
+                .financialAccountType(financialAccounts.findById(financialAccountId).orElseThrow().getFinancialAccountType())
+                .name("Propia").status('A').initialBalance(new BigDecimal("10000")).build());
+            return new Long[]{person.getId(),account.getId()};
+        });
+        var written = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var started = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var writer = executor.submit(() -> transaction.executeWithoutResult(status -> {
+                contributionService.create(actor[0],planId,contribution("1000"),actor[1]);
+                written.countDown(); await(release);
+            }));
+            assertTrue(written.await(10,TimeUnit.SECONDS));
+            var leaving = executor.submit(() -> {
+                started.countDown(); return participantService.withdrawSelf(actor[0],planId);
+            });
+            assertTrue(started.await(10,TimeUnit.SECONDS));
+            assertThrows(TimeoutException.class, () -> leaving.get(200,TimeUnit.MILLISECONDS));
+            release.countDown(); writer.get(15,TimeUnit.SECONDS);
+            assertEquals("withdrawn",leaving.get(15,TimeUnit.SECONDS).getStatus());
+            assertEquals(0,new BigDecimal("1000").compareTo(contributions.sumActiveByPlanId(planId)));
+            assertThrows(com.icesi.exception.EntityNotFoundException.class,
+                () -> contributionService.create(actor[0],planId,contribution("1000"),actor[1]));
+        } finally { release.countDown(); stop(executor); }
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             if (!latch.await(15, TimeUnit.SECONDS))
