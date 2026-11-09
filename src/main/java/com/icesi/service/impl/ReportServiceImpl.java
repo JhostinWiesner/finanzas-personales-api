@@ -1,6 +1,5 @@
 package com.icesi.service.impl;
 
-import com.icesi.exception.ValidationException;
 import com.icesi.repository.IDebtRepository;
 import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
@@ -19,6 +18,7 @@ import com.icesi.service.result.MonthlySummary;
 import com.icesi.service.result.MonthlySavings;
 import com.icesi.service.result.SavingsEvolution;
 import com.icesi.service.result.UpcomingDebt;
+import com.icesi.util.PeriodPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +27,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -43,14 +42,9 @@ public class ReportServiceImpl implements IReportService {
     private static final Character EXPENSE = 'G';
     private static final int UPCOMING_DEBT_DAYS = 30;
     private static final int MONTHS_PER_YEAR = 12;
-    private static final int MIN_MONTH = 1;
-    private static final int MAX_MONTH = 12;
-    private static final int MIN_YEAR = 1000;
-    private static final int MAX_YEAR = 9999;
     private static final int AMOUNT_SCALE = 2;
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(AMOUNT_SCALE);
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
 
     private final ITransactionRepository transactionRepository;
     private final IPlanContributionRepository contributionRepository;
@@ -59,7 +53,7 @@ public class ReportServiceImpl implements IReportService {
 
     @Override
     public MonthlySummary getMonthlySummary(Long accessAccountId) {
-        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        LocalDate today = LocalDate.now(PeriodPolicy.BUSINESS_ZONE);
         YearMonth period = YearMonth.from(today);
         LocalDate from = period.atDay(1);
         LocalDate to = period.atEndOfMonth();
@@ -79,11 +73,8 @@ public class ReportServiceImpl implements IReportService {
 
     @Override
     public ExpenseDistribution getExpenseDistribution(Long accessAccountId, Integer month, Integer year) {
-        validateMonth(month);
-        validateYear(year);
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
-        YearMonth period = YearMonth.of(year != null ? year : current.getYear(),
-                month != null ? month : current.getMonthValue());
+        PeriodPolicy.validate(month, year);
+        YearMonth period = PeriodPolicy.resolve(month, year);
 
         List<CategoryExpenseTotal> rows = transactionRepository.sumExpensesByCategory(
                 accessAccountId, period.atDay(1), period.atEndOfMonth());
@@ -153,23 +144,11 @@ public class ReportServiceImpl implements IReportService {
     }
 
     private int resolveYear(Integer year) {
-        validateYear(year);
-        return year != null ? year : YearMonth.now(BUSINESS_ZONE).getYear();
+        PeriodPolicy.validate(null, year);
+        return PeriodPolicy.resolve(null, year).getYear();
     }
 
     private BigDecimal percentage(BigDecimal amount, BigDecimal total) {
         return amount.multiply(ONE_HUNDRED).divide(total, AMOUNT_SCALE, RoundingMode.HALF_UP);
-    }
-
-    private void validateMonth(Integer month) {
-        if (month != null && (month < MIN_MONTH || month > MAX_MONTH)) {
-            throw new ValidationException("El mes debe estar entre 1 y 12.");
-        }
-    }
-
-    private void validateYear(Integer year) {
-        if (year != null && (year < MIN_YEAR || year > MAX_YEAR)) {
-            throw new ValidationException("El año debe tener 4 dígitos.");
-        }
     }
 }

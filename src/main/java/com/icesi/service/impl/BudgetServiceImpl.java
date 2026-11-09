@@ -15,6 +15,7 @@ import com.icesi.service.IBudgetService;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
 import com.icesi.service.result.BudgetSuggestion;
+import com.icesi.util.PeriodPolicy;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -25,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -40,11 +40,6 @@ import java.util.stream.Collectors;
 public class BudgetServiceImpl implements IBudgetService {
 
     private static final Character EXPENSE = 'G';
-    private static final int MIN_MONTH = 1;
-    private static final int MAX_MONTH = 12;
-    private static final int MIN_YEAR = 1000;
-    private static final int MAX_YEAR = 9999;
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final IBudgetRepository budgetRepository;
@@ -54,7 +49,7 @@ public class BudgetServiceImpl implements IBudgetService {
 
     @Override
     public List<Budget> findAll(Long accessAccountId, Integer month, Integer year) {
-        validatePeriod(month, year);
+        PeriodPolicy.validate(month, year);
         Specification<Budget> filters = (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(builder.equal(root.get("accessAccount").get("id"), accessAccountId));
@@ -116,8 +111,8 @@ public class BudgetServiceImpl implements IBudgetService {
 
     @Override
     public List<BudgetExecution> getExecutions(Long accessAccountId, Integer month, Integer year) {
-        validatePeriod(month, year);
-        YearMonth period = resolvePeriod(month, year);
+        PeriodPolicy.validate(month, year);
+        YearMonth period = PeriodPolicy.resolve(month, year);
         List<Budget> budgets = budgetRepository.findByAccessAccount_IdAndMonthAndYear(
                 accessAccountId, period.getMonthValue(), period.getYear());
         if (budgets.isEmpty()) {
@@ -137,8 +132,8 @@ public class BudgetServiceImpl implements IBudgetService {
 
     @Override
     public List<BudgetSuggestion> getSuggestions(Long accessAccountId, Integer month, Integer year) {
-        validatePeriod(month, year);
-        YearMonth period = resolvePeriod(month, year);
+        PeriodPolicy.validate(month, year);
+        YearMonth period = PeriodPolicy.resolve(month, year);
         if (budgetRepository.existsByAccessAccount_IdAndMonthAndYear(
                 accessAccountId, period.getMonthValue(), period.getYear())) {
             return List.of();
@@ -158,7 +153,7 @@ public class BudgetServiceImpl implements IBudgetService {
     @Transactional
     public List<Budget> confirmSuggestions(Long accessAccountId, Integer month, Integer year,
                                            List<BudgetProposal> proposals) {
-        validatePeriod(month, year);
+        PeriodPolicy.validate(month, year);
         AccessAccount owner = findOwner(accessAccountId);
         Set<Long> requestedCategories = new HashSet<>();
         List<Budget> budgets = new ArrayList<>();
@@ -211,19 +206,5 @@ public class BudgetServiceImpl implements IBudgetService {
         BigDecimal percentage = consumed.multiply(HUNDRED).divide(cap, 2, RoundingMode.HALF_UP);
         return new BudgetExecution(budget.getId(), budget.getCategory().getId(), budget.getCategory().getName(),
                 budget.getMonth(), budget.getYear(), cap, consumed, cap.subtract(consumed), percentage);
-    }
-
-    private YearMonth resolvePeriod(Integer month, Integer year) {
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
-        return YearMonth.of(year != null ? year : current.getYear(), month != null ? month : current.getMonthValue());
-    }
-
-    private void validatePeriod(Integer month, Integer year) {
-        if (month != null && (month < MIN_MONTH || month > MAX_MONTH)) {
-            throw new ValidationException("El mes debe estar entre 1 y 12.");
-        }
-        if (year != null && (year < MIN_YEAR || year > MAX_YEAR)) {
-            throw new ValidationException("El año debe tener 4 dígitos.");
-        }
     }
 }
