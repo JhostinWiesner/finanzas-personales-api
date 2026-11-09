@@ -11,6 +11,8 @@ public record BudgetExecutionResponse(
         BigDecimal capAmount,
         BigDecimal consumedAmount,
         BigDecimal availableAmount,
-        BigDecimal percentage
+        BigDecimal percentage,
+        String alertLevel,
+        BigDecimal exceededAmount
 ) {
 }

@@ -10,6 +10,7 @@ import com.icesi.model.Permission;
 import com.icesi.model.Role;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IBudgetService;
+import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
 import com.icesi.service.result.BudgetSuggestion;
@@ -477,7 +478,9 @@ class BudgetRestControllerTest {
                 .andExpect(jsonPath("$.capAmount").value(120000.00))
                 .andExpect(jsonPath("$.consumedAmount").value(99000.00))
                 .andExpect(jsonPath("$.availableAmount").value(21000.00))
-                .andExpect(jsonPath("$.percentage").value(82.50));
+                .andExpect(jsonPath("$.percentage").value(82.50))
+                .andExpect(jsonPath("$.alertLevel").value("NEAR"))
+                .andExpect(jsonPath("$.exceededAmount").value(0.00));
     }
 
     @Test
@@ -485,12 +488,15 @@ class BudgetRestControllerTest {
     void executionOverCapShowsNegativeAvailable() throws Exception {
         when(budgetService.getExecution(USER_ID, 2L)).thenReturn(new BudgetExecution(2L, 4L,
                 "Gimnasio y Deporte", 10, 2026, new BigDecimal("100000.00"), new BigDecimal("150000.00"),
-                new BigDecimal("-50000.00"), new BigDecimal("150.00")));
+                new BigDecimal("-50000.00"), new BigDecimal("150.00"), BudgetAlertLevel.EXCEEDED,
+                new BigDecimal("50000.00")));
 
         mockMvc.perform(get(BASE + "/2/execution").with(usuario("FINANCE_READ")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableAmount").value(-50000.00))
-                .andExpect(jsonPath("$.percentage").value(150.00));
+                .andExpect(jsonPath("$.percentage").value(150.00))
+                .andExpect(jsonPath("$.alertLevel").value("EXCEEDED"))
+                .andExpect(jsonPath("$.exceededAmount").value(50000.00));
     }
 
     @Test
@@ -534,7 +540,9 @@ class BudgetRestControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].budgetId").value(2))
-                .andExpect(jsonPath("$[0].percentage").value(82.50));
+                .andExpect(jsonPath("$[0].percentage").value(82.50))
+                .andExpect(jsonPath("$[0].alertLevel").value("NEAR"))
+                .andExpect(jsonPath("$[0].exceededAmount").value(0.00));
 
         verify(budgetService).getExecutions(eq(USER_ID), eq(10), eq(2026));
     }
@@ -783,7 +791,8 @@ class BudgetRestControllerTest {
 
     private BudgetExecution buildExecution() {
         return new BudgetExecution(2L, 4L, "Gimnasio y Deporte", 10, 2026, new BigDecimal("120000.00"),
-                new BigDecimal("99000.00"), new BigDecimal("21000.00"), new BigDecimal("82.50"));
+                new BigDecimal("99000.00"), new BigDecimal("21000.00"), new BigDecimal("82.50"), BudgetAlertLevel.NEAR,
+                new BigDecimal("0.00"));
     }
 
     private String bodyWithCap(String cap) {

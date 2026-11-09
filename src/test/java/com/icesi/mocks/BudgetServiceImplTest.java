@@ -12,6 +12,7 @@ import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.impl.BudgetServiceImpl;
+import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
 import com.icesi.service.result.BudgetSuggestion;
@@ -291,6 +292,61 @@ class BudgetServiceImplTest {
     }
 
     @Test
+    @DisplayName("CA-24 / RN-07: sin gastos el nivel es OK y el exceso 0.00")
+    void alertLevelOkWithoutExpenses() {
+        BudgetExecution result = executionOf("100000.00", "0");
+
+        assertEquals(BudgetAlertLevel.OK, result.alertLevel());
+        assertEquals(new BigDecimal("0.00"), result.exceededAmount());
+    }
+
+    @Test
+    @DisplayName("CA-21 / RN-07: 79,996 % del tope es OK aunque el porcentaje se muestre como 80.00")
+    void alertLevelUsesExactPercentageBelowThreshold() {
+        BudgetExecution result = executionOf("100000.00", "79996.00");
+
+        assertEquals(new BigDecimal("80.00"), result.percentage());
+        assertEquals(BudgetAlertLevel.OK, result.alertLevel());
+        assertEquals(new BigDecimal("0.00"), result.exceededAmount());
+    }
+
+    @Test
+    @DisplayName("CA-21 / RN-07: exactamente el 80 % del tope es NEAR")
+    void alertLevelNearAtThreshold() {
+        BudgetExecution result = executionOf("100000.00", "80000.00");
+
+        assertEquals(BudgetAlertLevel.NEAR, result.alertLevel());
+        assertEquals(new BigDecimal("0.00"), result.exceededAmount());
+    }
+
+    @Test
+    @DisplayName("CA-23 / RN-07 / RN-08: un consumido igual al tope es NEAR con exceso 0.00")
+    void alertLevelNearWhenEqualToCap() {
+        BudgetExecution result = executionOf("100000.00", "100000.00");
+
+        assertEquals(BudgetAlertLevel.NEAR, result.alertLevel());
+        assertEquals(new BigDecimal("0.00"), result.exceededAmount());
+    }
+
+    @Test
+    @DisplayName("CA-22 / RN-07 / RN-08: un consumido mayor que el tope es EXCEEDED y el exceso es la diferencia")
+    void alertLevelExceededAboveCap() {
+        BudgetExecution result = executionOf("8000.00", "10000.00");
+
+        assertEquals(BudgetAlertLevel.EXCEEDED, result.alertLevel());
+        assertEquals(new BigDecimal("2000.00"), result.exceededAmount());
+    }
+
+    @Test
+    @DisplayName("RN-08: el exceso se devuelve con 2 decimales aunque el tope o el consumido no los traigan")
+    void exceededAmountHasTwoDecimals() {
+        BudgetExecution result = executionOf("8000", "8000.5");
+
+        assertEquals(BudgetAlertLevel.EXCEEDED, result.alertLevel());
+        assertEquals(new BigDecimal("0.50"), result.exceededAmount());
+    }
+
+    @Test
     @DisplayName("RN-15: el porcentaje se redondea a 2 decimales hacia arriba en la mitad")
     void percentageIsRoundedHalfUp() {
         Budget budget = buildBudget(10, 2026, "3.00");
@@ -322,7 +378,7 @@ class BudgetServiceImplTest {
     }
 
     @Test
-    @DisplayName("CA-23 / RN-17: getExecutions usa una sola consulta agrupada y devuelve una entrada por presupuesto")
+    @DisplayName("CA-23 / CA-25 / RN-17: getExecutions usa una sola consulta agrupada y cada entrada trae su propio nivel de alerta")
     void getExecutionsUsesGroupedQuery() {
         Budget food = buildBudgetOf(1L, 20L, "Alimentación", "400000.00");
         Budget gym = buildBudgetOf(2L, 21L, "Gimnasio y Deporte", "120000.00");
@@ -339,6 +395,8 @@ class BudgetServiceImplTest {
         assertEquals(new BigDecimal("8.75"), result.get(0).percentage());
         assertAmount("99000.00", result.get(1).consumedAmount());
         assertEquals(new BigDecimal("82.50"), result.get(1).percentage());
+        assertEquals(BudgetAlertLevel.OK, result.get(0).alertLevel());
+        assertEquals(BudgetAlertLevel.NEAR, result.get(1).alertLevel());
         verify(transactionRepository, never()).sumAmountByCategoryAndPeriod(any(), any(), any(), any());
     }
 
@@ -728,5 +786,13 @@ class BudgetServiceImplTest {
                 .year(year)
                 .capAmount(new BigDecimal(cap))
                 .build();
+    }
+
+    private BudgetExecution executionOf(String cap, String consumed) {
+        Budget budget = buildBudget(10, 2026, cap);
+        when(budgetRepository.findByIdAndAccessAccount_Id(BUDGET_ID, USER_ID)).thenReturn(Optional.of(budget));
+        when(transactionRepository.sumAmountByCategoryAndPeriod(eq(USER_ID), eq(CATEGORY_ID), any(), any()))
+                .thenReturn(new BigDecimal(consumed));
+        return service.getExecution(USER_ID, BUDGET_ID);
     }
 }

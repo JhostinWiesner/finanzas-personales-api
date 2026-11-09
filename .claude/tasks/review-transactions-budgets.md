@@ -15,7 +15,7 @@
 - [x] T02 — Movimientos paginados: configuración, servicio y controlador
 - [x] T03 — "Hoy" en America/Bogota para la fecha de los movimientos [P]
 - [x] T04 — Recurrentes filtrados por estado
-- [ ] T05 — Nivel de alerta y exceso en la ejecución de presupuestos [P]
+- [x] T05 — Nivel de alerta y exceso en la ejecución de presupuestos [P]
 - [ ] T06 — Postman: carpetas `2 - Movimientos` y `3 - Presupuestos`
 - [ ] T07 — Verificación final
 

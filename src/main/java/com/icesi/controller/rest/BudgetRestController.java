@@ -137,6 +137,7 @@ public class BudgetRestController {
     private BudgetExecutionResponse toResponse(BudgetExecution execution) {
         return new BudgetExecutionResponse(execution.budgetId(), execution.categoryId(),
                 execution.categoryName(), execution.month(), execution.year(), execution.capAmount(),
-                execution.consumedAmount(), execution.availableAmount(), execution.percentage());
+                execution.consumedAmount(), execution.availableAmount(), execution.percentage(),
+                execution.alertLevel().name(), execution.exceededAmount());
     }
 }
