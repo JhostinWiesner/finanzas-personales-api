@@ -6,7 +6,7 @@
 | Plan | [`plan/review-transactions-budgets.md`](../plan/review-transactions-budgets.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-review-transactions-budgets` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno para el código. T08 a T11 usan springdoc, `OpenApiConfig` y la tabla de `OpenApiDocsIntegrationTest` de la rama `feature/rest-docs`, que ya está unida a esta rama (merge `7338856`) hasta que Jhostin la una a `develop`. |
 
 ## Progreso
@@ -21,7 +21,7 @@
 - [x] T08 — Documentar con Swagger los movimientos y los recurrentes (11 operaciones)
 - [x] T09 — Documentar con Swagger los presupuestos (9 operaciones)
 - [x] T10 — Documentar con Swagger los reportes (4 operaciones)
-- [ ] T11 — Verificación final de la documentación (HU-05)
+- [x] T11 — Verificación final de la documentación (HU-05)
 
 **Orden.** T01 va primero. T02 y T04 requieren T01. T03 y T05 no dependen de ninguna otra tarea; para evitar conflictos en `TransactionServiceImpl`, T03 conviene hacerla después de T02. T06 requiere T02, T04 y T05.
 
@@ -378,13 +378,13 @@
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde, con los totales finales de `OpenApiDocsIntegrationTest` (57, 51, 6 y 12 etiquetas).
-- [ ] Colección de Postman completa ejecutada con newman sobre una base recién iniciada, sin cambios y sin fallos (CA-39, RN-16).
-- [ ] Arranque real: `./mvnw spring-boot:run`, abrir `/finanzas-personales/swagger-ui.html`, autorizarse con un token de `POST /rest/public/auth/login` y probar `GET /rest/transactions?type=G&size=2` y `GET /rest/budgets/execution`. En el listado de movimientos se ven `page`, `size` y `sort`.
-- [ ] El login y las pantallas del MVC siguen funcionando.
-- [ ] README: agregar la línea de Swagger (`/finanzas-personales/swagger-ui.html`) a la sección «Taller 4». Queda **sin commit**: el README lo sube la persona.
-- [ ] `AGENTS.md`: corregir las filas de `transactions`, `budgets` y `reports` (ya no están «pendientes de `rest-docs`» ni dependen del PR #23) y dejar al día la de `review-transactions-budgets`.
-- [ ] Informe `.claude/tasks/review-transactions-budgets-report.md`: bitácora de T08 a T11, resultado, trazabilidad de HU-05 y hallazgos.
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`.
+- [x] `./mvnw clean verify` en verde, con los totales finales de `OpenApiDocsIntegrationTest` (57, 51, 6 y 12 etiquetas).
+- [x] Colección de Postman completa ejecutada con newman sobre una base recién iniciada, sin cambios y sin fallos (CA-39, RN-16).
+- [x] Arranque real: `./mvnw spring-boot:run`, abrir `/finanzas-personales/swagger-ui.html`, autorizarse con un token de `POST /rest/public/auth/login` y probar `GET /rest/transactions?type=G&size=2` y `GET /rest/budgets/execution`. En el listado de movimientos se ven `page`, `size` y `sort`.
+- [x] El login y las pantallas del MVC siguen funcionando.
+- [x] README: agregar la línea de Swagger (`/finanzas-personales/swagger-ui.html`) a la sección «Taller 4». Queda **sin commit**: el README lo sube la persona.
+- [x] `AGENTS.md`: corregir las filas de `transactions`, `budgets` y `reports` (ya no están «pendientes de `rest-docs`» ni dependen del PR #23) y dejar al día la de `review-transactions-budgets`.
+- [x] Informe `.claude/tasks/review-transactions-budgets-report.md`: bitácora de T08 a T11, resultado, trazabilidad de HU-05 y hallazgos.
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`.
 
 **Commit:** `docs(review-transactions-budgets): close swagger documentation (review-transactions-budgets T11)`
