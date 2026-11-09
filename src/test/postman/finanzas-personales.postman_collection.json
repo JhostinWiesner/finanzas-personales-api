@@ -1662,7 +1662,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"Postman Err\",\n  \"initialBalance\": 0\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"Postman Err\",\n  \"initialBalance\": 0\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1968,7 +1968,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\",\n  \"initialBalance\": -1\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"X\",\n  \"initialBalance\": -1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2015,7 +2015,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\",\n  \"initialBalance\": 10.123\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"X\",\n  \"initialBalance\": 10.123\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2062,7 +2062,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"X\"\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"X\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2192,7 +2192,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountTypeId\": 1,\n  \"name\": \"Postman Err\",\n  \"status\": \"A\"\n}",
+                  "raw": "{\n  \"accountTypeId\": {{seedAccountTypeId}},\n  \"name\": \"Postman Err\",\n  \"status\": \"A\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3536,7 +3536,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3677,7 +3677,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 50000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3727,7 +3727,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3847,7 +3847,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual (actualizado)\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\",\n  \"status\": \"A\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3991,7 +3991,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 3,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedIncomeCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4038,7 +4038,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4085,7 +4085,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"2099-01-01\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4132,7 +4132,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": \"{{archivedAccountId}}\",\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": \"{{archivedAccountId}}\",\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4178,7 +4178,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{accountIdOtroUsuario}},\n  \"categoryId\": 2,\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{accountIdOtroUsuario}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"amount\": 45000.0,\n  \"date\": \"{{fechaDia10}}\",\n  \"description\": \"Taxi al campus\",\n  \"receiptImage\": \"taxi.jpg\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4500,7 +4500,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaOcurrencia}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4547,7 +4547,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": 2,\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
+                  "raw": "{\n  \"financialAccountId\": {{seedUserAccountId}},\n  \"categoryId\": {{seedExpenseCategoryId}},\n  \"name\": \"Transporte mensual\",\n  \"description\": \"Bus universitario\",\n  \"amount\": 99000.0,\n  \"frequency\": \"M\",\n  \"cutoffDate\": \"{{fechaOcurrencia}}\",\n  \"nextDate\": \"{{fechaSiguienteOcurrencia}}\",\n  \"status\": \"S\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6589,6 +6589,1396 @@
           }
         }
       ]
+    },
+    {
+      "name": "7 - Perfil",
+      "item": [
+        {
+          "name": "Casos felices",
+          "item": [
+            {
+              "name": "1 - Catálogo público de monedas (sin token)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Cada corrida de la carpeta usa una cuenta nueva: la API no borra cuentas y el correo debe ser único.",
+                      "pm.collectionVariables.set('profEmail', `perfil.${Date.now()}@u.icesi.edu.co`);",
+                      "pm.collectionVariables.set('profPassword', 'Clave12345');",
+                      "pm.collectionVariables.set('profNewPassword', 'Nueva12345');",
+                      "pm.collectionVariables.unset('profAccountId');",
+                      "pm.collectionVariables.set('tokenProfile', '');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('contiene COP, USD y EUR', () => pm.expect(b.map(c => c.code)).to.include.members(['COP', 'USD', 'EUR']));",
+                      "pm.test('cada moneda trae code, name y symbol', () => b.forEach(c => { pm.expect(c.code).to.be.a('string'); pm.expect(c.name).to.be.a('string'); pm.expect(c.symbol).to.be.a('string'); }));",
+                      "const otra = b.find(c => c.code !== 'COP');",
+                      "pm.test('hay una moneda distinta de COP', () => pm.expect(otra).to.exist);",
+                      "pm.collectionVariables.set('profCurrencyCode', otra.code);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/currencies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "currencies"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "2 - Catálogo público de programas académicos (sin token)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('al menos 5 programas con id y name', () => { pm.expect(b.length).to.be.at.least(5); b.forEach(p => { pm.expect(p.id).to.be.a('number'); pm.expect(p.name).to.be.a('string').and.not.empty; }); });",
+                      "pm.collectionVariables.set('profProgramId', b[0].id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/academic-programs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "academic-programs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "3 - Registrar una cuenta nueva",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const b = pm.response.json();",
+                      "pm.test('el perfil creado trae el correo enviado', () => pm.expect(b.email).to.eql(pm.collectionVariables.get('profEmail')));",
+                      "pm.test('rol USER únicamente', () => pm.expect(b.roles).to.eql(['USER']));",
+                      "pm.test('programa y moneda enviados', () => { pm.expect(b.academicProgramId).to.eql(Number(pm.collectionVariables.get('profProgramId'))); pm.expect(b.currencyCode).to.eql(pm.collectionVariables.get('profCurrencyCode')); });",
+                      "pm.test('el registro no devuelve token', () => pm.expect(b.accessToken).to.be.undefined);",
+                      "pm.test('no se expone contraseña ni hash', () => { const t = pm.response.text().toLowerCase(); pm.expect(t).to.not.include('password'); pm.expect(t).to.not.include('$2a$'); });",
+                      "pm.collectionVariables.set('profAccountId', b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{profEmail}}\",\n  \"fullName\": \"Persona de Perfil\",\n  \"password\": \"{{profPassword}}\",\n  \"confirmPassword\": \"{{profPassword}}\",\n  \"academicProgramId\": {{profProgramId}},\n  \"currencyCode\": \"{{profCurrencyCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4 - Preparar: iniciar sesión con la cuenta registrada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('accessToken presente', () => pm.expect(b.accessToken).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('tokenProfile', b.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{profEmail}}\",\n  \"password\": \"{{profPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Excepción documentada a «todos los logins van en 0 - Login»: esta cuenta la crea la propia carpeta, así que su login no puede existir antes. Guarda tokenProfile."
+              }
+            },
+            {
+              "name": "5 - Ver mi perfil (cuenta registrada)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('es la cuenta del token', () => { pm.expect(b.id).to.eql(Number(pm.collectionVariables.get('profAccountId'))); pm.expect(b.email).to.eql(pm.collectionVariables.get('profEmail')); });",
+                      "pm.test('trae fullName, registrationDate, roles, programa y moneda', () => { pm.expect(b.fullName).to.eql('Persona de Perfil'); pm.expect(b.registrationDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/); pm.expect(b.roles).to.eql(['USER']); pm.expect(b.academicProgramName).to.be.a('string'); pm.expect(b.currencyCode).to.eql(pm.collectionVariables.get('profCurrencyCode')); });",
+                      "pm.test('no se expone contraseña ni hash', () => { const t = pm.response.text().toLowerCase(); pm.expect(t).to.not.include('password'); pm.expect(t).to.not.include('$2a$'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "6 - Ver mi perfil (usuario semilla, solo lectura)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('es el usuario del token', () => { pm.expect(b.email).to.eql(pm.collectionVariables.get('userEmail')); pm.expect(b.roles).to.include('USER'); });",
+                      "pm.test('tiene programa y moneda', () => { pm.expect(b.academicProgramId).to.be.a('number'); pm.expect(b.currencyCode).to.be.a('string'); });",
+                      "pm.test('no se expone contraseña ni hash', () => { const t = pm.response.text().toLowerCase(); pm.expect(t).to.not.include('password'); pm.expect(t).to.not.include('$2a$'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "7 - Ver mi perfil (ADMIN semilla sin preferencias)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('es el admin del token con rol ADMIN', () => { pm.expect(b.email).to.eql(pm.collectionVariables.get('adminEmail')); pm.expect(b.roles).to.include('ADMIN'); });",
+                      "pm.test('programa y moneda nulos', () => { pm.expect(b.academicProgramId).to.be.null; pm.expect(b.currencyCode).to.be.null; });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8 - Actualizar nombre y foto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('nombre y foto nuevos', () => { pm.expect(b.fullName).to.eql('Persona Actualizada'); pm.expect(b.photo).to.eql('https://example.com/avatars/perfil.png'); });",
+                      "pm.test('el correo no cambia', () => pm.expect(b.email).to.eql(pm.collectionVariables.get('profEmail')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"  Persona Actualizada \",\n  \"photo\": \"https://example.com/avatars/perfil.png\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "9 - Verificar: el perfil refleja el cambio",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('nombre recortado y foto guardados', () => { pm.expect(b.fullName).to.eql('Persona Actualizada'); pm.expect(b.photo).to.eql('https://example.com/avatars/perfil.png'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10 - El correo no es editable y la foto se quita con null",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('el correo sigue siendo el original', () => pm.expect(b.email).to.eql(pm.collectionVariables.get('profEmail')));",
+                      "pm.test('la foto quedó vacía', () => pm.expect(b.photo).to.be.null);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Persona Actualizada\",\n  \"photo\": null,\n  \"email\": \"otro.correo@u.icesi.edu.co\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "11 - Cambiar moneda a COP y mantener el programa",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('moneda COP y programa conservado', () => { pm.expect(b.currencyCode).to.eql('COP'); pm.expect(b.academicProgramId).to.eql(Number(pm.collectionVariables.get('profProgramId'))); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "settings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"academicProgramId\": {{profProgramId}},\n  \"currencyCode\": \"cop\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "12 - Quitar el programa académico (null) y cambiar la moneda",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('programa vacío', () => { pm.expect(b.academicProgramId).to.be.null; pm.expect(b.academicProgramName).to.be.null; });",
+                      "pm.test('moneda actualizada', () => pm.expect(b.currencyCode).to.eql(pm.collectionVariables.get('profCurrencyCode')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "settings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"academicProgramId\": null,\n  \"currencyCode\": \"{{profCurrencyCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "13 - Cambiar mi contraseña",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                      "pm.test('sin cuerpo', () => pm.expect(pm.response.text()).to.eql(''));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{profPassword}}\",\n  \"newPassword\": \"{{profNewPassword}}\",\n  \"confirmPassword\": \"{{profNewPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "14 - Verificar: la contraseña anterior ya no sirve",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{profEmail}}\",\n  \"password\": \"{{profPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "15 - Verificar: la contraseña nueva inicia sesión",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('accessToken presente', () => pm.expect(b.accessToken).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('tokenProfile', b.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{profEmail}}\",\n  \"password\": \"{{profNewPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "16 - Limpieza: restaurar la contraseña original",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{profNewPassword}}\",\n  \"newPassword\": \"{{profPassword}}\",\n  \"confirmPassword\": \"{{profPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "La cuenta de prueba permanece en la base (la API no borra cuentas); termina con la contraseña original."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Casos de error",
+          "item": [
+            {
+              "name": "17 - Registro con correo fuera del dominio institucional",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const b = pm.response.json();",
+                      "pm.test('mensaje del servicio sobre el dominio', () => pm.expect(b.detail).to.include('dominio @u.icesi.edu.co o @icesi.edu.co'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"perfil.fuera.dominio@gmail.com\",\n  \"fullName\": \"Persona de Error\",\n  \"password\": \"Clave12345\",\n  \"confirmPassword\": \"Clave12345\",\n  \"academicProgramId\": null,\n  \"currencyCode\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "18 - Registro con un correo ya registrado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('mensaje de correo ya registrado', () => pm.expect(pm.response.json().detail).to.include('ya se encuentra registrado'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{profEmail}}\",\n  \"fullName\": \"Persona de Error\",\n  \"password\": \"Clave12345\",\n  \"confirmPassword\": \"Clave12345\",\n  \"academicProgramId\": null,\n  \"currencyCode\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "19 - Registro con confirmación de contraseña distinta",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('las contraseñas no coinciden', () => pm.expect(pm.response.json().detail).to.eql('Las contraseñas no coinciden.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"perfil.confirmacion@u.icesi.edu.co\",\n  \"fullName\": \"Persona de Error\",\n  \"password\": \"Clave12345\",\n  \"confirmPassword\": \"Otra12345\",\n  \"academicProgramId\": null,\n  \"currencyCode\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "20 - Registro con contraseña débil",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('mensaje de la política de contraseña', () => pm.expect(pm.response.json().detail).to.include('al menos 8 caracteres'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"perfil.debil@u.icesi.edu.co\",\n  \"fullName\": \"Persona de Error\",\n  \"password\": \"abc\",\n  \"confirmPassword\": \"abc\",\n  \"academicProgramId\": null,\n  \"currencyCode\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "21 - Registro con campos vacíos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const e = pm.response.json().errors;",
+                      "pm.test('un mensaje por campo obligatorio', () => pm.expect(Object.keys(e)).to.have.members(['email', 'fullName', 'password', 'confirmPassword']));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "22 - Registro con una moneda inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/public/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "public",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"perfil.moneda@u.icesi.edu.co\",\n  \"fullName\": \"Persona de Error\",\n  \"password\": \"Clave12345\",\n  \"confirmPassword\": \"Clave12345\",\n  \"academicProgramId\": null,\n  \"currencyCode\": \"ZZZ\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "23 - Ver mi perfil sin token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('sin cuerpo', () => pm.expect(pm.response.text()).to.eql(''));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "24 - Ver mi perfil con token alterado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenUser}}x"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "25 - Actualizar perfil con el nombre en blanco",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('error en fullName', () => pm.expect(pm.response.json().errors.fullName).to.eql('El nombre completo es obligatorio.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"   \",\n  \"photo\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "26 - Actualizar perfil con una foto que no es URL",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('error en photo', () => pm.expect(pm.response.json().errors.photo).to.eql('La foto debe ser una URL http o https.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Persona Actualizada\",\n  \"photo\": \"laura.png\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "27 - Preferencias con una moneda inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "settings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"academicProgramId\": null,\n  \"currencyCode\": \"ZZZ\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "28 - Preferencias de un ADMIN sin rol USER",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('mensaje del servicio sobre el rol USER', () => pm.expect(pm.response.json().detail).to.include(\"rol 'USER'\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/settings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "settings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"academicProgramId\": null,\n  \"currencyCode\": \"COP\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "29 - Cambiar contraseña con la actual incorrecta",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('mensaje de contraseña actual incorrecta', () => pm.expect(pm.response.json().detail).to.include('contrasena actual es incorrecta'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"Incorrecta1\",\n  \"newPassword\": \"Nueva12345\",\n  \"confirmPassword\": \"Nueva12345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "30 - Cambiar contraseña con confirmación distinta",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('las contraseñas no coinciden', () => pm.expect(pm.response.json().detail).to.eql('Las contraseñas no coinciden.'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{profPassword}}\",\n  \"newPassword\": \"Nueva12345\",\n  \"confirmPassword\": \"Distinta123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "31 - Cambiar contraseña por la misma contraseña",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('debe ser diferente a la anterior', () => pm.expect(pm.response.json().detail).to.include('diferente a la anterior'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenProfile}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/me/password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "me",
+                    "password"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{profPassword}}\",\n  \"newPassword\": \"{{profPassword}}\",\n  \"confirmPassword\": \"{{profPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -6789,6 +8179,10 @@
       "value": "1"
     },
     {
+      "key": "seedExpenseCategoryId",
+      "value": "2"
+    },
+    {
       "key": "seedTransportCategoryId",
       "value": "2",
       "type": "string"
@@ -6812,6 +8206,45 @@
       "key": "repTransactionId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "profEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profNewPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profAccountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenProfile",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profProgramId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profCurrencyCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "repFechaHoy",
+      "value": ""
     }
   ]
 }

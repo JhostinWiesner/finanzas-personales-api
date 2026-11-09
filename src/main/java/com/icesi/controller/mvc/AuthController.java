@@ -1,6 +1,7 @@
 package com.icesi.controller.mvc;
 
 import com.icesi.dto.RegisterForm;
+import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
@@ -71,7 +72,7 @@ public class AuthController {
             redirectAttributes.addFlashAttribute("successMessage", "Cuenta creada. Ya puedes iniciar sesión.");
             return "redirect:/mvc/auth/login";
 
-        } catch (ValidationException | EntityNotFoundException e) {
+        } catch (ValidationException | ConflictException | EntityNotFoundException e) {
             form.setPassword(null);
             form.setConfirmPassword(null);
             redirectAttributes.addFlashAttribute("form", form);

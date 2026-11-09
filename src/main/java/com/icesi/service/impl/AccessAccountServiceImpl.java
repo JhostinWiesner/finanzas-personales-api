@@ -1,5 +1,6 @@
 package com.icesi.service.impl;
 
+import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
@@ -45,7 +46,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         }
         validateEmail(account.getEmail());
         if (accessAccountRepository.existsByEmail(account.getEmail().trim().toLowerCase())) {
-            throw new ValidationException("El correo ya se encuentra registrado: " + account.getEmail());
+            throw new ConflictException("El correo ya se encuentra registrado: " + account.getEmail());
         }
         if (account.getFullName() == null || account.getFullName().trim().isEmpty()) {
             throw new ValidationException("El nombre completo es obligatorio.");
@@ -194,6 +195,17 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
             existing.setPhoto(accountDetails.getPhoto());
         }
 
+        return accessAccountRepository.save(existing);
+    }
+
+    @Override
+    public AccessAccount updateProfile(Long id, String fullName, String photo) {
+        AccessAccount existing = findById(id);
+        if (fullName == null || fullName.trim().isEmpty()) {
+            throw new ValidationException("El nombre completo es obligatorio.");
+        }
+        existing.setFullName(fullName.trim());
+        existing.setPhoto(photo == null || photo.trim().isEmpty() ? null : photo.trim());
         return accessAccountRepository.save(existing);
     }
 

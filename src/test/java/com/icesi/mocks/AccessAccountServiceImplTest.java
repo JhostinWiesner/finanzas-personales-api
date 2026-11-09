@@ -1,5 +1,6 @@
 package com.icesi.mocks;
 
+import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
@@ -187,17 +188,19 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("Falla si el correo ya existe")
+        @DisplayName("RN-18 / CA-08: falla con ConflictException si el correo ya existe, sin guardar nada")
         void testRegisterEmailAlreadyExists() {
             AccessAccount input = AccessAccount.builder()
-                    .email("existente@u.icesi.edu.co")
+                    .email("Existente@U.icesi.edu.co ")
                     .fullName("Existente")
                     .build();
             when(accessAccountRepository.existsByEmail("existente@u.icesi.edu.co")).thenReturn(true);
 
-            ValidationException ex = assertThrows(ValidationException.class,
+            ConflictException ex = assertThrows(ConflictException.class,
                     () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
             assertTrue(ex.getMessage().contains("ya se encuentra registrado"));
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+            verify(userSettingsRepository, never()).save(any(UserSettings.class));
         }
 
         @Test
@@ -585,6 +588,64 @@ class AccessAccountServiceImplTest {
 
             ValidationException ex = assertThrows(ValidationException.class, () -> service.updateAccount(100L, details));
             assertTrue(ex.getMessage().contains("ya se encuentra en uso"));
+        }
+
+        @Test
+        @DisplayName("CA-22 / RN-09: updateProfile guarda nombre y foto recortados y no toca el correo")
+        void testUpdateProfileSuccess() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount updated = service.updateProfile(100L, "  Juan Nuevo  ", " https://cdn.icesi.edu.co/foto.png ");
+
+            assertEquals("Juan Nuevo", updated.getFullName());
+            assertEquals("https://cdn.icesi.edu.co/foto.png", updated.getPhoto());
+            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            verify(accessAccountRepository, never()).existsByEmail(any());
+        }
+
+        @Test
+        @DisplayName("CA-46 / RN-12: updateProfile con foto nula quita la foto")
+        void testUpdateProfileNullPhotoClearsPhoto() {
+            baseAccount.setPhoto("https://cdn.icesi.edu.co/vieja.png");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount updated = service.updateProfile(100L, "Juan", null);
+
+            assertNull(updated.getPhoto());
+        }
+
+        @Test
+        @DisplayName("CA-46 / RN-12: updateProfile con foto en blanco quita la foto")
+        void testUpdateProfileBlankPhotoClearsPhoto() {
+            baseAccount.setPhoto("https://cdn.icesi.edu.co/vieja.png");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount updated = service.updateProfile(100L, "Juan", "   ");
+
+            assertNull(updated.getPhoto());
+        }
+
+        @Test
+        @DisplayName("CA-24: updateProfile rechaza un nombre nulo o en blanco sin guardar")
+        void testUpdateProfileBlankFullName() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.updateProfile(100L, null, "https://x.co/f.png"));
+            assertThrows(ValidationException.class, () -> service.updateProfile(100L, "   ", "https://x.co/f.png"));
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+            assertEquals("Juan Jose Aponza", baseAccount.getFullName());
+        }
+
+        @Test
+        @DisplayName("RN-01: updateProfile con una cuenta inexistente lanza EntityNotFoundException")
+        void testUpdateProfileUnknownAccount() {
+            when(accessAccountRepository.findById(999L)).thenReturn(Optional.empty());
+
+            assertThrows(EntityNotFoundException.class, () -> service.updateProfile(999L, "Juan", null));
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
         }
 
         @Test

@@ -51,6 +51,12 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 **Decidido** (clarificación de `auth-jwt`, 2026-11-05): el autorregistro (`POST /rest/public/auth/register`), el perfil propio (`/rest/me`: nombre, contraseña, moneda, programa académico) y las preferencias (`/rest/me/settings`) van en la API, en el feature `user-profile`. Habrá dos logins y dos registros: el del MVC y el de la API.
 
+**Decidido por el equipo** (revisión contra el enunciado, 2026-11-09), no reabrir:
+
+- **RF9:** se aceptan los dominios `@u.icesi.edu.co` (estudiantes) y `@icesi.edu.co` (colaboradores), aunque el enunciado nombra solo el primero.
+- **RF12:** una categoría global solo se elimina si no tiene usos; si los tiene, el `DELETE` responde 409. No se agrega un estado de "retirada" al modelo.
+- **MVC (RF1, RF6 y la parte de restablecer contraseña de RF7):** queda en espera; el foco es la API.
+
 ## Backlog de features (slugs SDD)
 
 | Slug | Contenido | Responsable | Depende de |
