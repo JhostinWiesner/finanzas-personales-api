@@ -6,12 +6,15 @@ import com.icesi.model.Permission;
 import com.icesi.model.Role;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IReportService;
+import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
 import com.icesi.service.result.IncomeExpenseComparison;
 import com.icesi.service.result.MonthlyIncomeExpense;
 import com.icesi.service.result.MonthlySavings;
+import com.icesi.service.result.MonthlySummary;
 import com.icesi.service.result.SavingsEvolution;
+import com.icesi.service.result.UpcomingDebt;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -47,6 +51,7 @@ class ReportRestControllerTest {
 
     private static final Long USER_ID = 2L;
     private static final String BASE = "/rest/reports";
+    private static final String SUMMARY = BASE + "/monthly-summary";
     private static final String DISTRIBUTION = BASE + "/expenses-by-category";
     private static final String COMPARISON = BASE + "/income-vs-expenses";
     private static final String EVOLUTION = BASE + "/savings-evolution";
@@ -57,6 +62,49 @@ class ReportRestControllerTest {
 
     @MockitoBean
     private IReportService reportService;
+
+    @Test
+    @DisplayName("CA-01 / CA-02 / CA-03 / RN-10: GET monthly-summary responde 200 con totales, presupuestos y deudas")
+    void summaryReturns200() throws Exception {
+        when(reportService.getMonthlySummary(USER_ID)).thenReturn(new MonthlySummary(11, 2026,
+                new BigDecimal("900000.00"), new BigDecimal("350000.50"), new BigDecimal("549999.50"),
+                List.of(new BudgetExecution(5L, 1L, "Alimentación", 11, 2026, new BigDecimal("300000.00"),
+                        new BigDecimal("120000.00"), new BigDecimal("180000.00"), new BigDecimal("40.00"))),
+                List.of(new UpcomingDebt(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15),
+                        new BigDecimal("50000.00")))));
+
+        mockMvc.perform(get(SUMMARY).with(usuario("FINANCE_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month").value(11))
+                .andExpect(jsonPath("$.year").value(2026))
+                .andExpect(jsonPath("$.budgets.length()").value(1))
+                .andExpect(jsonPath("$.budgets[0].budgetId").value(5))
+                .andExpect(jsonPath("$.budgets[0].categoryName").value("Alimentación"))
+                .andExpect(jsonPath("$.upcomingDebts.length()").value(1))
+                .andExpect(jsonPath("$.upcomingDebts[0].debtId").value(1))
+                .andExpect(jsonPath("$.upcomingDebts[0].counterparty").value("Carlos Ruiz"))
+                .andExpect(jsonPath("$.upcomingDebts[0].type").value("D"))
+                .andExpect(jsonPath("$.upcomingDebts[0].dueDate").value("2026-10-15"))
+                .andExpect(content().string(containsString("\"totalIncome\":900000.00")))
+                .andExpect(content().string(containsString("\"balance\":549999.50")))
+                .andExpect(content().string(containsString("\"percentage\":40.00")))
+                .andExpect(content().string(containsString("\"pendingAmount\":50000.00")));
+
+        verify(reportService).getMonthlySummary(USER_ID);
+    }
+
+    @Test
+    @DisplayName("CA-05: GET monthly-summary sin datos responde 200 con totales 0.00 y listas vacías")
+    void summaryWithoutDataReturns200() throws Exception {
+        when(reportService.getMonthlySummary(USER_ID)).thenReturn(new MonthlySummary(11, 2026,
+                new BigDecimal("0.00"), new BigDecimal("0.00"), new BigDecimal("0.00"), List.of(), List.of()));
+
+        mockMvc.perform(get(SUMMARY).with(usuario("FINANCE_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.budgets.length()").value(0))
+                .andExpect(jsonPath("$.upcomingDebts.length()").value(0))
+                .andExpect(content().string(containsString("\"totalExpense\":0.00")));
+    }
 
     @Test
     @DisplayName("CA-09 / RN-10: GET expenses-by-category responde 200 con el total y las categorías con 2 decimales")
@@ -216,7 +264,7 @@ class ReportRestControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {DISTRIBUTION, COMPARISON, EVOLUTION})
+    @ValueSource(strings = {SUMMARY, DISTRIBUTION, COMPARISON, EVOLUTION})
     @DisplayName("CA-07: GET de un reporte sin token responde 401")
     void reportWithoutTokenReturns401(String path) throws Exception {
         mockMvc.perform(get(path))
@@ -226,7 +274,7 @@ class ReportRestControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {DISTRIBUTION, COMPARISON, EVOLUTION})
+    @ValueSource(strings = {SUMMARY, DISTRIBUTION, COMPARISON, EVOLUTION})
     @DisplayName("CA-08: GET de un reporte sin FINANCE_READ responde 403 sin llamar al servicio")
     void reportWithoutFinanceReadReturns403(String path) throws Exception {
         mockMvc.perform(get(path).with(usuario("FINANCE_WRITE")))

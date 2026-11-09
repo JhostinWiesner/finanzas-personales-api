@@ -2,6 +2,7 @@ package com.icesi.controller.rest;
 
 import com.icesi.dto.response.ExpenseDistributionResponse;
 import com.icesi.dto.response.IncomeExpenseComparisonResponse;
+import com.icesi.dto.response.MonthlySummaryResponse;
 import com.icesi.dto.response.SavingsEvolutionResponse;
 import com.icesi.mapper.ReportMapper;
 import com.icesi.security.SecurityUser;
@@ -22,6 +23,12 @@ public class ReportRestController {
 
     private final IReportService reportService;
     private final ReportMapper reportMapper;
+
+    @GetMapping("/monthly-summary")
+    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    public ResponseEntity<MonthlySummaryResponse> getMonthlySummary(@AuthenticationPrincipal SecurityUser user) {
+        return ResponseEntity.ok(reportMapper.toResponse(reportService.getMonthlySummary(user.getId())));
+    }
 
     @GetMapping("/expenses-by-category")
     @PreAuthorize("hasAuthority('FINANCE_READ')")
