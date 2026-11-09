@@ -23,8 +23,8 @@ Orden y paralelismo: T01 (repositorios) → {consolidado: T02 → T03 → T04} y
 - [x] T08 — Servicio de programas académicos: `create`, `update`, `delete` [P]
 - [x] T09 — DTO y mapper de programas académicos
 - [x] T10 — Controladores de programas académicos (E6–E9)
-- [ ] T11 — Postman: consolidado en `1 - Cuentas y categorías`
-- [ ] T12 — Postman: catálogos en `7 - Perfil`
+- [x] T11 — Postman: consolidado en `1 - Cuentas y categorías`
+- [x] T12 — Postman: catálogos en `7 - Perfil`
 - [ ] T13 — Verificación final
 
 ---
