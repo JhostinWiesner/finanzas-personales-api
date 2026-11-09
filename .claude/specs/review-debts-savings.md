@@ -56,7 +56,7 @@ Como equipo quiero ejecutar M5/M6 desde login y comprobar estados, pertenencia, 
 |-------|--------|
 | RN-01: resumen privado de saldos pendientes D/A, no montos originales ni suma de otras personas | RF22 solicitado; saldo definido en modeloM5 |
 | RN-02: vencidas antes de hoy; próximas desde hoy hasta30 días inclusive | reports CA-03/04, sin reabrir esa ventana |
-| RN-03: restante no negativo y cuota mensual calculada, no persistida | RF25; fórmula pendiente C-01 |
+| RN-03: restante no negativo y cuota mensual calculada, no persistida | RF25; C-01 resuelta por Juan José (meses completos, null vencida) |
 | RN-04: nombre visible de cada participante en progreso, sin datos sensibles | RF28 solicitado |
 | RN-05: actor puede retirarse, propietario no; aportes e historial conservados | RF30 solicitado y decisiones previas C-02/C-02b |
 | RN-06: solo planesA admiten cambios de membresía; no se añaden fondos, reactivaciones ni cierres automáticos | savings-plans RN-09..15 |

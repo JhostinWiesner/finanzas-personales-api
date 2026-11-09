@@ -1,5 +1,9 @@
 # Preparación de Postman: deudas y abonos
 
+## Adición RF22 — revisión del 2026-11-09
+
+Nombrar esta carpeta `4 - Deudas`, con Casos felices/errores y variables prefijadas `debt*`. Agregar GET `{{baseUrl}}/rest/debts/summary` con bearer de Laura: totalOwed/totalReceivable descontando abonos y excluyendo cerradas; overdueDebts para fecha anterior a hoy Bogotá, upcomingDebts entre hoy y hoy+30 inclusive. Probar hoy+31 fuera de listas pero incluido en total pendiente; deudas ajenas nunca aparecen. Verificar cero/listas vacías con una cuenta propia sin deudas, 401 sin bearer y403 sin FINANCE_READ. Este request no requiere body ni cambia datos.
+
 Estado: guía preparada; exportación desde workspace y Collection Runner pendientes. T08 no se considera completada con esta guía.
 
 Agregar la carpeta `Deudas` a la colección compartida `Finanzas Personales API`, después de `0 - Login`. No editar a mano el JSON exportado ni modificar las carpetas ajenas.

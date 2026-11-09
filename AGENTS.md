@@ -100,3 +100,5 @@ Cada documento lleva un estado en su encabezado (`Borrador` → `Clarificada` / 
 - Mantén este índice al día cuando agregues o elimines archivos en `.claude/`.
 
 Informe de revisión: [review-debts-savings-report](.claude/tasks/review-debts-savings-report.md).
+
+Guías pendientes de exportación/Runner: [deudas](.claude/tasks/debts-postman.md) y [planes](.claude/tasks/savings-plans-postman.md).

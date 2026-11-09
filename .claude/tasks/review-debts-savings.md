@@ -6,7 +6,7 @@
 | Plan | [review-debts-savings](../plan/review-debts-savings.md) |
 | Spec | [review-debts-savings](../specs/review-debts-savings.md) |
 | Rama | feature/rest-review-debts-savings |
-| Estado | En curso — C-01 resuelta, implementación autorizada |
+| Estado | T01–T03 completos; T04 preparado; T05 técnico verificado y cierre integral pendiente de Postman |
 | Fecha | 2026-11-09 |
 
 ## Progreso
@@ -19,7 +19,7 @@
 
 ## T01 — Resumen (HU-01, CA-01..04)
 
-Modificar repository/IDebtRepository.java, service/IDebtService.java, service/impl/DebtServiceImpl.java y controller/rest/DebtRestController.java. Crear repository/projection/DebtSummaryTotals.java, service/result/DebtSummary.java y dto/response/DebtSummaryResponse.java. Reutilizar UpcomingDebt existente. Extender tests repository/DebtRepositoryTest.java, mocks/DebtServiceImplTest.java y controller/rest/DebtRestControllerTest.java; nuevo controller/rest/DebtSummaryRestControllerTest.java y repository/DebtSummaryConcurrencyTest.java para aislamiento/instantánea si requiere coordinación.
+Modificar repository/IDebtRepository.java, service/IDebtService.java, service/impl/DebtServiceImpl.java y controller/rest/DebtRestController.java. Crear repository/projection/DebtSummaryTotals.java, service/result/DebtSummary.java y dto/response/DebtSummaryResponse.java. Reutilizar UpcomingDebt existente. Extender tests repository/DebtRepositoryTest.java, mocks/DebtServiceImplTest.java y controller/rest/DebtRestControllerTest.java; nuevo controller/rest/DebtSummaryRestControllerTest.java y extender repository/DebtPaymentConcurrencyTest.java para aislamiento/instantánea reutilizando su fixture.
 
 Escribir pruebas de campos/ruta ausentes y observar RED; implementar agregados/filtro actor/ventanas/instantánea; comprobar tiposD/A, cero, abonosmúltiples, cerradas, ajenos, JWT401/403. Ejecutar `.\mvnw.cmd clean test`.
 

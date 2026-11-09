@@ -146,3 +146,10 @@ finanzas-personales/
 - En Tomcat, definir `JWT_SECRET` (Base64, ≥ 256 bits) en `bin/setenv.sh`; si no, se usa la clave de desarrollo de `application.properties`.
 - Perfil `dev` vía `bin/setenv.sh`: `JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"`. H2 pierde los datos al reiniciar Tomcat.
 - URL base de la API desplegada: `http://192.168.131.26:8082/finanzas-personales/rest`.
+
+## Revisión M5/M6 — 2026-11-09
+
+- M5: GET `/rest/debts/summary` requiere FINANCE_READ y devuelve totalOwed/totalReceivable netos de abonos, overdueDebts y upcomingDebts (hoy hasta30 días inclusive), siempre propios. Reutiliza UpcomingDebt y agregados SQL; lectura REPEATABLE_READ para totales/listas coherentes.
+- M6: progreso conserva contrato previo y añade remainingAmount y monthlyRequired; participantes incluyen participantName. Cuota = restante/max(1,meses completos restantes), CEILING a2decimales; null si la fecha venció. Progreso con REPEATABLE_READ para metas/agregados consistentes.
+- RF30: PATCH `/rest/savings-plans/{planId}/participants/me/withdraw` permite salida propia de miembro accepted en planA, idempotente mientras el plan esté activo. Propietario no se retira. Usa el mismo lock de plan que aportes y conserva historial/aportes y acceso de autor. La administración de terceros sigue exclusiva del propietario.
+- Trazabilidad: `.claude/specs/review-debts-savings.md`, plan/tasks/report del mismo slug. Postman4/5 preparado, exportación/Runner pendientes de acceso o autorización alternativa; no afirmar entrega integral por la suite automatizada.
