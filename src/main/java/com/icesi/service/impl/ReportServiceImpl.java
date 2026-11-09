@@ -1,18 +1,24 @@
 package com.icesi.service.impl;
 
 import com.icesi.exception.ValidationException;
+import com.icesi.repository.IDebtRepository;
 import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryExpenseTotal;
 import com.icesi.repository.projection.MonthAmountTotal;
 import com.icesi.repository.projection.MonthTypeAmountTotal;
+import com.icesi.repository.projection.UpcomingDebtView;
+import com.icesi.service.IBudgetService;
 import com.icesi.service.IReportService;
+import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
 import com.icesi.service.result.IncomeExpenseComparison;
 import com.icesi.service.result.MonthlyIncomeExpense;
+import com.icesi.service.result.MonthlySummary;
 import com.icesi.service.result.MonthlySavings;
 import com.icesi.service.result.SavingsEvolution;
+import com.icesi.service.result.UpcomingDebt;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +41,7 @@ public class ReportServiceImpl implements IReportService {
 
     private static final Character INCOME = 'I';
     private static final Character EXPENSE = 'G';
+    private static final int UPCOMING_DEBT_DAYS = 30;
     private static final int MONTHS_PER_YEAR = 12;
     private static final int MIN_MONTH = 1;
     private static final int MAX_MONTH = 12;
@@ -47,6 +54,28 @@ public class ReportServiceImpl implements IReportService {
 
     private final ITransactionRepository transactionRepository;
     private final IPlanContributionRepository contributionRepository;
+    private final IDebtRepository debtRepository;
+    private final IBudgetService budgetService;
+
+    @Override
+    public MonthlySummary getMonthlySummary(Long accessAccountId) {
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        YearMonth period = YearMonth.from(today);
+        LocalDate from = period.atDay(1);
+        LocalDate to = period.atEndOfMonth();
+
+        BigDecimal income = scaled(transactionRepository.sumAmountByTypeAndPeriod(accessAccountId, INCOME, from, to));
+        BigDecimal expense = scaled(transactionRepository.sumAmountByTypeAndPeriod(accessAccountId, EXPENSE, from, to));
+        List<BudgetExecution> budgets = budgetService.getExecutions(
+                accessAccountId, period.getMonthValue(), period.getYear());
+        List<UpcomingDebt> upcomingDebts = debtRepository
+                .findPendingDueUntil(accessAccountId, today.plusDays(UPCOMING_DEBT_DAYS)).stream()
+                .map(this::toUpcomingDebt)
+                .toList();
+
+        return new MonthlySummary(period.getMonthValue(), period.getYear(), income, expense,
+                income.subtract(expense), budgets, upcomingDebts);
+    }
 
     @Override
     public ExpenseDistribution getExpenseDistribution(Long accessAccountId, Integer month, Integer year) {
@@ -112,6 +141,15 @@ public class ReportServiceImpl implements IReportService {
             months.add(new MonthlySavings(month, contributed, accumulated));
         }
         return new SavingsEvolution(resolvedYear, months);
+    }
+
+    private UpcomingDebt toUpcomingDebt(UpcomingDebtView view) {
+        return new UpcomingDebt(view.getDebtId(), view.getCounterparty(), view.getType(), view.getDueDate(),
+                view.getPendingAmount());
+    }
+
+    private BigDecimal scaled(BigDecimal amount) {
+        return amount.setScale(AMOUNT_SCALE, RoundingMode.HALF_UP);
     }
 
     private int resolveYear(Integer year) {

@@ -1,18 +1,24 @@
 package com.icesi.mocks;
 
 import com.icesi.exception.ValidationException;
+import com.icesi.repository.IDebtRepository;
 import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryExpenseTotal;
 import com.icesi.repository.projection.MonthAmountTotal;
 import com.icesi.repository.projection.MonthTypeAmountTotal;
+import com.icesi.repository.projection.UpcomingDebtView;
+import com.icesi.service.IBudgetService;
 import com.icesi.service.impl.ReportServiceImpl;
+import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.CategoryExpense;
 import com.icesi.service.result.ExpenseDistribution;
 import com.icesi.service.result.IncomeExpenseComparison;
 import com.icesi.service.result.MonthlyIncomeExpense;
+import com.icesi.service.result.MonthlySummary;
 import com.icesi.service.result.MonthlySavings;
 import com.icesi.service.result.SavingsEvolution;
+import com.icesi.service.result.UpcomingDebt;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +53,86 @@ class ReportServiceImplTest {
 
     @Mock private ITransactionRepository transactionRepository;
     @Mock private IPlanContributionRepository contributionRepository;
+    @Mock private IDebtRepository debtRepository;
+    @Mock private IBudgetService budgetService;
     @InjectMocks private ReportServiceImpl service;
+
+    @Test
+    @DisplayName("CA-01 / RN-03 / RN-09: el resumen suma ingresos y gastos del mes en curso y calcula el balance")
+    void summaryComputesTotalsForCurrentMonth() {
+        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        LocalDate from = current.atDay(1);
+        LocalDate to = current.atEndOfMonth();
+        when(transactionRepository.sumAmountByTypeAndPeriod(USER_ID, 'I', from, to)).thenReturn(amount("900000.00"));
+        when(transactionRepository.sumAmountByTypeAndPeriod(USER_ID, 'G', from, to)).thenReturn(amount("350000.50"));
+        when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(List.of());
+        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.now(BUSINESS_ZONE).plusDays(30)))
+                .thenReturn(List.of());
+
+        MonthlySummary result = service.getMonthlySummary(USER_ID);
+
+        assertEquals(current.getMonthValue(), result.month());
+        assertEquals(current.getYear(), result.year());
+        assertEquals(new BigDecimal("900000.00"), result.totalIncome());
+        assertEquals(new BigDecimal("350000.50"), result.totalExpense());
+        assertEquals(new BigDecimal("549999.50"), result.balance());
+    }
+
+    @Test
+    @DisplayName("CA-02 / RN-07: el resumen delega el estado de los presupuestos en IBudgetService con el mes en curso")
+    void summaryDelegatesBudgets() {
+        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        List<BudgetExecution> executions = List.of(new BudgetExecution(5L, 1L, "Alimentación",
+                current.getMonthValue(), current.getYear(), amount("300000.00"), amount("120000.00"),
+                amount("180000.00"), amount("40.00")));
+        stubTotals(current, "0.00", "0.00");
+        when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(executions);
+        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.now(BUSINESS_ZONE).plusDays(30)))
+                .thenReturn(List.of());
+
+        MonthlySummary result = service.getMonthlySummary(USER_ID);
+
+        assertEquals(executions, result.budgets());
+        verify(budgetService).getExecutions(USER_ID, current.getMonthValue(), current.getYear());
+    }
+
+    @Test
+    @DisplayName("CA-03 / CA-04 / RN-08: el resumen pide las deudas hasta hoy + 30 días y las mapea en el mismo orden")
+    void summaryRequestsDebtsUntilThirtyDays() {
+        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        LocalDate limit = LocalDate.now(BUSINESS_ZONE).plusDays(30);
+        stubTotals(current, "0.00", "0.00");
+        when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(List.of());
+        when(debtRepository.findPendingDueUntil(USER_ID, limit)).thenReturn(List.of(
+                new DebtRow(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15), amount("50000.00")),
+                new DebtRow(3L, "Ana Gómez", 'A', LocalDate.of(2026, 11, 20), amount("120000.00"))));
+
+        MonthlySummary result = service.getMonthlySummary(USER_ID);
+
+        assertEquals(List.of(
+                new UpcomingDebt(1L, "Carlos Ruiz", 'D', LocalDate.of(2026, 10, 15), amount("50000.00")),
+                new UpcomingDebt(3L, "Ana Gómez", 'A', LocalDate.of(2026, 11, 20), amount("120000.00"))),
+                result.upcomingDebts());
+        verify(debtRepository).findPendingDueUntil(USER_ID, limit);
+    }
+
+    @Test
+    @DisplayName("CA-05 / RN-10: el resumen sin datos devuelve totales 0.00 y listas vacías")
+    void summaryWithoutData() {
+        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        stubTotals(current, "0", "0");
+        when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(List.of());
+        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.now(BUSINESS_ZONE).plusDays(30)))
+                .thenReturn(List.of());
+
+        MonthlySummary result = service.getMonthlySummary(USER_ID);
+
+        assertEquals(new BigDecimal("0.00"), result.totalIncome());
+        assertEquals(new BigDecimal("0.00"), result.totalExpense());
+        assertEquals(new BigDecimal("0.00"), result.balance());
+        assertTrue(result.budgets().isEmpty());
+        assertTrue(result.upcomingDebts().isEmpty());
+    }
 
     @Test
     @DisplayName("CA-09 / CA-10 / RN-04: distribución con total, porcentajes de 2 decimales y orden por total y nombre")
@@ -274,6 +359,13 @@ class ReportServiceImplTest {
         verifyNoInteractions(contributionRepository);
     }
 
+    private void stubTotals(YearMonth period, String income, String expense) {
+        when(transactionRepository.sumAmountByTypeAndPeriod(USER_ID, 'I', period.atDay(1), period.atEndOfMonth()))
+                .thenReturn(amount(income));
+        when(transactionRepository.sumAmountByTypeAndPeriod(USER_ID, 'G', period.atDay(1), period.atEndOfMonth()))
+                .thenReturn(amount(expense));
+    }
+
     private static BigDecimal amount(String value) {
         return new BigDecimal(value);
     }
@@ -284,6 +376,10 @@ class ReportServiceImplTest {
 
     private record CategoryRow(Long getCategoryId, String getCategoryName, BigDecimal getTotal)
             implements CategoryExpenseTotal {
+    }
+
+    private record DebtRow(Long getDebtId, String getCounterparty, Character getType, LocalDate getDueDate,
+                           BigDecimal getPendingAmount) implements UpcomingDebtView {
     }
 
     private record MonthRow(Integer getMonth, BigDecimal getTotal) implements MonthAmountTotal {
