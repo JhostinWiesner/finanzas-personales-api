@@ -10,7 +10,6 @@ import com.icesi.mapper.FinancialAccountMapper;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IBalanceService;
 import com.icesi.service.IFinancialAccountService;
-import com.icesi.service.result.AccountBalance;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -92,8 +91,6 @@ public class FinancialAccountRestController {
     @PreAuthorize("hasAuthority('FINANCE_READ')")
     public ResponseEntity<AccountBalanceResponse> getBalance(@AuthenticationPrincipal SecurityUser user,
                                                              @PathVariable Long id) {
-        AccountBalance balance = balanceService.getBalance(user.getId(), id);
-        return ResponseEntity.ok(new AccountBalanceResponse(balance.accountId(), balance.initialBalance(),
-                balance.transactionsNet(), balance.activeContributions(), balance.currentBalance()));
+        return ResponseEntity.ok(balanceMapper.toResponse(balanceService.getBalance(user.getId(), id)));
     }
 }

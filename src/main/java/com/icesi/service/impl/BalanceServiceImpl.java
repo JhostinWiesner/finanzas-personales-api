@@ -33,11 +33,7 @@ public class BalanceServiceImpl implements IBalanceService {
         FinancialAccount account = accountRepository.findByIdAndAccessAccount_Id(accountId, accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Cuenta financiera con ID " + accountId + " no encontrada."));
-        BigDecimal initial = scale(account.getInitialBalance());
-        BigDecimal net = scale(transactionRepository.sumSignedAmountByAccount(accountId));
-        BigDecimal contributions = scale(contributionRepository.sumActiveContributionsByAccount(accountId));
-        BigDecimal current = initial.add(net).subtract(contributions);
-        return new AccountBalance(accountId, initial, net, contributions, current);
+        return calculate(account);
     }
 
     /** RF11: total de las cuentas activas (estado 'A'); las archivadas no suman ni aparecen. */
@@ -46,12 +42,22 @@ public class BalanceServiceImpl implements IBalanceService {
         List<AccountBalance> balances = accountRepository
                 .findByAccessAccount_IdAndStatusOrderByIdAsc(accessAccountId, ACTIVE)
                 .stream()
-                .map(account -> getBalance(accessAccountId, account.getId()))
+                .map(this::calculate)
                 .toList();
         BigDecimal total = balances.stream()
                 .map(AccountBalance::currentBalance)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new ConsolidatedBalance(scale(total), balances);
+    }
+
+    /** La fórmula vive aquí; la usan {@link #getBalance} y el consolidado sobre una cuenta ya cargada. */
+    private AccountBalance calculate(FinancialAccount account) {
+        Long accountId = account.getId();
+        BigDecimal initial = scale(account.getInitialBalance());
+        BigDecimal net = scale(transactionRepository.sumSignedAmountByAccount(accountId));
+        BigDecimal contributions = scale(contributionRepository.sumActiveContributionsByAccount(accountId));
+        BigDecimal current = initial.add(net).subtract(contributions);
+        return new AccountBalance(accountId, initial, net, contributions, current);
     }
 
     private BigDecimal scale(BigDecimal value) {

@@ -101,7 +101,7 @@ class UserSettingsServiceImplTest {
         @DisplayName("Crea nueva configuración para cuenta con rol Usuario y programa académico")
         void testCreateNewSettingsSuccess() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCode("cop")).thenReturn(cop);
+            when(currencyService.findByCodeOrDefault("cop")).thenReturn(cop);
             when(academicProgramService.findById(2L)).thenReturn(sistemas);
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.empty());
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
@@ -120,7 +120,7 @@ class UserSettingsServiceImplTest {
         @DisplayName("Crea nueva configuración con programa académico nulo")
         void testCreateNewSettingsNullProgram() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCode("COP")).thenReturn(cop);
+            when(currencyService.findByCodeOrDefault("COP")).thenReturn(cop);
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.empty());
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -134,20 +134,22 @@ class UserSettingsServiceImplTest {
         @DisplayName("Usa COP por defecto cuando la moneda es nula o vacía")
         void testCreateNewSettingsDefaultCurrency() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCode("COP")).thenReturn(cop);
+            when(currencyService.findByCodeOrDefault(null)).thenReturn(cop);
+            when(currencyService.findByCodeOrDefault("   ")).thenReturn(cop);
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.empty());
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
 
             assertEquals(cop, service.createOrUpdateSettings(10L, null, null).getCurrency());
             assertEquals(cop, service.createOrUpdateSettings(10L, null, "   ").getCurrency());
-            verify(currencyService, times(2)).findByCode("COP");
+            verify(currencyService).findByCodeOrDefault(null);
+            verify(currencyService).findByCodeOrDefault("   ");
         }
 
         @Test
         @DisplayName("Actualiza configuración existente")
         void testUpdateExistingSettings() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCode("USD")).thenReturn(usd);
+            when(currencyService.findByCodeOrDefault("USD")).thenReturn(usd);
             when(academicProgramService.findById(2L)).thenReturn(sistemas);
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.of(baseSettings));
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
@@ -163,7 +165,7 @@ class UserSettingsServiceImplTest {
         @DisplayName("Falla si el programa académico no existe")
         void testFailProgramNotFound() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCode("COP")).thenReturn(cop);
+            when(currencyService.findByCodeOrDefault("COP")).thenReturn(cop);
             when(academicProgramService.findById(99L)).thenThrow(new EntityNotFoundException("Programa no encontrado."));
 
             assertThrows(EntityNotFoundException.class, () -> service.createOrUpdateSettings(10L, 99L, "COP"));
@@ -174,7 +176,7 @@ class UserSettingsServiceImplTest {
         @DisplayName("Falla si la moneda no existe")
         void testFailCurrencyNotFound() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCode("XYZ")).thenThrow(new EntityNotFoundException("Moneda no encontrada."));
+            when(currencyService.findByCodeOrDefault("XYZ")).thenThrow(new EntityNotFoundException("Moneda no encontrada."));
 
             assertThrows(EntityNotFoundException.class, () -> service.createOrUpdateSettings(10L, null, "XYZ"));
             verify(userSettingsRepository, never()).save(any());

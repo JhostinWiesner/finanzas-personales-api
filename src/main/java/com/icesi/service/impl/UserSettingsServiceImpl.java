@@ -19,13 +19,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class UserSettingsServiceImpl implements IUserSettingsService {
-
-    private static final String DEFAULT_CURRENCY = "COP";
 
     private final IUserSettingsRepository userSettingsRepository;
     private final IAccessAccountRepository accessAccountRepository;
@@ -49,10 +48,7 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
             throw new ValidationException("Solo las cuentas con rol 'USER' pueden tener una configuración de usuario.");
         }
 
-        String effectiveCode = (currencyCode == null || currencyCode.trim().isEmpty())
-                ? DEFAULT_CURRENCY
-                : currencyCode;
-        Currency currency = currencyService.findByCode(effectiveCode);
+        Currency currency = currencyService.findByCodeOrDefault(currencyCode);
         AcademicProgram program = academicProgramId != null
                 ? academicProgramService.findById(academicProgramId)
                 : null;
@@ -108,7 +104,7 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
         if (currencyCode == null || currencyCode.trim().isEmpty()) {
             throw new ValidationException("La moneda no puede estar vacía.");
         }
-        return userSettingsRepository.findByCurrencyCode(currencyCode.trim().toUpperCase());
+        return userSettingsRepository.findByCurrencyCode(currencyCode.trim().toUpperCase(Locale.ROOT));
     }
 
     @Override

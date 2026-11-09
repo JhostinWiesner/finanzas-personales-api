@@ -10,6 +10,9 @@ public interface ICurrencyService {
 
     Currency findByCode(String code);
 
+    /** Como {@link #findByCode}, pero un código nulo o vacío resuelve la moneda por defecto (COP). */
+    Currency findByCodeOrDefault(String code);
+
     /** Crea una moneda; el código se normaliza a mayúsculas y debe ser único. */
     Currency create(Currency currency);
 

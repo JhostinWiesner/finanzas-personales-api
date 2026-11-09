@@ -100,13 +100,29 @@ Evidencia de T11 y T12: colección completa con Newman 6 sobre la app recién in
 
 ## 5. Hallazgos y pendientes
 
-- El literal `"COP"` está ahora en cuatro sitios (`UserSettingsServiceImpl`, `AccessAccountServiceImpl`, `RegisterForm` del MVC y `CurrencyServiceImpl`). Conviene una constante compartida en un feature futuro; no se tocó porque el MVC y los servicios existentes quedaban fuera de las tareas.
+- El literal `"COP"` quedó en dos sitios: `CurrencyServiceImpl` (constante usada por `findByCodeOrDefault` y por la regla de no eliminar COP) y `RegisterForm` del MVC (valor inicial del formulario; no se toca el MVC sin una tarea que lo pida).
 - La unicidad del nombre del programa sin distinguir mayúsculas se valida en el servicio; la restricción de la base distingue mayúsculas. Dos `POST` simultáneos con la misma capitalización caen en la restricción (409 por `DataIntegrityViolationException`), pero dos con capitalización distinta podrían coexistir. Riesgo bajo (catálogo de ADMIN); un índice único sobre `LOWER(name)` exigiría cambiar el modelo.
-- El consolidado hace una consulta de cuenta, de movimientos y de aportes por cada cuenta activa (N consultas). Aceptado en el plan por reutilizar `getBalance`.
+- El consolidado hace una consulta de movimientos y otra de aportes por cada cuenta activa, pero ya no vuelve a buscar la cuenta: `getBalance` y el consolidado comparten el método privado `calculate` (refactor A).
 - Anotaciones de Swagger de los controladores nuevos: pendientes de `rest-docs`.
 - Newman no estaba instalado; se usó `npx newman@6`.
+
+## Refactor posterior al cierre (sin cambios de comportamiento ni de modelo)
+
+Revisión pedida por la persona tras T13; se aplicó todo salvo el helper del `Location` (G).
+
+| Id | Cambio |
+|----|--------|
+| A | `BalanceServiceImpl`: método privado `calculate(FinancialAccount)` compartido por `getBalance` y el consolidado; elimina la búsqueda repetida de cada cuenta. |
+| B | `ICurrencyService.findByCodeOrDefault` reemplaza la expresión «si viene vacío usa COP» repetida en `AccessAccountServiceImpl` y `UserSettingsServiceImpl`; se eliminó la constante `DEFAULT_CURRENCY` de esta última. Pruebas ajustadas y 3 nuevas. |
+| C | `GET /rest/accounts/{id}/balance` usa `BalanceMapper.toResponse(AccountBalance)` en vez de armar el response a mano. |
+| D | `Locale.ROOT` en `findByCode` y en `UserSettingsServiceImpl.findByCurrency`. |
+| E | `TestSecurityUsers.asUser(...)` en `src/test/java/com/icesi/security/`; los 9 controladores de prueba conservan un método `usuario(...)` de una línea que delega en él. |
+| F | `util/TextPolicy.requireTrimmed` reemplaza `requireText`/`requireName` en los servicios de moneda y de programa; con `TextPolicyTest`. |
+
+Resultado: `./mvnw clean verify` en verde con 1019 pruebas (5 nuevas). Cobertura: `CurrencyServiceImpl` 30/30 líneas y 18/18 ramas, `AcademicProgramServiceImpl` 21/21 y 8/8, `BalanceServiceImpl` 20/20 y 1/2 (la rama pendiente es el `null` de `scale`, anterior al feature), `TextPolicy` 4/4 y 4/4. Los 24 usos parecidos de recorte y vacío que hay en otros servicios no se tocaron.
 
 ## 6. Cambios en la memoria
 
 - `architecture.md`: filas de `repository`, `service`, `service/result`, `controller/rest`, `dto/request`/`dto/response` y `mapper` (los mappers de catálogo ya no son «solo `entityToDto`», se agregó `BalanceMapper`); cadena de la API (rutas públicas por código e id y escritura ADMIN fuera de `/rest/public`); y la tabla de datos calculados (saldo consolidado).
+- `architecture.md` (tras el refactor): `TextPolicy` en `util`, `findByCodeOrDefault` en la fila de servicios y `TestSecurityUsers` entre los helpers de prueba.
 - `conventions.md`: ya se había actualizado en la clarificación (rutas base y matriz de autorización).

@@ -76,6 +76,35 @@ class CurrencyServiceImplTest {
     }
 
     @Test
+    @DisplayName("RN-10: findByCodeOrDefault resuelve COP cuando el código es nulo, vacío o está en blanco")
+    void findByCodeOrDefaultUsesCopWhenBlank() {
+        Currency cop = currency("COP", "Peso colombiano", "$");
+        when(currencyRepository.findById("COP")).thenReturn(Optional.of(cop));
+
+        assertEquals(cop, service.findByCodeOrDefault(null));
+        assertEquals(cop, service.findByCodeOrDefault(""));
+        assertEquals(cop, service.findByCodeOrDefault("   "));
+    }
+
+    @Test
+    @DisplayName("findByCodeOrDefault usa el código recibido, normalizado, cuando viene informado")
+    void findByCodeOrDefaultUsesGivenCode() {
+        Currency usd = currency("USD", "Dólar estadounidense", "US$");
+        when(currencyRepository.findById("USD")).thenReturn(Optional.of(usd));
+
+        assertEquals(usd, service.findByCodeOrDefault(" usd "));
+        verify(currencyRepository, never()).findById("COP");
+    }
+
+    @Test
+    @DisplayName("findByCodeOrDefault con un código informado que no existe lanza EntityNotFoundException")
+    void findByCodeOrDefaultUnknownCode() {
+        when(currencyRepository.findById("XYZ")).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> service.findByCodeOrDefault("xyz"));
+    }
+
+    @Test
     @DisplayName("CA-13 / CA-14 / CA-39 / RN-05 / RN-14: create guarda el código en mayúsculas y los textos recortados")
     void createNormalizesAndSaves() {
         when(currencyRepository.existsById("GBP")).thenReturn(false);

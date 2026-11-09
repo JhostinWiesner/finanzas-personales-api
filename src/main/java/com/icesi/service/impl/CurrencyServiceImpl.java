@@ -7,6 +7,7 @@ import com.icesi.model.Currency;
 import com.icesi.repository.ICurrencyRepository;
 import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.ICurrencyService;
+import com.icesi.util.TextPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -38,18 +39,23 @@ public class CurrencyServiceImpl implements ICurrencyService {
         if (code == null || code.trim().isEmpty()) {
             throw new ValidationException("El código de la moneda no puede estar vacío.");
         }
-        String cleanCode = code.trim().toUpperCase();
+        String cleanCode = code.trim().toUpperCase(Locale.ROOT);
         return currencyRepository.findById(cleanCode)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Moneda con código " + cleanCode + " no encontrada."));
     }
 
     @Override
+    public Currency findByCodeOrDefault(String code) {
+        return findByCode(code == null || code.trim().isEmpty() ? DEFAULT_CODE : code);
+    }
+
+    @Override
     @Transactional
     public Currency create(Currency currency) {
         String code = normalizeCode(currency.getCode());
-        String name = requireText(currency.getName(), "El nombre de la moneda es obligatorio.");
-        String symbol = requireText(currency.getSymbol(), "El símbolo de la moneda es obligatorio.");
+        String name = TextPolicy.requireTrimmed(currency.getName(), "El nombre de la moneda es obligatorio.");
+        String symbol = TextPolicy.requireTrimmed(currency.getSymbol(), "El símbolo de la moneda es obligatorio.");
         if (currencyRepository.existsById(code)) {
             throw new ConflictException("Ya existe una moneda con el código " + code + ".");
         }
@@ -60,8 +66,8 @@ public class CurrencyServiceImpl implements ICurrencyService {
     @Transactional
     public Currency update(String code, Currency changes) {
         Currency currency = findByCode(code);
-        currency.setName(requireText(changes.getName(), "El nombre de la moneda es obligatorio."));
-        currency.setSymbol(requireText(changes.getSymbol(), "El símbolo de la moneda es obligatorio."));
+        currency.setName(TextPolicy.requireTrimmed(changes.getName(), "El nombre de la moneda es obligatorio."));
+        currency.setSymbol(TextPolicy.requireTrimmed(changes.getSymbol(), "El símbolo de la moneda es obligatorio."));
         return currencyRepository.save(currency);
     }
 
@@ -86,14 +92,6 @@ public class CurrencyServiceImpl implements ICurrencyService {
         String clean = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
         if (!CODE_FORMAT.matcher(clean).matches()) {
             throw new ValidationException("El código de la moneda debe tener exactamente 3 letras (A-Z).");
-        }
-        return clean;
-    }
-
-    private String requireText(String value, String message) {
-        String clean = value == null ? "" : value.trim();
-        if (clean.isEmpty()) {
-            throw new ValidationException(message);
         }
         return clean;
     }

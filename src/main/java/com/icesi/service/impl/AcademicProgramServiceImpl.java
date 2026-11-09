@@ -7,6 +7,7 @@ import com.icesi.model.AcademicProgram;
 import com.icesi.repository.IAcademicProgramRepository;
 import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAcademicProgramService;
+import com.icesi.util.TextPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,8 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AcademicProgramServiceImpl implements IAcademicProgramService {
+
+    private static final String NAME_REQUIRED = "El nombre del programa académico es obligatorio.";
 
     private final IAcademicProgramRepository academicProgramRepository;
     private final IUserSettingsRepository userSettingsRepository;
@@ -40,7 +43,7 @@ public class AcademicProgramServiceImpl implements IAcademicProgramService {
     @Override
     @Transactional
     public AcademicProgram create(AcademicProgram program) {
-        String name = requireName(program.getName());
+        String name = TextPolicy.requireTrimmed(program.getName(), NAME_REQUIRED);
         if (academicProgramRepository.existsByNameIgnoreCase(name)) {
             throw new ConflictException("Ya existe un programa académico con el nombre " + name + ".");
         }
@@ -51,7 +54,7 @@ public class AcademicProgramServiceImpl implements IAcademicProgramService {
     @Transactional
     public AcademicProgram update(Long id, AcademicProgram changes) {
         AcademicProgram program = findById(id);
-        String name = requireName(changes.getName());
+        String name = TextPolicy.requireTrimmed(changes.getName(), NAME_REQUIRED);
         if (academicProgramRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new ConflictException("Ya existe un programa académico con el nombre " + name + ".");
         }
@@ -70,13 +73,5 @@ public class AcademicProgramServiceImpl implements IAcademicProgramService {
         academicProgramRepository.delete(program);
         // Fuerza el DELETE aquí: una carrera con la FK de user_settings sale como 409 y no al confirmar la transacción.
         academicProgramRepository.flush();
-    }
-
-    private String requireName(String name) {
-        String clean = name == null ? "" : name.trim();
-        if (clean.isEmpty()) {
-            throw new ValidationException("El nombre del programa académico es obligatorio.");
-        }
-        return clean;
     }
 }

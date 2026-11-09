@@ -16,7 +16,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -115,25 +114,22 @@ class BalanceServiceImplTest {
         verifyNoInteractions(transactionRepository, contributionRepository);
     }
 
-    private void givenActiveAccount(Long id, String initial, String net, String contributions) {
-        when(accountRepository.findByIdAndAccessAccount_Id(id, USER_ID)).thenReturn(Optional.of(
-                FinancialAccount.builder().id(id).initialBalance(new BigDecimal(initial)).status('A').build()));
+    private FinancialAccount activeAccount(Long id, String initial, String net, String contributions) {
         when(transactionRepository.sumSignedAmountByAccount(id)).thenReturn(new BigDecimal(net));
         when(contributionRepository.sumActiveContributionsByAccount(id)).thenReturn(new BigDecimal(contributions));
+        return FinancialAccount.builder().id(id).initialBalance(new BigDecimal(initial)).status('A').build();
     }
 
-    private void givenActiveIds(Long... ids) {
-        List<FinancialAccount> accounts = Arrays.stream(ids)
-                .map(id -> FinancialAccount.builder().id(id).status('A').build()).toList();
-        when(accountRepository.findByAccessAccount_IdAndStatusOrderByIdAsc(USER_ID, 'A')).thenReturn(accounts);
+    private void givenActiveAccounts(FinancialAccount... accounts) {
+        when(accountRepository.findByAccessAccount_IdAndStatusOrderByIdAsc(USER_ID, 'A'))
+                .thenReturn(List.of(accounts));
     }
 
     @Test
     @DisplayName("CA-01 / CA-04 / RN-02 / RN-03: el consolidado trae el saldo de cada cuenta activa y su suma")
     void consolidatedSumsActiveAccounts() {
-        givenActiveIds(11L, 12L);
-        givenActiveAccount(11L, "100000.00", "50000.00", "20000.00");
-        givenActiveAccount(12L, "250000.00", "0", "0");
+        givenActiveAccounts(activeAccount(11L, "100000.00", "50000.00", "20000.00"),
+                activeAccount(12L, "250000.00", "0", "0"));
 
         ConsolidatedBalance result = service.getConsolidatedBalance(USER_ID);
 
@@ -144,22 +140,20 @@ class BalanceServiceImplTest {
     }
 
     @Test
-    @DisplayName("CA-02 / CA-05 / RN-01: solo se piden las cuentas activas (A) del usuario recibido")
+    @DisplayName("CA-02 / CA-05 / RN-01: solo se piden las cuentas activas (A) del usuario y no se vuelve a buscar cada una")
     void consolidatedOnlyAsksForActiveAccountsOfTheOwner() {
-        givenActiveIds(11L);
-        givenActiveAccount(11L, "1000.00", "0", "0");
+        givenActiveAccounts(activeAccount(11L, "1000.00", "0", "0"));
 
         service.getConsolidatedBalance(USER_ID);
 
         verify(accountRepository).findByAccessAccount_IdAndStatusOrderByIdAsc(USER_ID, 'A');
-        verify(accountRepository).findByIdAndAccessAccount_Id(11L, USER_ID);
         verifyNoMoreInteractions(accountRepository);
     }
 
     @Test
     @DisplayName("CA-03 / RN-03: sin cuentas activas el total es 0.00 y la lista queda vacía")
     void consolidatedWithoutAccounts() {
-        when(accountRepository.findByAccessAccount_IdAndStatusOrderByIdAsc(USER_ID, 'A')).thenReturn(List.of());
+        givenActiveAccounts();
 
         ConsolidatedBalance result = service.getConsolidatedBalance(USER_ID);
 
@@ -172,9 +166,8 @@ class BalanceServiceImplTest {
     @Test
     @DisplayName("RN-03: con saldos negativos y decimales el total suma con signo y escala 2")
     void consolidatedWithNegativeAndDecimalBalances() {
-        givenActiveIds(11L, 12L);
-        givenActiveAccount(11L, "10000.50", "-30000.25", "5000.00");
-        givenActiveAccount(12L, "700.10", "0", "0");
+        givenActiveAccounts(activeAccount(11L, "10000.50", "-30000.25", "5000.00"),
+                activeAccount(12L, "700.10", "0", "0"));
 
         ConsolidatedBalance result = service.getConsolidatedBalance(USER_ID);
 
