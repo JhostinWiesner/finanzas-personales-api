@@ -6,7 +6,7 @@
 | Plan | [`plan/review-transactions-budgets.md`](../plan/review-transactions-budgets.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-review-transactions-budgets` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno: `transactions`, `budgets` y `reports` ya están en `develop`. |
 
 ## Progreso
@@ -17,7 +17,7 @@
 - [x] T04 — Recurrentes filtrados por estado
 - [x] T05 — Nivel de alerta y exceso en la ejecución de presupuestos [P]
 - [x] T06 — Postman: carpetas `2 - Movimientos` y `3 - Presupuestos`
-- [ ] T07 — Verificación final
+- [x] T07 — Verificación final
 
 **Orden.** T01 va primero. T02 y T04 requieren T01. T03 y T05 no dependen de ninguna otra tarea; para evitar conflictos en `TransactionServiceImpl`, T03 conviene hacerla después de T02. T06 requiere T02, T04 y T05.
 
@@ -262,12 +262,12 @@
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Colección de Postman completa ejecutada en el Collection Runner (o newman) sobre una base recién iniciada, sin fallos.
-- [ ] (No aplica: `rest-docs` aún no está en `develop`) Swagger.
-- [ ] El login y las pantallas del MVC siguen funcionando.
-- [ ] Toda HU, RN y CA de la spec está cubierta (tabla de trazabilidad del plan §1 y las tareas T01 a T06).
-- [ ] Informe `.claude/tasks/review-transactions-budgets-report.md` escrito.
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; fila de `AGENTS.md` al día.
+- [x] `./mvnw clean verify` en verde.
+- [x] Colección de Postman completa ejecutada en el Collection Runner (o newman) sobre una base recién iniciada, sin fallos.
+- [x] (No aplica: `rest-docs` aún no está en `develop`) Swagger.
+- [x] El login y las pantallas del MVC siguen funcionando.
+- [x] Toda HU, RN y CA de la spec está cubierta (tabla de trazabilidad del plan §1 y las tareas T01 a T06).
+- [x] Informe `.claude/tasks/review-transactions-budgets-report.md` escrito.
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; fila de `AGENTS.md` al día.
 
 **Commit:** `chore(review-transactions-budgets): verify feature (review-transactions-budgets T07)` (solo si hubo cambios)

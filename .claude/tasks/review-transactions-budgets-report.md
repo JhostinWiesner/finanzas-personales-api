@@ -56,3 +56,63 @@
 | T03 | `29f83aa` | `TransactionServiceImpl` (`validateDate` con `PeriodPolicy.BUSINESS_ZONE`) | `TransactionServiceImplTest` (+2: hoy en Bogotá con la JVM en `Etc/GMT+12`; mañana en Bogotá con la JVM en `Pacific/Kiritimati`; la zona se restaura en `@AfterEach`) | Las 29 fechas "de hoy" que ya había en `TransactionServiceImplTest` pasaron de `LocalDate.now()` a un helper `today()` en la zona del negocio, para que no fallen en equipos con otra zona cerca de la medianoche (mismo archivo que lista la tarea). Comprobado que `createRejectsBusinessTomorrowWhenServerZoneIsAhead` falla con el código anterior y pasa con el nuevo. 1060 pruebas en verde. |
 | T04 | `fcf4bbb` | `IRecurringTransactionService`, `RecurringTransactionServiceImpl`, `RecurringTransactionRestController` | `RecurringTransactionServiceImplTest` (+2: estado A con la consulta nueva, estado X; 1 adaptado que verifica que sin estado no se usa la consulta nueva), `RecurringTransactionRestControllerTest` (+3: `status=A`, `status=AB`, 400 del servicio; 1 adaptado) | Ninguna. 1065 pruebas en verde. |
 | T05 | `bf77cb2` | `BudgetAlertLevel` [nuevo], `BudgetExecution`, `BudgetServiceImpl`, `BudgetExecutionResponse`, `BudgetRestController` | `BudgetServiceImplTest` (+6: OK sin gastos, 79,996 % = OK, 80 % = NEAR, igual al tope = NEAR, EXCEEDED con exceso 2000.00, exceso con 2 decimales; `getExecutions` comprueba un nivel por entrada), `BudgetRestControllerTest` (`alertLevel` y `exceededAmount` en E3, E4 y en el caso sobre el tope), `ReportRestControllerTest` (`budgets[0].alertLevel` y `budgets[0].exceededAmount`, CA-31), `ReportMapperTest` y `ReportServiceImplTest` (constructores) | Se agregó un caso no listado en el plan (exceso con 2 decimales cuando el tope o el consumido no los traen), que cubre el `setScale(2)` de RN-08. `ReportMapperImpl` generado mapea los dos campos (enum → `name()`). 1071 pruebas en verde. Una corrida suelta con `-Dtest` sin `clean` justo antes del commit dio "resolution failed" al cargar la clase; se verificó después con `clean test` (1071 en verde, 51 casos en `BudgetServiceImplTest`): era un problema de clases compiladas desactualizadas, no del código. |
+| T06 | `291f23d` | `finanzas-personales.postman_collection.json` (`2 - Movimientos`: 2 requests ajustados y 6 nuevos; `3 - Presupuestos`: 2 requests con 4 aserciones nuevas) | Postman: `2 - Listar con filtros` (forma de página, tipo, categoría, incluye el creado), `6 - Listar recurrentes` (sin tolerancia a página), felices 30 (página por monto) y 31 (`status=A`), errores 30 a 33 (400 con `detail` exacto), presupuestos 5 (`EXCEEDED`, 2000) y 6 (Gimnasio `NEAR`, 0) | Igual que en `budgets` y `reports`, el JSON se editó con script y no se exportó desde el workspace. Validación: colección completa con `npx newman` sobre una base `dev` recién iniciada (191 requests, 394 aserciones, 0 fallos) y luego `0 - Login`, `2` y `3` (70 requests, 136 aserciones, 0 fallos). Se reemplazó también el id fijo `2` de la cuenta en `2 - Listar con filtros` por `seedUserAccountId`. 1071 pruebas en verde. |
+| T07 | (commit de cierre) | `TransactionRestControllerTest` (+1), este informe, estados de spec, plan y tareas, `AGENTS.md` | `TransactionRestControllerTest.listWithoutReadPermissionReturns403` (CA-15) | El plan §8 daba por existente el 403 del listado sin `FINANCE_READ`, pero solo había 401; se agregó. Mensaje de commit `docs(review-transactions-budgets): close feature` en vez de `chore(...)`, porque además de verificar agrega una prueba y cierra los documentos. |
+
+## 3. Resultado
+
+| Verificación | Resultado |
+|--------------|-----------|
+| `./mvnw clean verify` | OK: 1072 pruebas, 0 fallos, 0 omitidas. |
+| Cobertura de las clases tocadas (JaCoCo) | `BudgetServiceImpl`: 100 % de líneas (109/109) y de ramas (26/26). `TransactionServiceImpl`: 100 % de líneas (81/81) y 98 % de ramas (41/42). `RecurringTransactionServiceImpl`: 98 % de líneas (59/60) y 96 % de ramas (22/23). `SpringDataWebConfig`, `RecurringTransactionRestController` y `BudgetRestController`: 100 % de líneas. `TransactionRestController`: 93 % (14/15). Todo el código nuevo de esta feature tiene 100 % de líneas y ramas; lo que falta es anterior (ver §5). |
+| Pruebas totales / nuevas | 1072 / 38 netas (1034 antes de T01). Además se adaptaron las pruebas existentes de `findAll` de movimientos y recurrentes, y los constructores de `BudgetExecution` en cinco clases. |
+| Colección de Postman | Colección completa con `npx newman` sobre una base `dev` recién iniciada, después de T06 y sin cambios de producción posteriores: 191 requests, 394 aserciones, 0 fallos. |
+| Swagger (solo si `rest-docs` ya está en `develop`) | N/A: `rest-docs` aún no existe. |
+| MVC sin regresiones | OK, con la app levantada: `GET /mvc/auth/login` responde 200; el login del admin con CSRF redirige a `/mvc`; `/mvc`, `/mvc/admin/users`, `/mvc/admin/roles` y `/mvc/admin/permissions` responden 200; un login inválido vuelve a `/mvc/auth/login?error=true`. No se tocaron `controller/mvc`, `templates/` ni `WebSecurityConfig`. |
+
+## 4. Trazabilidad final
+
+| HU / RN | Endpoint(s) | Prueba(s) | Request(s) de Postman |
+|---------|-------------|-----------|-----------------------|
+| HU-01 (movimientos por páginas) | E1 `GET /rest/transactions` | `TransactionFindAllFiltersTest` (17), `TransactionServiceImplTest.findAll*`, `TransactionRestControllerTest.list*` | `2 - Movimientos`: 2, felices 30, errores 17, 30, 31, 32 |
+| HU-02 (recurrentes por estado) | E2 `GET /rest/recurring-transactions` | `RecurringTransactionStatusFilterTest` (5), `RecurringTransactionServiceImplTest.findAll*`, `RecurringTransactionRestControllerTest.list*` | `2 - Movimientos`: 6, felices 31, errores 33 |
+| HU-03 (alerta y exceso) | E3, E4, E5 | `BudgetServiceImplTest.alertLevel*`, `exceededAmountHasTwoDecimals`, `getExecutionsUsesGroupedQuery`; `BudgetRestControllerTest.execution*`; `ReportRestControllerTest.summaryReturns200`; `ReportMapperTest.mapsMonthlySummary` | `3 - Presupuestos`: 5, 6 |
+| HU-04 ("hoy" en Bogotá) | E6 | `TransactionServiceImplTest.createAcceptsBusinessTodayWhenServerZoneIsBehind`, `createRejectsBusinessTomorrowWhenServerZoneIsAhead`; CA-29: `createWithFutureDate`, `updateWithFutureDate`, `createFromRecurringWithFutureDate` | `2 - Movimientos`: 13, 19 |
+| RN-01 (solo datos propios) | E1, E2 | `TransactionFindAllFiltersTest.foreign*`, `otherUserSeesOnlyOwn`; `RecurringTransactionStatusFilterTest.excludesForeign` | 2, felices 31 |
+| RN-02 (solo movimientos paginados) | E1, E2 | `TransactionRestControllerTest.listFiltersByAuthenticatedUser` (página); `RecurringTransactionRestControllerTest.listReturnsOwnRecurrings` (lista) | 2, 6 |
+| RN-03 (filtros combinados con "y") | E1 | `TransactionFindAllFiltersTest.allFiltersCombined`, `byIncomeType`, `byExpenseType`, `byCategory` | 2 |
+| RN-04 (orden solo por `date` o `amount`) | E1 | `TransactionServiceImplTest.findAllRejectsUnsupportedSort`; `TransactionFindAllFiltersTest.sortByAmount*` | felices 30, errores 30 |
+| RN-05 (forma de la página) | E1 | `TransactionRestControllerTest.listFiltersByAuthenticatedUser` (`$.content`, `$.page.*`) | 2, felices 30 |
+| RN-06 (filtro por estado) | E2 | `RecurringTransactionStatusFilterTest`, `RecurringTransactionServiceImplTest.findAllFiltersByStatus` | felices 31 |
+| RN-07 (nivel de alerta) | E3–E5 | `BudgetServiceImplTest.alertLevel*` | 5, 6 |
+| RN-08 (exceso) | E3–E5 | `BudgetServiceImplTest.alertLevelExceededAboveCap`, `exceededAmountHasTwoDecimals` | 5, 6 |
+| RN-09 (no se guarda) | E3–E5 | Cumplida por diseño: no hay columnas nuevas, y `getExecutionWithExpenses` verifica que no se llama a `save` | — |
+| RN-10 ("hoy" en Bogotá) | E6 | `TransactionServiceImplTest.create*WhenServerZoneIs*` | 13, 19 |
+| RN-11 (20 / 100) | E1 | `TransactionRestControllerTest.listUsesDefaultPageable`, `listCapsPageSizeAt100`, `listUsesDefaultSizeWhenBelowOne`, `listUsesFirstPageWhenNegative` | 2 |
+| RN-12 (`from` > `to` → 400) | E1 | `TransactionServiceImplTest.findAllRejectsInvertedRange`; `TransactionFindAllFiltersTest.fromAfterTo` | errores 32 |
+| RN-13 (`type`/`status` inválidos → 400) | E1, E2 | `TransactionServiceImplTest.findAllRejectsInvalidType`; `RecurringTransactionServiceImplTest.findAllRejectsInvalidStatus`; controladores `*Malformed*` | errores 31, 33 |
+
+Los 31 criterios se citan en algún `@DisplayName`, con tres excepciones:
+
+- **CA-26 y CA-29** dicen que "los casos de error no cambian". Siguen cubiertos por las pruebas existentes de 404/403 de la ejecución de presupuestos y de fecha futura (CA-49 de `transactions`).
+- **CA-31** se verifica en `ReportRestControllerTest.summaryReturns200` y `ReportMapperTest.mapsMonthlySummary`, cuyos nombres citan los CA de `reports`.
+
+## 5. Hallazgos y pendientes
+
+- **Contrato de `GET /rest/transactions`:** pasa de arreglo a `{content, page}`. El frontend en React debe leer `content`.
+- **Código anterior sin cubrir** (fuera del alcance, no se tocó):
+  - el `default` de frecuencia inválida en `RecurringTransactionServiceImpl`, que la API no puede alcanzar porque el request ya valida la frecuencia;
+  - la rama de `receiptImage` en blanco en `TransactionServiceImpl`;
+  - el camino feliz de `GET /rest/transactions/{id}` en `TransactionRestControllerTest`.
+- **Postman:** igual que en `budgets` y `reports`, el JSON se editó con script y no se exportó desde el workspace. La corrida fue con newman, no con la interfaz del Collection Runner.
+- **Swagger:** E1, E2, E3 y E4 cambian su contrato; hay que reflejarlo cuando exista `rest-docs` (por ejemplo, documentar `page`, `size` y `sort` en E1).
+- **Otros `LocalDate.now()` sin zona:** `AccessAccountServiceImpl` (fecha de registro, que también usa el MVC) sigue con la zona del servidor. Está fuera de alcance (spec §8).
+- **Entorno:** para probar el login del MVC con `curl` desde Git Bash, el cookie jar debe estar en una ruta de Windows, y a las variables leídas desde Python hay que quitarles el `\r`. Si no, el login falla aunque el MVC esté bien.
+
+## 6. Cambios en la memoria
+
+- `architecture.md`: la fila `config` incluye `SpringDataWebConfig` (T02).
+- `conventions.md`: tamaño de página por defecto, máximo y ajuste de valores fuera de rango (aplicado en la clarificación, antes del plan).
+- `prd.md`: fila del slug en el backlog (aplicado al escribir la spec).
+- `docs/modelo_datos.md` §M4: la alerta de RF19 se calcula en el backend (aplicado en la clarificación).
+- `AGENTS.md`: fila de `review-transactions-budgets` y enlace a este informe.

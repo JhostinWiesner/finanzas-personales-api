@@ -161,6 +161,16 @@ class TransactionRestControllerTest {
     }
 
     @Test
+    @DisplayName("CA-15: GET del listado sin FINANCE_READ responde 403 y no llama al servicio")
+    void listWithoutReadPermissionReturns403() throws Exception {
+        mockMvc.perform(get(BASE).with(usuario("FINANCE_WRITE")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("No tiene permiso para realizar esta acción."));
+
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
     @DisplayName("CA-07: GET con fecha mal formada responde 400")
     void listWithInvalidDateReturns400() throws Exception {
         mockMvc.perform(get(BASE)

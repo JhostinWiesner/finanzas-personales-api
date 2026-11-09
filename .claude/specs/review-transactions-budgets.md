@@ -5,7 +5,7 @@
 | Slug | `review-transactions-budgets` |
 | Módulo | M3, M4 |
 | Responsable | B — Daniel |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-09 |
 | Fuentes | Revisión contra el enunciado del equipo (2026-11-09), con los puntos RF15, RF17 y RF19; `.claude/memory/prd.md` (backlog y decisiones del equipo); `.claude/memory/conventions.md` §Verbos y códigos de éxito (paginación) y §Códigos de estado del dominio; `docs/modelo_datos.md` §M3 y §M4; specs `transactions` y `budgets`; entidades `Transaction` y `RecurringTransaction` |
 

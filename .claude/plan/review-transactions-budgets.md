@@ -6,7 +6,7 @@
 | Spec | [`specs/review-transactions-budgets.md`](../specs/review-transactions-budgets.md) |
 | Responsable | B — Daniel |
 | Rama | `feature/rest-review-transactions-budgets` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-09 |
 
 ## 1. Resumen y trazabilidad
