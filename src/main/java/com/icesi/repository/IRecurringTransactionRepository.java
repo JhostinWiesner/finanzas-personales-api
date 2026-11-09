@@ -23,6 +23,10 @@ public interface IRecurringTransactionRepository extends JpaRepository<Recurring
     @EntityGraph(attributePaths = {"financialAccount", "category"})
     List<RecurringTransaction> findByFinancialAccount_AccessAccount_IdOrderByNextDateAsc(Long accessAccountId);
 
+    @EntityGraph(attributePaths = {"financialAccount", "category"})
+    List<RecurringTransaction> findByFinancialAccount_AccessAccount_IdAndStatusOrderByNextDateAsc(
+            Long accessAccountId, Character status);
+
     @Modifying
     @Query("""
             UPDATE RecurringTransaction r SET r.nextDate = :newNextDate

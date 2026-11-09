@@ -5,7 +5,7 @@
 | Slug | `review-transactions-budgets` |
 | Spec | [`specs/review-transactions-budgets.md`](../specs/review-transactions-budgets.md) |
 | Responsable | B — Daniel |
-| Rama | `feature/review-transactions-budgets` |
+| Rama | `feature/rest-review-transactions-budgets` |
 | Estado | Aprobado |
 | Última actualización | 2026-11-09 |
 
@@ -251,4 +251,3 @@ En la carpeta de errores de movimientos, los nuevos van después de `29 - Limpie
 - **Probar "hoy" cambiando la zona por defecto de la JVM** en vez de inyectar un `Clock`: inyectar un `Clock` cambia el constructor de `TransactionServiceImpl` y obliga a tocar todas sus pruebas por una sola línea. Riesgo: las pruebas solo distinguen el error viejo en las horas en que la fecha de Bogotá y la de la zona fijada difieren. Las elegidas (`Etc/GMT+12` y `Pacific/Kiritimati`) maximizan esas horas, y la prueba nunca falla con el código correcto.
 - **Enum `BudgetAlertLevel` en `service/result`** y `String` en el DTO: el servicio no usa textos sueltos, y el DTO no depende de la capa de servicio.
 - **Cambio de contrato de `GET /rest/transactions`**: pasa de arreglo a objeto página. El frontend en React debe leer `content`; Postman ya toleraba ambos y se endurece.
-- **Rama**: `conventions.md` pide `feature/rest-<slug>`; la rama creada se llama `feature/review-transactions-budgets`. Se puede renombrar antes del primer push.

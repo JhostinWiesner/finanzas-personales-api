@@ -5,13 +5,13 @@
 | Slug | `review-transactions-budgets` |
 | Plan | [`plan/review-transactions-budgets.md`](../plan/review-transactions-budgets.md) |
 | Responsable | B — Daniel |
-| Rama | `feature/review-transactions-budgets` |
+| Rama | `feature/rest-review-transactions-budgets` |
 | Estado | Pendiente |
 | Bloqueos externos | Ninguno: `transactions`, `budgets` y `reports` ya están en `develop`. |
 
 ## Progreso
 
-- [ ] T01 — Consultas de repositorio (página de movimientos y recurrentes por estado)
+- [x] T01 — Consultas de repositorio (página de movimientos y recurrentes por estado)
 - [ ] T02 — Movimientos paginados: configuración, servicio y controlador
 - [ ] T03 — "Hoy" en America/Bogota para la fecha de los movimientos [P]
 - [ ] T04 — Recurrentes filtrados por estado

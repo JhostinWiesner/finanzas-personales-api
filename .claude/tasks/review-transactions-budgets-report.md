@@ -1,0 +1,54 @@
+# Informe de implementación: Revisión de movimientos y presupuestos
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `review-transactions-budgets` |
+| Rama | `feature/rest-review-transactions-budgets` |
+| Fecha de inicio | 2026-11-09 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `ValidationException` + `RestExceptionHandler.handleValidation` | `exception/` | 400 de `sort` no permitido, `type`/`status` inválidos y `from` > `to` |
+| `RestExceptionHandler.handleTypeMismatch` | `exception/` | 400 de `type=XY` o `status=AB` (no convierten a `Character`) |
+| `PeriodPolicy.BUSINESS_ZONE` | `util/` | "Hoy" en America/Bogota (RN-10), como ya hacen `BudgetServiceImpl` y `ReportServiceImpl` |
+| Patrón de validación de código de estado | `FinancialAccountServiceImpl.findAll`, `CategoryServiceImpl.findAll` | Mismo esquema para `status` de recurrentes y `type` de movimientos |
+| `TransactionMapper.entityToDto` | `mapper/` | `page.map(mapper::entityToDto)` |
+| `ReportMapper.toResponse(BudgetExecution)` | `mapper/` | Lleva los campos nuevos al resumen del mes sin cambios de código |
+| Fixtures `persistUser`, `persistAccount`, `persistTransaction` | `TransactionFindAllFiltersTest` | Base para los escenarios de H2; el builder de recurrentes sigue el de `TransactionRepositoryTest.persistRecurring` |
+| `usuario(...)` y `SecurityUser` en pruebas de controlador | `TransactionRestControllerTest`, `RecurringTransactionRestControllerTest` | Autenticación en MockMvc |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `ITransactionRepository` | `repository/` | `findAll(Specification, Pageable)` con `@EntityGraph`; se quita la versión con `Sort` en T02 |
+| `IRecurringTransactionRepository` | `repository/` | consulta derivada por usuario y estado |
+| `ITransactionService` / `TransactionServiceImpl` | `service/` | firma paginada de `findAll`, filtros de tipo y categoría, `validateDate` con zona |
+| `IRecurringTransactionService` / `RecurringTransactionServiceImpl` | `service/` | `findAll(accessAccountId, status)` |
+| `BudgetExecution`, `BudgetExecutionResponse`, `BudgetServiceImpl.buildExecution`, `BudgetRestController.toResponse` | `service/result`, `dto/response`, `service/impl`, `controller/rest` | dos campos nuevos |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| `config/SpringDataWebConfig` | No hay paginación en el proyecto; `conventions.md` pide `@EnableSpringDataWebSupport(VIA_DTO)` en una clase de `config`, y `WebSecurityConfig` no es el lugar. |
+| `service/result/BudgetAlertLevel` | No existe ningún enum de nivel o estado calculado; los estados del dominio son `Character` porque se guardan, y este no se guarda. |
+| `RecurringTransactionStatusFilterTest` | No hay prueba de repositorio propia para recurrentes; sus consultas se prueban dentro de `TransactionRepositoryTest`, que es de movimientos. |
+
+### Contradicciones entre el código y la memoria
+
+- `architecture.md` lista en `config` solo `WebSecurityConfig`. Se actualiza en T02 al crear `SpringDataWebConfig`.
+
+### Impacto en el plan
+
+- Ninguno.
+
+## 2. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
+| T01 | `0befc9c` | `ITransactionRepository`, `IRecurringTransactionRepository`, `RecurringTransactionStatusFilterTest` [nuevo] | `RecurringTransactionStatusFilterTest` (5 casos: A, S, B, ajenos, vacío) | Rama renombrada a `feature/rest-review-transactions-budgets` (aprobado), con el plan y las tareas actualizados en este mismo commit. La consulta paginada de `ITransactionRepository` todavía no tiene prueba propia: la cubre T02 desde `TransactionFindAllFiltersTest`. 1039 pruebas en verde. |
