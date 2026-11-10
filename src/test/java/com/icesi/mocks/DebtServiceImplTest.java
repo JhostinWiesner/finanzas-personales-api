@@ -9,8 +9,12 @@ import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IDebtPaymentRepository;
 import com.icesi.repository.IDebtRepository;
 import com.icesi.repository.projection.DebtBalanceView;
+import com.icesi.repository.projection.DebtSummaryTotals;
+import com.icesi.repository.projection.UpcomingDebtView;
 import com.icesi.service.impl.DebtServiceImpl;
 import com.icesi.service.result.DebtBalance;
+import com.icesi.service.result.DebtSummary;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,10 +24,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -40,6 +48,8 @@ class DebtServiceImplTest {
     @Mock private IDebtRepository debtRepository;
     @Mock private IDebtPaymentRepository paymentRepository;
     @Mock private IAccessAccountRepository accountRepository;
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    @Spy private BusinessClock clock = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));
     @InjectMocks private DebtServiceImpl service;
     private AccessAccount owner;
     private Debt debt;
@@ -322,6 +332,33 @@ class DebtServiceImplTest {
         when(view.getStatus()).thenReturn(debt.getStatus());
         return view;
     }
+    @Test
+    @DisplayName("CA-06 / CA-07: a las 22:00 de Bogotá el resumen separa vencidas y próximas con D como corte (no el día de UTC)")
+    void summaryCutsOverdueAtBusinessToday() {
+        DebtSummaryTotals totals = mock(DebtSummaryTotals.class);
+        when(totals.getTotalOwed()).thenReturn(new BigDecimal("90"));
+        when(totals.getTotalReceivable()).thenReturn(new BigDecimal("80"));
+        List<UpcomingDebtView> pending = List.of(upcoming(1L, LocalDate.of(2026, 3, 13)),
+                upcoming(2L, LocalDate.of(2026, 3, 14)), upcoming(3L, LocalDate.of(2026, 4, 13)));
+        when(debtRepository.findSummaryTotals(2L)).thenReturn(Optional.of(totals));
+        when(debtRepository.findPendingDueUntil(2L, LocalDate.of(2026, 4, 13))).thenReturn(pending);
+
+        DebtSummary result = service.getSummary(2L);
+
+        assertEquals(List.of(1L), result.overdueDebts().stream().map(d -> d.debtId()).toList());
+        assertEquals(List.of(2L, 3L), result.upcomingDebts().stream().map(d -> d.debtId()).toList());
+    }
+
+    private UpcomingDebtView upcoming(Long id, LocalDate dueDate) {
+        UpcomingDebtView view = mock(UpcomingDebtView.class);
+        when(view.getDebtId()).thenReturn(id);
+        when(view.getCounterparty()).thenReturn("Contraparte");
+        when(view.getType()).thenReturn('D');
+        when(view.getDueDate()).thenReturn(dueDate);
+        when(view.getPendingAmount()).thenReturn(new BigDecimal("10.00"));
+        return view;
+    }
+
     @Test
     @DisplayName("RF22 CA-03: resumen valida actor y cuenta inexistente")
     void summaryRejectsInvalidOrUnknownAccount() {

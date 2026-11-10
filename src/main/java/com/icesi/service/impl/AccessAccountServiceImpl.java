@@ -14,6 +14,7 @@ import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAccessAccountService;
 import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
+import com.icesi.util.BusinessClock;
 import com.icesi.util.PasswordPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,7 +24,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 
@@ -38,6 +38,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     private final IAcademicProgramService academicProgramService;
     private final ICurrencyService currencyService;
     private final PasswordEncoder passwordEncoder;
+    private final BusinessClock clock;
 
     @Override
     public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, Long academicProgramId, String currencyCode) {
@@ -58,7 +59,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.setPasswordHash(passwordEncoder.encode(rawPassword));
         account.setStatus('A');
         if (account.getRegistrationDate() == null) {
-            account.setRegistrationDate(LocalDate.now());
+            account.setRegistrationDate(clock.today());
         }
 
         Role userRole = roleRepository.findByName("USER")
@@ -108,7 +109,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.setPasswordHash(passwordEncoder.encode(rawPassword));
         account.setStatus('A');
         if (account.getRegistrationDate() == null) {
-            account.setRegistrationDate(LocalDate.now());
+            account.setRegistrationDate(clock.today());
         }
 
         Role adminRole = roleRepository.findByName("ADMIN")

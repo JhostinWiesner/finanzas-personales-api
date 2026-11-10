@@ -14,6 +14,7 @@ import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import com.icesi.service.impl.AccessAccountServiceImpl;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -30,7 +32,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -62,6 +67,10 @@ class AccessAccountServiceImplTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    @Spy
+    private BusinessClock clock = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));
+
     @InjectMocks
     private AccessAccountServiceImpl service;
 
@@ -79,7 +88,7 @@ class AccessAccountServiceImplTest {
                 .email("juan.aponza@u.icesi.edu.co")
                 .fullName("Juan Jose Aponza")
                 .status('A')
-                .registrationDate(LocalDate.now())
+                .registrationDate(clock.today())
                 .roles(new HashSet<>())
                 .build();
     }
@@ -123,6 +132,24 @@ class AccessAccountServiceImplTest {
             verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
             verify(userSettingsRepository).save(any(UserSettings.class));
+        }
+
+        @Test
+        @DisplayName("CA-02 / CA-07: sin fecha de registro, a las 22:00 de Bogotá (UTC ya en D+1) se registra D")
+        void testRegisterWithoutDateUsesBusinessToday() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("nueva@u.icesi.edu.co")
+                    .fullName("Cuenta Nueva")
+                    .build();
+            when(accessAccountRepository.existsByEmail("nueva@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
+            when(currencyService.findByCodeOrDefault(null)).thenReturn(Currency.builder().code("COP").build());
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null, null);
+
+            assertEquals(LocalDate.of(2026, 3, 14), result.getRegistrationDate());
         }
 
         @Test
@@ -316,6 +343,23 @@ class AccessAccountServiceImplTest {
             verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
             verifyNoInteractions(userSettingsRepository);
+        }
+
+        @Test
+        @DisplayName("CA-02 / CA-07: admin sin fecha de registro, a las 22:00 de Bogotá (UTC ya en D+1) se registra D")
+        void testCreateAdminWithoutDateUsesBusinessToday() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("admin3@icesi.edu.co")
+                    .fullName("Admin Terciario")
+                    .build();
+            when(accessAccountRepository.existsByEmail("admin3@icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
+
+            AccessAccount result = service.createAdminAccount(input, "Password123");
+
+            assertEquals(LocalDate.of(2026, 3, 14), result.getRegistrationDate());
         }
 
         @Test

@@ -11,7 +11,7 @@ import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.impl.TransactionServiceImpl;
-import com.icesi.util.PeriodPolicy;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -28,7 +29,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.TimeZone;
@@ -63,6 +67,10 @@ class TransactionServiceImplTest {
     private IFinancialAccountRepository financialAccountRepository;
     @Mock
     private ICategoryRepository categoryRepository;
+
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    @Spy
+    private BusinessClock clock = clockAt("2026-03-15T03:00:00Z");
 
     @InjectMocks
     private TransactionServiceImpl service;
@@ -294,6 +302,62 @@ class TransactionServiceImplTest {
         Transaction result = service.create(USER_ID, buildDraft(today(), null), ACCOUNT_ID, CATEGORY_ID);
 
         assertEquals(today(), result.getDate());
+    }
+
+    @Test
+    @DisplayName("CA-01 / RN-05: a las 22:00 de Bogotá (UTC ya en el día siguiente) create rechaza D+1")
+    void createRejectsTomorrowAtTenPmBogota() {
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        Transaction draft = buildDraft(LocalDate.of(2026, 3, 15), null);
+
+        ValidationException ex = assertThrows(ValidationException.class,
+                () -> service.create(USER_ID, draft, ACCOUNT_ID, CATEGORY_ID));
+
+        assertEquals("La fecha del movimiento no puede ser posterior a hoy.", ex.getMessage());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-01 / RN-05: a las 22:00 de Bogotá (UTC ya en el día siguiente) create acepta D")
+    void createAcceptsTodayAtTenPmBogota() {
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        stubSave();
+
+        Transaction result = service.create(USER_ID, buildDraft(LocalDate.of(2026, 3, 14), null), ACCOUNT_ID, CATEGORY_ID);
+
+        assertEquals(LocalDate.of(2026, 3, 14), result.getDate());
+    }
+
+    @Test
+    @DisplayName("CA-07 / RN-05: a las 23:59:59 de Bogotá todavía rige D y D+1 se rechaza")
+    void createAtLastSecondOfTheDay() {
+        TransactionServiceImpl atEndOfDay = serviceAt("2026-03-15T04:59:59Z");
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        stubSave();
+
+        Transaction accepted = atEndOfDay.create(USER_ID, buildDraft(LocalDate.of(2026, 3, 14), null), ACCOUNT_ID, CATEGORY_ID);
+        Transaction tomorrow = buildDraft(LocalDate.of(2026, 3, 15), null);
+
+        assertEquals(LocalDate.of(2026, 3, 14), accepted.getDate());
+        assertThrows(ValidationException.class, () -> atEndOfDay.create(USER_ID, tomorrow, ACCOUNT_ID, CATEGORY_ID));
+    }
+
+    @Test
+    @DisplayName("CA-07 / RN-05: a las 00:00 de Bogotá ya rige D+1: se acepta y D+2 se rechaza")
+    void createAtFirstSecondOfTheNextDay() {
+        TransactionServiceImpl atStartOfDay = serviceAt("2026-03-15T05:00:00Z");
+        stubOwnAccount(buildAccount('A'));
+        stubVisibleCategory(buildCategory('G', null));
+        stubSave();
+
+        Transaction accepted = atStartOfDay.create(USER_ID, buildDraft(LocalDate.of(2026, 3, 15), null), ACCOUNT_ID, CATEGORY_ID);
+        Transaction dayAfter = buildDraft(LocalDate.of(2026, 3, 16), null);
+
+        assertEquals(LocalDate.of(2026, 3, 15), accepted.getDate());
+        assertThrows(ValidationException.class, () -> atStartOfDay.create(USER_ID, dayAfter, ACCOUNT_ID, CATEGORY_ID));
     }
 
     @Test
@@ -695,7 +759,16 @@ class TransactionServiceImplTest {
                 .build();
     }
 
-    private static LocalDate today() {
-        return LocalDate.now(PeriodPolicy.BUSINESS_ZONE);
+    private LocalDate today() {
+        return clock.today();
+    }
+
+    private static BusinessClock clockAt(String utcInstant) {
+        return new BusinessClock(Clock.fixed(Instant.parse(utcInstant), ZoneOffset.UTC));
+    }
+
+    private TransactionServiceImpl serviceAt(String utcInstant) {
+        return new TransactionServiceImpl(transactionRepository, financialAccountRepository, categoryRepository,
+                clockAt(utcInstant));
     }
 }

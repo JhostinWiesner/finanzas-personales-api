@@ -7,6 +7,7 @@ import com.icesi.model.DebtPayment;
 import com.icesi.service.IDebtPaymentService;
 import com.icesi.service.IDebtService;
 import com.icesi.service.result.DebtBalance;
+import com.icesi.util.BusinessClock;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +21,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -221,6 +221,6 @@ class DebtPaymentConcurrencyTest {
     }
 
     private static LocalDate today() {
-        return LocalDate.now(ZoneId.of("America/Bogota"));
+        return LocalDate.now(BusinessClock.ZONE);
     }
 }

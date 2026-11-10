@@ -3,11 +3,8 @@ package com.icesi.util;
 import com.icesi.exception.ValidationException;
 
 import java.time.YearMonth;
-import java.time.ZoneId;
 
 public final class PeriodPolicy {
-
-    public static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
 
     private static final int MIN_MONTH = 1;
     private static final int MAX_MONTH = 12;
@@ -27,8 +24,8 @@ public final class PeriodPolicy {
         }
     }
 
-    public static YearMonth resolve(Integer month, Integer year) {
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+    public static YearMonth resolve(Integer month, Integer year, BusinessClock clock) {
+        YearMonth current = clock.currentMonth();
         return YearMonth.of(year != null ? year : current.getYear(), month != null ? month : current.getMonthValue());
     }
 }

@@ -20,6 +20,7 @@ import com.icesi.service.result.MonthlySummary;
 import com.icesi.service.result.MonthlySavings;
 import com.icesi.service.result.SavingsEvolution;
 import com.icesi.service.result.UpcomingDebt;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,12 +29,15 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,7 +52,6 @@ import static org.mockito.Mockito.when;
 class ReportServiceImplTest {
 
     private static final Long USER_ID = 2L;
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
     private static final LocalDate OCTOBER_FIRST = LocalDate.of(2026, 10, 1);
     private static final LocalDate OCTOBER_LAST = LocalDate.of(2026, 10, 31);
 
@@ -56,18 +59,23 @@ class ReportServiceImplTest {
     @Mock private IPlanContributionRepository contributionRepository;
     @Mock private IDebtRepository debtRepository;
     @Mock private IBudgetService budgetService;
+    @Spy private BusinessClock clock = clockAt("2026-03-15T03:00:00Z"); // 22:00 del 14 de marzo en Bogotá
     @InjectMocks private ReportServiceImpl service;
+
+    private static BusinessClock clockAt(String utcInstant) {
+        return new BusinessClock(Clock.fixed(Instant.parse(utcInstant), ZoneOffset.UTC));
+    }
 
     @Test
     @DisplayName("CA-01 / RN-03 / RN-09: el resumen suma ingresos y gastos del mes en curso y calcula el balance")
     void summaryComputesTotalsForCurrentMonth() {
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        YearMonth current = clock.currentMonth();
         LocalDate from = current.atDay(1);
         LocalDate to = current.atEndOfMonth();
         when(transactionRepository.sumAmountByTypeAndPeriod(USER_ID, 'I', from, to)).thenReturn(amount("900000.00"));
         when(transactionRepository.sumAmountByTypeAndPeriod(USER_ID, 'G', from, to)).thenReturn(amount("350000.50"));
         when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(List.of());
-        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.now(BUSINESS_ZONE).plusDays(30)))
+        when(debtRepository.findPendingDueUntil(USER_ID, clock.today().plusDays(30)))
                 .thenReturn(List.of());
 
         MonthlySummary result = service.getMonthlySummary(USER_ID);
@@ -80,15 +88,44 @@ class ReportServiceImplTest {
     }
 
     @Test
+    @DisplayName("CA-04 / CA-07: a las 22:00 de Bogotá el resumen es del mes de D y la ventana de deudas parte de D")
+    void summaryUsesBusinessDayAtTenPmBogota() {
+        YearMonth march = YearMonth.of(2026, 3);
+        stubTotals(march, "0.00", "0.00");
+        when(budgetService.getExecutions(USER_ID, 3, 2026)).thenReturn(List.of());
+        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.of(2026, 4, 13))).thenReturn(List.of());
+
+        MonthlySummary result = service.getMonthlySummary(USER_ID);
+
+        assertEquals(3, result.month());
+        assertEquals(2026, result.year());
+    }
+
+    @Test
+    @DisplayName("CA-04 / CA-07: a las 23:30 del último día del mes en Bogotá el resumen sigue en ese mes")
+    void summaryKeepsMonthUntilBogotaMidnight() {
+        ReportServiceImpl atMonthEnd = new ReportServiceImpl(transactionRepository, contributionRepository,
+                debtRepository, budgetService, clockAt("2026-04-01T04:30:00Z"));
+        stubTotals(YearMonth.of(2026, 3), "0.00", "0.00");
+        when(budgetService.getExecutions(USER_ID, 3, 2026)).thenReturn(List.of());
+        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.of(2026, 4, 30))).thenReturn(List.of());
+
+        MonthlySummary result = atMonthEnd.getMonthlySummary(USER_ID);
+
+        assertEquals(3, result.month());
+        assertEquals(2026, result.year());
+    }
+
+    @Test
     @DisplayName("CA-02 / RN-07: el resumen delega el estado de los presupuestos en IBudgetService con el mes en curso")
     void summaryDelegatesBudgets() {
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        YearMonth current = clock.currentMonth();
         List<BudgetExecution> executions = List.of(new BudgetExecution(5L, 1L, "Alimentación",
                 current.getMonthValue(), current.getYear(), amount("300000.00"), amount("120000.00"),
                 amount("180000.00"), amount("40.00"), BudgetAlertLevel.OK, amount("0.00")));
         stubTotals(current, "0.00", "0.00");
         when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(executions);
-        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.now(BUSINESS_ZONE).plusDays(30)))
+        when(debtRepository.findPendingDueUntil(USER_ID, clock.today().plusDays(30)))
                 .thenReturn(List.of());
 
         MonthlySummary result = service.getMonthlySummary(USER_ID);
@@ -100,8 +137,8 @@ class ReportServiceImplTest {
     @Test
     @DisplayName("CA-03 / CA-04 / RN-08: el resumen pide las deudas hasta hoy + 30 días y las mapea en el mismo orden")
     void summaryRequestsDebtsUntilThirtyDays() {
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
-        LocalDate limit = LocalDate.now(BUSINESS_ZONE).plusDays(30);
+        YearMonth current = clock.currentMonth();
+        LocalDate limit = clock.today().plusDays(30);
         stubTotals(current, "0.00", "0.00");
         when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(List.of());
         when(debtRepository.findPendingDueUntil(USER_ID, limit)).thenReturn(List.of(
@@ -120,10 +157,10 @@ class ReportServiceImplTest {
     @Test
     @DisplayName("CA-05 / RN-10: el resumen sin datos devuelve totales 0.00 y listas vacías")
     void summaryWithoutData() {
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        YearMonth current = clock.currentMonth();
         stubTotals(current, "0", "0");
         when(budgetService.getExecutions(USER_ID, current.getMonthValue(), current.getYear())).thenReturn(List.of());
-        when(debtRepository.findPendingDueUntil(USER_ID, LocalDate.now(BUSINESS_ZONE).plusDays(30)))
+        when(debtRepository.findPendingDueUntil(USER_ID, clock.today().plusDays(30)))
                 .thenReturn(List.of());
 
         MonthlySummary result = service.getMonthlySummary(USER_ID);
@@ -187,7 +224,7 @@ class ReportServiceImplTest {
     @Test
     @DisplayName("CA-14 / RN-09 / RN-13: distribución sin mes ni año usa el mes en curso de America/Bogota")
     void distributionDefaultsToCurrentMonth() {
-        YearMonth current = YearMonth.now(BUSINESS_ZONE);
+        YearMonth current = clock.currentMonth();
         when(transactionRepository.sumExpensesByCategory(USER_ID, current.atDay(1), current.atEndOfMonth()))
                 .thenReturn(List.of());
 
@@ -200,7 +237,7 @@ class ReportServiceImplTest {
     @Test
     @DisplayName("RN-13: distribución con solo el mes completa el año en curso")
     void distributionWithOnlyMonth() {
-        int currentYear = YearMonth.now(BUSINESS_ZONE).getYear();
+        int currentYear = clock.currentMonth().getYear();
         LocalDate from = LocalDate.of(currentYear, 2, 1);
         when(transactionRepository.sumExpensesByCategory(USER_ID, from, from.withDayOfMonth(from.lengthOfMonth())))
                 .thenReturn(List.of());
@@ -214,7 +251,7 @@ class ReportServiceImplTest {
     @Test
     @DisplayName("RN-13: distribución con solo el año completa el mes en curso")
     void distributionWithOnlyYear() {
-        int currentMonth = YearMonth.now(BUSINESS_ZONE).getMonthValue();
+        int currentMonth = clock.currentMonth().getMonthValue();
         YearMonth period = YearMonth.of(2025, currentMonth);
         when(transactionRepository.sumExpensesByCategory(USER_ID, period.atDay(1), period.atEndOfMonth()))
                 .thenReturn(List.of());
@@ -268,7 +305,7 @@ class ReportServiceImplTest {
     @Test
     @DisplayName("CA-21 / RN-09: comparación sin año usa el año en curso")
     void comparisonDefaultsToCurrentYear() {
-        int currentYear = YearMonth.now(BUSINESS_ZONE).getYear();
+        int currentYear = clock.currentMonth().getYear();
         when(transactionRepository.sumAmountByMonthAndType(USER_ID, LocalDate.of(currentYear, 1, 1),
                 LocalDate.of(currentYear, 12, 31))).thenReturn(List.of());
 
@@ -337,7 +374,7 @@ class ReportServiceImplTest {
     @Test
     @DisplayName("CA-28 / RN-09: evolución sin año usa el año en curso")
     void savingsEvolutionDefaultsToCurrentYear() {
-        int currentYear = YearMonth.now(BUSINESS_ZONE).getYear();
+        int currentYear = clock.currentMonth().getYear();
         LocalDate yearFirst = LocalDate.of(currentYear, 1, 1);
         when(contributionRepository.sumActiveOwnBefore(USER_ID, yearFirst)).thenReturn(BigDecimal.ZERO);
         when(contributionRepository.sumActiveOwnByMonth(USER_ID, yearFirst, LocalDate.of(currentYear, 12, 31)))

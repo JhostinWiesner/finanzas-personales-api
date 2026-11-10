@@ -9,8 +9,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,7 +37,7 @@ class PeriodPolicyTest {
     @Test
     @DisplayName("RN-09: la zona del negocio es America/Bogota")
     void businessZoneIsBogota() {
-        assertEquals(ZoneId.of("America/Bogota"), PeriodPolicy.BUSINESS_ZONE);
+        assertEquals(ZoneId.of("America/Bogota"), BusinessClock.ZONE);
     }
 
     @ParameterizedTest
@@ -76,16 +79,33 @@ class PeriodPolicyTest {
     @Test
     @DisplayName("resolve conserva el mes y el año recibidos")
     void resolveKeepsGivenValues() {
-        assertEquals(YearMonth.of(2025, 2), PeriodPolicy.resolve(2, 2025));
+        assertEquals(YearMonth.of(2025, 2), PeriodPolicy.resolve(2, 2025, clockAt("2026-03-15T03:00:00Z")));
     }
 
     @Test
     @DisplayName("RN-09 / RN-13: resolve completa con el mes y el año en curso lo que llega nulo")
     void resolveFillsMissingValues() {
-        YearMonth current = YearMonth.now(PeriodPolicy.BUSINESS_ZONE);
+        BusinessClock clock = clockAt("2026-03-15T03:00:00Z");
 
-        assertEquals(current, PeriodPolicy.resolve(null, null));
-        assertEquals(YearMonth.of(current.getYear(), 3), PeriodPolicy.resolve(3, null));
-        assertEquals(YearMonth.of(2025, current.getMonthValue()), PeriodPolicy.resolve(null, 2025));
+        assertEquals(YearMonth.of(2026, 3), PeriodPolicy.resolve(null, null, clock));
+        assertEquals(YearMonth.of(2026, 2), PeriodPolicy.resolve(2, null, clock));
+        assertEquals(YearMonth.of(2025, 3), PeriodPolicy.resolve(null, 2025, clock));
+    }
+
+    @Test
+    @DisplayName("CA-04 / CA-07: a las 23:30 del último día del mes en Bogotá, resolve sigue en ese mes aunque UTC ya esté en el siguiente")
+    void resolveKeepsMonthUntilBogotaMidnight() {
+        assertEquals(YearMonth.of(2026, 3), PeriodPolicy.resolve(null, null, clockAt("2026-04-01T04:30:00Z")));
+        assertEquals(YearMonth.of(2026, 4), PeriodPolicy.resolve(null, null, clockAt("2026-04-01T05:00:00Z")));
+    }
+
+    @Test
+    @DisplayName("RN-04: resolve con mes y año completos no depende del reloj")
+    void resolveWithBothValuesIgnoresClock() {
+        assertEquals(YearMonth.of(2025, 2), PeriodPolicy.resolve(2, 2025, clockAt("2031-12-31T23:59:59Z")));
+    }
+
+    private static BusinessClock clockAt(String utcInstant) {
+        return new BusinessClock(Clock.fixed(Instant.parse(utcInstant), ZoneOffset.UTC));
     }
 }

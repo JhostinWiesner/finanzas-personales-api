@@ -4,6 +4,7 @@ import com.icesi.exception.*;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.service.IPlanContributionService;
+import com.icesi.util.BusinessClock;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -19,6 +20,7 @@ public class PlanContributionServiceImpl implements IPlanContributionService {
     private final IPlanParticipantRepository members;
     private final IPlanContributionRepository contributions;
     private final IFinancialAccountRepository accounts;
+    private final BusinessClock clock;
     public List<PlanContribution> findAll(Long actor, Long planId, boolean mine) {
         validateId(actor);
         validateId(planId);
@@ -128,7 +130,7 @@ public class PlanContributionServiceImpl implements IPlanContributionService {
         if (amount == null || amount.signum() <= 0 || amount.scale() > 2
             || amount.precision() - amount.scale() > 12)
             throw new ValidationException("El monto debe ser positivo, con hasta 12 enteros y 2 decimales.");
-        if (c.getDate() == null || c.getDate().isAfter(LocalDate.now(ZoneId.of("America/Bogota"))))
+        if (c.getDate() == null || c.getDate().isAfter(clock.today()))
             throw new ValidationException("La fecha del aporte no puede ser futura.");
     }
 }

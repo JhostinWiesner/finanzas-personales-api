@@ -10,7 +10,7 @@ import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.ITransactionService;
-import com.icesi.util.PeriodPolicy;
+import com.icesi.util.BusinessClock;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -39,6 +39,7 @@ public class TransactionServiceImpl implements ITransactionService {
     private final ITransactionRepository transactionRepository;
     private final IFinancialAccountRepository financialAccountRepository;
     private final ICategoryRepository categoryRepository;
+    private final BusinessClock clock;
 
     private record Destination(FinancialAccount account, Category category) {
     }
@@ -174,7 +175,7 @@ public class TransactionServiceImpl implements ITransactionService {
     }
 
     private void validateDate(LocalDate date) {
-        if (date.isAfter(LocalDate.now(PeriodPolicy.BUSINESS_ZONE))) {
+        if (date.isAfter(clock.today())) {
             throw new ValidationException("La fecha del movimiento no puede ser posterior a hoy.");
         }
     }

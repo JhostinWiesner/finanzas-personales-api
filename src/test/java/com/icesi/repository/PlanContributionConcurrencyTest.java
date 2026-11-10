@@ -9,9 +9,9 @@ import com.icesi.exception.ValidationException;
 import com.icesi.model.*;
 import com.icesi.service.IPlanContributionService;
 import com.icesi.service.ISavingsPlanService;
+import com.icesi.util.BusinessClock;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -203,7 +203,7 @@ class PlanContributionConcurrencyTest {
         return PlanContribution.builder().amount(new BigDecimal(amount)).date(today()).build();
     }
     private static LocalDate today() {
-        return LocalDate.now(ZoneId.of("America/Bogota"));
+        return LocalDate.now(BusinessClock.ZONE);
     }
     @Test
     @DisplayName("RF25 CA-08: aporte entre sumas conserva un único avance global e individual")

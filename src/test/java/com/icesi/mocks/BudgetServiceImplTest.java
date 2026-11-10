@@ -12,6 +12,7 @@ import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.impl.BudgetServiceImpl;
+import com.icesi.util.BusinessClock;
 import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
@@ -22,14 +23,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -63,8 +67,16 @@ class BudgetServiceImplTest {
     @Mock
     private IAccessAccountRepository accountRepository;
 
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    @Spy
+    private BusinessClock clock = clockAt("2026-03-15T03:00:00Z");
+
     @InjectMocks
     private BudgetServiceImpl service;
+
+    private static BusinessClock clockAt(String utcInstant) {
+        return new BusinessClock(Clock.fixed(Instant.parse(utcInstant), ZoneOffset.UTC));
+    }
 
     @Test
     @DisplayName("CA-01 / CA-02: findAll consulta con los filtros de mes y año")
@@ -446,7 +458,7 @@ class BudgetServiceImplTest {
     @Test
     @DisplayName("CA-25: getExecutions sin mes ni año usa el mes y el año en curso")
     void getExecutionsDefaultsToCurrentMonth() {
-        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        YearMonth current = clock.currentMonth();
         when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), current.getYear()))
                 .thenReturn(List.of());
 
@@ -455,9 +467,21 @@ class BudgetServiceImplTest {
     }
 
     @Test
+    @DisplayName("CA-04 / CA-07: getExecutions sin mes ni año a las 23:30 del último día del mes en Bogotá usa ese mes")
+    void getExecutionsKeepsMonthUntilBogotaMidnight() {
+        BudgetServiceImpl atMonthEnd = new BudgetServiceImpl(budgetRepository, transactionRepository,
+                categoryRepository, accountRepository, clockAt("2026-04-01T04:30:00Z"));
+        when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 3, 2026)).thenReturn(List.of());
+
+        assertTrue(atMonthEnd.getExecutions(USER_ID, null, null).isEmpty());
+
+        verify(budgetRepository).findByAccessAccount_IdAndMonthAndYear(USER_ID, 3, 2026);
+    }
+
+    @Test
     @DisplayName("CA-25: getExecutions con solo el mes completa el año en curso")
     void getExecutionsWithOnlyMonthUsesCurrentYear() {
-        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        YearMonth current = clock.currentMonth();
         when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 3, current.getYear()))
                 .thenReturn(List.of());
 
@@ -469,7 +493,7 @@ class BudgetServiceImplTest {
     @Test
     @DisplayName("CA-25: getExecutions con solo el año completa el mes en curso")
     void getExecutionsWithOnlyYearUsesCurrentMonth() {
-        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        YearMonth current = clock.currentMonth();
         when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), 2030))
                 .thenReturn(List.of());
 
@@ -571,7 +595,7 @@ class BudgetServiceImplTest {
     @Test
     @DisplayName("C-09: getSuggestions sin mes ni año usa el mes en curso y sugiere desde el anterior")
     void getSuggestionsDefaultsToCurrentMonth() {
-        YearMonth current = YearMonth.now(ZoneId.of("America/Bogota"));
+        YearMonth current = clock.currentMonth();
         YearMonth previous = current.minusMonths(1);
         when(budgetRepository.existsByAccessAccount_IdAndMonthAndYear(USER_ID, current.getMonthValue(), current.getYear()))
                 .thenReturn(false);

@@ -2,8 +2,6 @@ package com.icesi.service.impl;
 
 import com.icesi.service.result.DebtSummary;
 import com.icesi.service.result.UpcomingDebt;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import org.springframework.transaction.annotation.Isolation;
 
 import com.icesi.exception.ConflictException;
@@ -17,6 +15,7 @@ import com.icesi.repository.IDebtRepository;
 import com.icesi.repository.projection.DebtBalanceView;
 import com.icesi.service.IDebtService;
 import com.icesi.service.result.DebtBalance;
+import com.icesi.util.BusinessClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,12 +31,13 @@ public class DebtServiceImpl implements IDebtService {
     private final IDebtRepository debtRepository;
     private final IDebtPaymentRepository paymentRepository;
     private final IAccessAccountRepository accountRepository;
+    private final BusinessClock clock;
 
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DebtSummary getSummary(Long accessAccountId) {
         validateId(accessAccountId);
-        var today = LocalDate.now(ZoneId.of("America/Bogota"));
+        var today = clock.today();
         var totals = debtRepository.findSummaryTotals(accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró la cuenta de acceso."));
         var entries = debtRepository.findPendingDueUntil(accessAccountId, today.plusDays(30)).stream()
