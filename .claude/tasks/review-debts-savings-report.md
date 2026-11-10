@@ -40,3 +40,13 @@ Se reutilizan `UpcomingDebt`/`UpcomingDebtResponse`/`UpcomingDebtView` y `IDebtR
 - Cierre delegado en dos agentes de Antigravity mediante agy CLI; coordinador revisó alcance, cifras, nombres de carpetas y coherencia documental. No se delegaron commits ni operaciones remotas.
 
 - Commit T04: `6d424a9`, colección, generador idempotente, cuatro pruebas Node y excepción documentada. Cierre T05: instrucciones README, estados M5T08/T09 y M6T14/T15 e informes actualizados. Verificación final de carpetas/logins/variables originales preservados y tokens vacíos en el JSON versionado. Aplicación temporal18091 detenida.
+
+## T06 — Swagger M5/M6 — 2026-11-09
+
+- Infraestructura rest-docs ya integrada en develop1cbf2be (springdoc3.2.0); rama feature/rest-docs-debts-savings. Usuario solicitó completar sus controladores siguiendo la guía del equipo.
+- Trabajo delegado en dos agentes Antigravity: anotaciones de cinco controladores y actualización de matriz de completitud. Coordinador contrastó códigos con servicios, incluyó404 por cuenta desaparecida y200 de reinvitación, y precisó descripción de borrado con historial. Sin cambios de DTOs, servicios, repositorios, seguridad, dependencias ni Postman.
+- M5: Deudas7 y Abonos5; M6: Planes8, Participantes10 y Aportes6. Total36 operaciones documentadas con @Tag, @Operation, @ApiResponse, bearerAuth y SecurityUser oculto. Se explican resumen/ventana30d, avance/cuota por meses completos, historial propio mine=true, retiro voluntario y reinvitación200/201.
+- OpenApiDocsIntegrationTest actualizado a93 operaciones,87 protegidas,6 públicas y17 etiquetas; garantías de esquema, errores, principal y seguridad conservadas. No se ejecutó JUnit/Newman por preferencia de rapidez de Juan José. Comando para que el usuario ejecute los tests dirigidos: `.\mvnw.cmd -Dtest=OpenApiDocsIntegrationTest test`.
+- `.\mvnw.cmd -DskipTests package`: BUILD SUCCESS, tests omitidos explícitamente y WAR generado. Log local TEMP/swagger-m5-m6-package.log. No se reporta cobertura nueva: JaCoCo encontró datos anteriores de otra compilación y no certifica este cambio.
+- Comprobación HTTP del WAR en18093: /v3/api-docs200, Swagger UI/HTML/CSS200. Descriptor validado frente a la matriz:93 operaciones,17 tags con descripción,87 bearer y6 públicas;36M5/M6 con resumen, códigos exactos, esquemas de éxito, ProblemDetail en errores y401/204 sin cuerpo; ningún principal interno expuesto. Validación local TEMP/swagger-m5-m6-check.py.
+- Comprobación estática adicional: al retirar exclusivamente imports/anotaciones Swagger, los cinco controladores son idénticos a su versión base en rutas, permisos y lógica. Sin publicación, merge a rama compartida ni despliegue.

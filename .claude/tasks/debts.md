@@ -6,7 +6,7 @@
 | Plan | [Deudas y abonos](../plan/debts.md) |
 | Spec | [Deudas y abonos](../specs/debts.md) |
 | Responsable | C — Juan José Aponza |
-| Estado | Implementado (Swagger diferido a rest-docs) |
+| Estado | Implementado — Swagger M5/M6 completado en revisión T06 |
 | Última actualización | 2026-11-09 |
 | Rama | `feature/rest-debts` |
 

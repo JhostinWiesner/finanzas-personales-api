@@ -54,3 +54,7 @@ Excepción explícita autorizada por Juan José el2026-11-09: generar carpetas4/
 ## 6. Verificación y riesgos
 
 Cada tarea: RED real → implementación → pruebas específicas → `./mvnw clean test` → commit Conventional. Final `./mvnw clean verify`, cobertura medida, Runner, smoke WAR/MVC. Estados Implementado solo cuando esos entregables estén verificados. C-01 resuelta; la validación Postman se completó con Newman mediante la excepción autorizada. Respetar cambios concurrentes de Jhostin en clocks/ownership; la rama no importa sus refactors aún no integrados.
+
+## 7. Continuación Swagger — 2026-11-09
+
+Juan José pidió completar la documentación de sus cinco controladores con la infraestructura rest-docs ya integrada. Se adopta la guía existente, sin nuevo diseño funcional ni infraestructura. T06 documenta M5/M6 y amplía comprobaciones de completitud en OpenApiDocsIntegrationTest. Rama feature/rest-docs-debts-savings desde develop1cbf2be. Compilación sin tests y comprobación HTTP del descriptor/UI; no se atribuye ejecución de JUnit al cambio.

@@ -30,13 +30,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Pruebas del descriptor OpenAPI y de la interfaz de documentación.
  *
- * <p>La tabla {@link #expected()} lista las operaciones anotadas: hoy las 57 de doce controladores (las 33 de A
- * y las 24 de movimientos, recurrentes, presupuestos y reportes de B).
- * Las 34 operaciones restantes de los controladores de C aparecen en el descriptor (springdoc las descubre) pero bajo
- * grupos con el nombre automático de springdoc (por ejemplo {@code budget-rest-controller}), sin resumen y sin
- * requisito de seguridad, hasta que cada responsable las anote en sus features
- * {@code review-*}. Cuando lo hagan, agregan sus filas a la tabla y las comprobaciones de totales de esta clase
- * ({@link #documentedOperationsAreAllThoseOfTheAnnotatedControllers}) se ajustan a la nueva cifra.
+ * <p>La tabla {@link #expected()} lista las operaciones anotadas: las 93 de diecisiete controladores (las 33 de A,
+ * las 24 de movimientos, recurrentes, presupuestos y reportes de B y las 36 de deudas, abonos, planes,
+ * participantes y aportes de C).
+ * Si se incorpora otro controlador REST, debe anotarse y añadir sus operaciones a esta tabla, sus etiquetas
+ * y los totales de {@link #documentedOperationsAreAllThoseOfTheAnnotatedControllers}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -199,6 +197,44 @@ class OpenApiDocsIntegrationTest {
         ops.add(op("GET", "/rest/reports/expenses-by-category", true, "200", "400", "401", "403"));
         ops.add(op("GET", "/rest/reports/income-vs-expenses", true, "200", "400", "401", "403"));
         ops.add(op("GET", "/rest/reports/savings-evolution", true, "200", "400", "401", "403"));
+        // M5: deudas y abonos de deudas
+        ops.add(op("GET", "/rest/debts/summary", true, "200", "401", "403", "404"));
+        ops.add(op("GET", "/rest/debts", true, "200", "401", "403"));
+        ops.add(op("GET", "/rest/debts/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/debts", true, "201", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/debts/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/debts/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/debts/{id}/balance", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/debts/{debtId}/payments", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/debts/{debtId}/payments/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/debts/{debtId}/payments", true, "201", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/debts/{debtId}/payments/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/debts/{debtId}/payments/{id}", true, "204", "400", "401", "403", "404"));
+        // M6: planes de ahorro, participantes y aportes
+        ops.add(op("GET", "/rest/savings-plans", true, "200", "401", "403"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/savings-plans", true, "201", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/savings-plans/{planId}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/savings-plans/{planId}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/progress", true, "200", "400", "401", "403", "404"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/close", true, "200", "400", "401", "403", "404"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/archive", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/savings-plans/invitations", true, "200", "401", "403"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/participants", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/participants/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/savings-plans/{planId}/participants", true, "200", "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/savings-plans/{planId}/participants/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/accept", true, "200", "400", "401", "403", "404"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/reject", true, "200", "400", "401", "403", "404"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/withdraw", true, "200", "400", "401", "403", "404"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/{id}/withdraw", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/savings-plans/{planId}/participants/{id}", true, "204", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/contributions", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/contributions/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("POST", "/rest/savings-plans/{planId}/contributions", true, "201", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/savings-plans/{planId}/contributions/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/contributions/{id}/withdraw", true, "200", "400", "401", "403", "404"));
+        ops.add(op("DELETE", "/rest/savings-plans/{planId}/contributions/{id}", true, "204", "400", "401", "403", "404"));
         // </expected-rows>
         return ops;
     }
@@ -227,29 +263,30 @@ class OpenApiDocsIntegrationTest {
         return (Map<String, Object>) operationOf(op).get("responses");
     }
 
-    /** Etiquetas (una por controlador anotado) con las que debe aparecer cada grupo en la interfaz. */
+    /** Etiquetas (una por controlador anotado: doce de A y B, cinco de C) con las que debe aparecer cada grupo en la interfaz. */
     private static final Set<String> EXPECTED_TAGS = Set.of(
             "Autenticación", "Catálogos públicos", "Perfil propio", "Tipos de cuenta",
             "Cuentas financieras", "Categorías", "Monedas", "Programas académicos",
-            "Movimientos", "Movimientos recurrentes", "Presupuestos", "Reportes");
+            "Movimientos", "Movimientos recurrentes", "Presupuestos", "Reportes",
+            "Deudas", "Abonos de deudas", "Planes de ahorro", "Participantes de planes", "Aportes de planes");
 
     @Test
-    @DisplayName("CA-01 / CA-03 / CA-32: las 57 operaciones de los doce controladores anotados están en el descriptor (51 protegidas y 6 públicas)")
+    @DisplayName("CA-01 / CA-03 / CA-32: las 93 operaciones de los diecisiete controladores anotados están en el descriptor (87 protegidas y 6 públicas)")
     void documentedOperationsAreAllThoseOfTheAnnotatedControllers() throws Exception {
         List<Op> operations = expected();
-        assertEquals(57, operations.size(), "operaciones esperadas");
-        assertEquals(51, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
+        assertEquals(93, operations.size(), "operaciones esperadas");
+        assertEquals(87, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
         assertEquals(6, operations.stream().filter(op -> !op.secured()).count(), "operaciones públicas");
-        assertEquals(57, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
+        assertEquals(93, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
         for (Op operation : operations) {
             operationOf(operation);
         }
     }
 
     @Test
-    @DisplayName("CA-04 / CA-37: el descriptor declara las doce etiquetas, cada una con descripción en español")
+    @DisplayName("CA-04 / CA-37: el descriptor declara las diecisiete etiquetas, cada una con descripción en español")
     @SuppressWarnings("unchecked")
-    void describesTheTwelveControllerGroups() throws Exception {
+    void describesTheSeventeenControllerGroups() throws Exception {
         List<Map<String, Object>> tags = (List<Map<String, Object>>) descriptor().get("tags");
 
         assertEquals(EXPECTED_TAGS, tags.stream().map(tag -> (String) tag.get("name")).collect(java.util.stream.Collectors.toSet()));

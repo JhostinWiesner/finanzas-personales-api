@@ -6,7 +6,7 @@
 | Plan | [review-debts-savings](../plan/review-debts-savings.md) |
 | Spec | [review-debts-savings](../specs/review-debts-savings.md) |
 | Rama | feature/rest-review-debts-savings |
-| Estado | Implementado — T01–T05 completados y verificados |
+| Estado | Implementado — T01–T06 completos, Swagger M5/M6 verificado |
 | Fecha | 2026-11-09 |
 
 ## Progreso
@@ -16,6 +16,7 @@
 - [x] T03 — Retiro voluntario RF30
 - [x] T04 — Postman M5/M6
 - [x] T05 — Verificación y entrega
+- [x] T06 — Swagger de controladores M5/M6
 
 ## T01 — Resumen (HU-01, CA-01..04)
 
@@ -54,3 +55,15 @@ Crear .claude/tasks/review-debts-savings-report.md con reutilización, bitácora
 `.\mvnw.cmd clean verify`; revisión independiente de cambios; cobertura de clases propias sin alterar exclusiones; WAR/MVC/JWT; Runner. Swagger diferido mientras rest-docs esté ausente. Nunca marcar trabajo externo sin evidencia ni hacer push/PR/merge.
 
 Commit: `docs(review-debts-savings): record verification (review-debts-savings T05)`.
+
+## T06 — Swagger M5/M6 (autorizado por Juan José el 2026-11-09)
+
+Dependencia rest-docs integrada en develop1cbf2be, springdoc3.2.0 y OpenApiConfig existentes. Rama de continuación: feature/rest-docs-debts-savings. Aplicar guía Swagger actual de conventions.md sin modificar contratos, DTOs, servicios, seguridad ni dependencias.
+
+Archivos: controller/rest/DebtRestController.java, DebtPaymentRestController.java, SavingsPlanRestController.java, PlanParticipantRestController.java y PlanContributionRestController.java; src/test/java/com/icesi/config/OpenApiDocsIntegrationTest.java; memory/architecture.md, AGENTS.md y este informe/plan/tareas. Cinco tags: Deudas, Abonos de deudas, Planes de ahorro, Participantes de planes, Aportes de planes.
+
+Añadir @Tag, @SecurityRequirement(bearerAuth), @Operation con resumen/semántica española, @ApiResponse de éxito/errores reales,201 con esquema y204/401 sin contenido. Ocultar cada SecurityUser con @Parameter(hidden=true); describir mine y la autoría/privacidad de aportes. Extender tabla de completitud existente a todas las operaciones M5/M6 y cinco tags. No excluir pruebas ni cambiar sus garantías.
+
+Validación por preferencia de rapidez de Juan José: compilar/empaquetar con -DskipTests sin ejecutar JUnit/Newman; comprobar directamente Swagger UI/JSON, etiquetas, resúmenes, bearer, esquemas, errores y ausencia del principal. Actualizar reporte distinguiendo esa verificación de una suite ejecutada. El usuario ejecutará los tests.
+
+Commit: docs(rest-docs): document debt and savings endpoints (review-debts-savings T06). Sin push/PR/merge en esta tarea salvo petición explícita.
