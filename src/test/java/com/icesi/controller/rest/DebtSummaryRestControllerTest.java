@@ -3,6 +3,7 @@ package com.icesi.controller.rest;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.security.*;
+import com.icesi.util.BusinessClock;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.UUID;
@@ -28,7 +29,7 @@ class DebtSummaryRestControllerTest {
     @Autowired IJwtService jwt;
     @Autowired IRoleRepository roles;
     AccessAccount owner;
-    LocalDate today = LocalDate.now(ZoneId.of("America/Bogota"));
+    LocalDate today = LocalDate.now(BusinessClock.ZONE);
 
     @BeforeEach void setup() {
         owner = accounts.save(AccessAccount.builder().email(UUID.randomUUID()+"@icesi.edu.co")

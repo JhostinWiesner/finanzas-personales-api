@@ -5,6 +5,7 @@ import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.service.ISavingsPlanService;
 import com.icesi.service.result.*;
+import com.icesi.util.BusinessClock;
 import java.math.*;
 import java.time.*;
 import java.util.*;
@@ -22,6 +23,7 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
     private final IPlanParticipantRepository members;
     private final IPlanContributionRepository contributions;
     private final IAccessAccountRepository accounts;
+    private final BusinessClock clock;
 
     public List<SavingsPlan> findAll(Long actor) {
         validateId(actor);
@@ -70,7 +72,7 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
         var remaining = plan.getTargetAmount().subtract(total).max(BigDecimal.ZERO).setScale(2);
         return new PlanProgress(
             id, plan.getTargetAmount(), total, percentage(total, plan.getTargetAmount()), remaining,
-            monthlyRequired(remaining, LocalDate.now(ZoneId.of("America/Bogota")), plan.getTargetDate()), progress);
+            monthlyRequired(remaining, clock.today(), plan.getTargetDate()), progress);
     }
 
     static BigDecimal monthlyRequired(BigDecimal remaining, LocalDate today, LocalDate deadline) {
@@ -167,7 +169,7 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
         if (p.getShared() == null || p.getShared() != 'S' && p.getShared() != 'N')
             throw new ValidationException("El indicador compartido debe ser S o N.");
         if (p.getTargetDate() == null
-            || p.getTargetDate().isBefore(LocalDate.now(ZoneId.of("America/Bogota")))
+            || p.getTargetDate().isBefore(clock.today())
                 && (previous == null || !p.getTargetDate().equals(previous.getTargetDate())))
             throw new ValidationException("La fecha objetivo no puede ser pasada.");
     }

@@ -7,6 +7,7 @@ import com.icesi.exception.*;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.service.impl.PlanContributionServiceImpl;
+import com.icesi.util.BusinessClock;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -21,6 +22,8 @@ class PlanContributionServiceImplTest {
     @Mock IPlanParticipantRepository members;
     @Mock IPlanContributionRepository contributions;
     @Mock IFinancialAccountRepository accounts;
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    @Spy BusinessClock clock = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));
     @InjectMocks PlanContributionServiceImpl service;
     AccessAccount actor = AccessAccount.builder().id(3L).build();
     SavingsPlan plan;
@@ -37,7 +40,7 @@ class PlanContributionServiceImplTest {
                            .planParticipant(member)
                            .financialAccount(account)
                            .amount(BigDecimal.TEN)
-                           .date(LocalDate.now(ZoneId.of("America/Bogota")))
+                           .date(clock.today())
                            .status('A')
                            .build();
     }
@@ -133,11 +136,30 @@ class PlanContributionServiceImplTest {
     void invalidDate() {
         lock();
         when(members.findByPlanIdAndAccessAccountId(1L, 3L)).thenReturn(Optional.of(member));
-        contribution.setDate(LocalDate.now(ZoneId.of("America/Bogota")).plusDays(1));
+        contribution.setDate(clock.today().plusDays(1));
         assertThrows(ValidationException.class, () -> service.create(3L, 1L, contribution, 10L));
-        contribution.setDate(LocalDate.now(ZoneId.of("America/Bogota")));
+        contribution.setDate(clock.today());
         contribution.setAmount(new BigDecimal("0.001"));
         assertThrows(ValidationException.class, () -> service.create(3L, 1L, contribution, 10L));
+    }
+    @Test
+    @DisplayName("CA-03 / CA-07: a las 22:00 de Bogotá (UTC ya en D+1) un aporte fechado D+1 se rechaza")
+    void rejectsTomorrowAtTenPmBogota() {
+        lock();
+        when(members.findByPlanIdAndAccessAccountId(1L, 3L)).thenReturn(Optional.of(member));
+        contribution.setDate(LocalDate.of(2026, 3, 15));
+        assertThrows(ValidationException.class, () -> service.create(3L, 1L, contribution, 10L));
+        verify(contributions, never()).save(any());
+    }
+    @Test
+    @DisplayName("CA-03 / CA-07: a las 22:00 de Bogotá (UTC ya en D+1) un aporte fechado D se acepta")
+    void acceptsTodayAtTenPmBogota() {
+        lock();
+        when(members.findByPlanIdAndAccessAccountId(1L, 3L)).thenReturn(Optional.of(member));
+        when(accounts.findById(10L)).thenReturn(Optional.of(account));
+        when(contributions.save(any())).thenAnswer(i -> i.getArgument(0));
+        contribution.setDate(LocalDate.of(2026, 3, 14));
+        assertEquals(LocalDate.of(2026, 3, 14), service.create(3L, 1L, contribution, 10L).getDate());
     }
     @Test
     @DisplayName("CA-17: membresía retirada rechaza edición propia con 400")

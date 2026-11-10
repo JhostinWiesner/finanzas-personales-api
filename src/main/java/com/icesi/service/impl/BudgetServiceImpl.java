@@ -16,6 +16,7 @@ import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
 import com.icesi.service.result.BudgetSuggestion;
+import com.icesi.util.BusinessClock;
 import com.icesi.util.PeriodPolicy;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public class BudgetServiceImpl implements IBudgetService {
     private final ITransactionRepository transactionRepository;
     private final ICategoryRepository categoryRepository;
     private final IAccessAccountRepository accountRepository;
+    private final BusinessClock clock;
 
     @Override
     public List<Budget> findAll(Long accessAccountId, Integer month, Integer year) {
@@ -114,7 +116,7 @@ public class BudgetServiceImpl implements IBudgetService {
     @Override
     public List<BudgetExecution> getExecutions(Long accessAccountId, Integer month, Integer year) {
         PeriodPolicy.validate(month, year);
-        YearMonth period = PeriodPolicy.resolve(month, year);
+        YearMonth period = PeriodPolicy.resolve(month, year, clock);
         List<Budget> budgets = budgetRepository.findByAccessAccount_IdAndMonthAndYear(
                 accessAccountId, period.getMonthValue(), period.getYear());
         if (budgets.isEmpty()) {
@@ -135,7 +137,7 @@ public class BudgetServiceImpl implements IBudgetService {
     @Override
     public List<BudgetSuggestion> getSuggestions(Long accessAccountId, Integer month, Integer year) {
         PeriodPolicy.validate(month, year);
-        YearMonth period = PeriodPolicy.resolve(month, year);
+        YearMonth period = PeriodPolicy.resolve(month, year, clock);
         if (budgetRepository.existsByAccessAccount_IdAndMonthAndYear(
                 accessAccountId, period.getMonthValue(), period.getYear())) {
             return List.of();

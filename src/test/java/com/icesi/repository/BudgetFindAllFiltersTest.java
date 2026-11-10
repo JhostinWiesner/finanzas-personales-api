@@ -1,10 +1,12 @@
 package com.icesi.repository;
 
+import com.icesi.config.ClockConfig;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Budget;
 import com.icesi.model.Category;
 import com.icesi.service.impl.BudgetServiceImpl;
+import com.icesi.util.BusinessClock;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
-@Import(BudgetServiceImpl.class)
+@Import({BudgetServiceImpl.class, BusinessClock.class, ClockConfig.class})
 @DisplayName("Filtros de BudgetServiceImpl.findAll contra la base de datos")
 class BudgetFindAllFiltersTest {
 

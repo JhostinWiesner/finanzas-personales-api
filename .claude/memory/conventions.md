@@ -16,6 +16,7 @@
   FinancialAccount findById(Long accessAccountId, Long id);
   FinancialAccount create(Long accessAccountId, FinancialAccount account, Long accountTypeId);
   ```
+- Fecha actual: ningún servicio llama a `LocalDate.now`, `YearMonth.now`, `Instant.now` ni `ZoneId.of`. Se inyecta `BusinessClock` y se usa `clock.today()` o `clock.currentMonth()` (zona fija `America/Bogota`). `NoDirectClockUsageTest` falla si `service/` vuelve a leer la hora del sistema.
 - Montos: `BigDecimal`, escala 2, siempre positivos. Comparar con `compareTo`, nunca con `equals`. El signo lo da `Category.type`.
 - Datos derivados (saldos, consumidos, avances): solo con consultas agregadas en el repositorio (`COALESCE(SUM(...), 0)`). El saldo de una cuenta se pide siempre a `IBalanceService`; no se reimplementa la fórmula.
 - Entidades: ya existen y usan Lombok (`@Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode(of = "id")`). No cambies columnas, tablas ni restricciones sin una spec aprobada. No pongas en `null` las colecciones `@Builder.Default`.
@@ -207,6 +208,7 @@ public class CurrencyRestController {
 - Cada regla de negocio de la spec tiene como mínimo una prueba del caso válido y una del inválido, y cada método público del servicio tiene pruebas de su camino feliz y de sus excepciones (incluido el 404 por recurso ajeno).
 - Pruebas de repositorio para consultas propias (agregados, filtros, bloqueos) en `src/test/java/com/icesi/repository/`, sobre H2; y de mappers en `src/test/java/com/icesi/mapper/`.
 - Pruebas de controlador en `src/test/java/com/icesi/controller/rest/`; usar los helpers `TestAccounts` y `TestTokens` de `src/test/java/com/icesi/security/`. Opcionales: `@SpringBootTest @AutoConfigureMockMvc` con MockMvc, autenticando con un JWT real generado por `JwtService` (como `ExerciseRestControllerTest` del proyecto de ejemplo) o con `.with(user(new SecurityUser(...)))`; **no** `@WithMockUser`.
+- Hora en las pruebas: en las unitarias de servicio se declara `@Spy private BusinessClock clock = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));` (22:00 del 14 de marzo en Bogotá, con UTC ya en el día siguiente) y `@InjectMocks` la inyecta; para otro instante se construye el servicio a mano con otro `BusinessClock`. Los `@DataJpaTest` que importan un servicio añaden `BusinessClock` y `ClockConfig` al `@Import`. Las pruebas de integración usan `BusinessClock.ZONE`, nunca la zona del servidor.
 - Prohibido `@Disabled` o borrar pruebas para pasar el build.
 
 ## Postman

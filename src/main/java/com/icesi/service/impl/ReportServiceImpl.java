@@ -18,6 +18,7 @@ import com.icesi.service.result.MonthlySummary;
 import com.icesi.service.result.MonthlySavings;
 import com.icesi.service.result.SavingsEvolution;
 import com.icesi.service.result.UpcomingDebt;
+import com.icesi.util.BusinessClock;
 import com.icesi.util.PeriodPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -50,10 +51,11 @@ public class ReportServiceImpl implements IReportService {
     private final IPlanContributionRepository contributionRepository;
     private final IDebtRepository debtRepository;
     private final IBudgetService budgetService;
+    private final BusinessClock clock;
 
     @Override
     public MonthlySummary getMonthlySummary(Long accessAccountId) {
-        LocalDate today = LocalDate.now(PeriodPolicy.BUSINESS_ZONE);
+        LocalDate today = clock.today();
         YearMonth period = YearMonth.from(today);
         LocalDate from = period.atDay(1);
         LocalDate to = period.atEndOfMonth();
@@ -74,7 +76,7 @@ public class ReportServiceImpl implements IReportService {
     @Override
     public ExpenseDistribution getExpenseDistribution(Long accessAccountId, Integer month, Integer year) {
         PeriodPolicy.validate(month, year);
-        YearMonth period = PeriodPolicy.resolve(month, year);
+        YearMonth period = PeriodPolicy.resolve(month, year, clock);
 
         List<CategoryExpenseTotal> rows = transactionRepository.sumExpensesByCategory(
                 accessAccountId, period.atDay(1), period.atEndOfMonth());
@@ -145,7 +147,7 @@ public class ReportServiceImpl implements IReportService {
 
     private int resolveYear(Integer year) {
         PeriodPolicy.validate(null, year);
-        return PeriodPolicy.resolve(null, year).getYear();
+        return PeriodPolicy.resolve(null, year, clock).getYear();
     }
 
     private BigDecimal percentage(BigDecimal amount, BigDecimal total) {

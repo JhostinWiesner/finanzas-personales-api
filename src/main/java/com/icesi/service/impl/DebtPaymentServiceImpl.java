@@ -7,13 +7,13 @@ import com.icesi.model.DebtPayment;
 import com.icesi.repository.IDebtPaymentRepository;
 import com.icesi.repository.IDebtRepository;
 import com.icesi.service.IDebtPaymentService;
+import com.icesi.util.BusinessClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -21,9 +21,9 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class DebtPaymentServiceImpl implements IDebtPaymentService {
 
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
     private final IDebtRepository debtRepository;
     private final IDebtPaymentRepository paymentRepository;
+    private final BusinessClock clock;
 
     @Override
     public List<DebtPayment> findAll(Long accessAccountId, Long debtId) {
@@ -122,7 +122,7 @@ public class DebtPaymentServiceImpl implements IDebtPaymentService {
             throw new ValidationException("El monto debe ser positivo, con hasta 12 enteros y 2 decimales.");
         }
         LocalDate date = payment.getDate();
-        if (date == null || date.isBefore(debt.getOriginDate()) || date.isAfter(LocalDate.now(BUSINESS_ZONE))) {
+        if (date == null || date.isBefore(debt.getOriginDate()) || date.isAfter(clock.today())) {
             throw new ValidationException("La fecha del abono debe estar entre el origen de la deuda y hoy.");
         }
     }

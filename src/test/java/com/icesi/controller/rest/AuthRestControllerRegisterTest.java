@@ -2,6 +2,7 @@ package com.icesi.controller.rest;
 
 import com.icesi.model.AccessAccount;
 import com.icesi.repository.IAccessAccountRepository;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +15,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -38,6 +38,9 @@ class AuthRestControllerRegisterTest {
 
     @Autowired
     private IAccessAccountRepository accountRepository;
+
+    @Autowired
+    private BusinessClock businessClock;
 
     private static String uniqueEmail() {
         return "registro." + UUID.randomUUID().toString().substring(0, 8) + "@u.icesi.edu.co";
@@ -78,7 +81,7 @@ class AuthRestControllerRegisterTest {
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.fullName").value("Ana Nueva"))
                 .andExpect(jsonPath("$.photo").value(nullValue()))
-                .andExpect(jsonPath("$.registrationDate").value(LocalDate.now().toString()))
+                .andExpect(jsonPath("$.registrationDate").value(businessClock.today().toString()))
                 .andExpect(jsonPath("$.roles[0]").value("USER"))
                 .andExpect(jsonPath("$.roles.length()").value(1))
                 .andExpect(jsonPath("$.accessToken").doesNotExist())

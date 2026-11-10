@@ -9,9 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.security.SecurityUser;
+import com.icesi.util.BusinessClock;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -148,7 +148,7 @@ abstract class SavingsRestFixture {
     PlanParticipant member;
     FinancialAccount financial;
     SecurityUser principal;
-    LocalDate today = LocalDate.now(ZoneId.of("America/Bogota"));
+    LocalDate today = LocalDate.now(BusinessClock.ZONE);
 
     @BeforeEach
     void setupSavings() {

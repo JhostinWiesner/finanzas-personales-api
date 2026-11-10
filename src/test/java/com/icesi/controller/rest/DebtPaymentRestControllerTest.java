@@ -3,6 +3,7 @@ package com.icesi.controller.rest;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.security.SecurityUser;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -42,7 +43,7 @@ class DebtPaymentRestControllerTest {
     }
     AccessAccount account() {
         return accounts.save(AccessAccount.builder().email(UUID.randomUUID()+"@test.co").passwordHash("private-hash")
-                .fullName("Usuario REST").status('A').registrationDate(LocalDate.now()).build());
+                .fullName("Usuario REST").status('A').registrationDate(LocalDate.now(BusinessClock.ZONE)).build());
     }
     SecurityUser principal(AccessAccount account,String... permissions) {
         var role=Role.builder().id(1L).name("USER").build();

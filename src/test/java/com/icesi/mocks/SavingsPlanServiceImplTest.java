@@ -8,6 +8,7 @@ import com.icesi.exception.*;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.service.impl.SavingsPlanServiceImpl;
+import com.icesi.util.BusinessClock;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -23,13 +24,15 @@ class SavingsPlanServiceImplTest {
     @Mock IPlanParticipantRepository members;
     @Mock IPlanContributionRepository contributions;
     @Mock IAccessAccountRepository accounts;
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    @Spy BusinessClock clock = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));
     @InjectMocks SavingsPlanServiceImpl service;
     AccessAccount owner = AccessAccount.builder().id(2L).fullName("Owner").build();
     SavingsPlan input() {
         return SavingsPlan.builder()
             .name("Viaje")
             .targetAmount(new BigDecimal("100000"))
-            .targetDate(LocalDate.now(ZoneId.of("America/Bogota")).plusDays(1))
+            .targetDate(clock.today().plusDays(1))
             .shared('S')
             .build();
     }
@@ -56,7 +59,7 @@ class SavingsPlanServiceImplTest {
     @DisplayName("CA-02/33: rechaza campos y calendario inválidos")
     void invalidCreation() {
         var p = input();
-        p.setTargetDate(LocalDate.now(ZoneId.of("America/Bogota")).minusDays(1));
+        p.setTargetDate(clock.today().minusDays(1));
         assertThrows(ValidationException.class, () -> service.create(2L, p));
         verifyNoInteractions(plans, members);
     }
@@ -92,7 +95,7 @@ class SavingsPlanServiceImplTest {
     @DisplayName("CA-04/33: edición mantiene control y fecha vencida; meta no baja del acumulado")
     void update() {
         var p = input();
-        p.setTargetDate(LocalDate.now(ZoneId.of("America/Bogota")).minusDays(2));
+        p.setTargetDate(clock.today().minusDays(2));
         owned(p);
         var changes = input();
         changes.setTargetDate(p.getTargetDate());
@@ -164,6 +167,42 @@ class SavingsPlanServiceImplTest {
         assertThrows(
             org.springframework.security.access.AccessDeniedException.class, () -> service.close(3L, 1L));
         assertThrows(EntityNotFoundException.class, () -> service.archive(4L, 1L));
+    }
+    @Test
+    @DisplayName("CA-05 / CA-07: a las 22:00 de Bogotá una meta fechada D todavía no venció y calcula el aporte mensual")
+    void targetOnBusinessTodayIsNotExpired() {
+        var p = input();
+        p.setId(1L);
+        p.setTargetDate(LocalDate.of(2026, 3, 14));
+        when(plans.findVisibleById(1L, 2L)).thenReturn(Optional.of(p));
+        when(contributions.sumActiveByPlanId(1L)).thenReturn(new BigDecimal("50000"));
+        when(contributions.sumActiveByParticipantForPlan(1L)).thenReturn(List.of());
+        when(members.findByPlanId(1L)).thenReturn(List.of());
+        assertEquals(new BigDecimal("50000.00"), service.getProgress(2L, 1L).monthlyRequired());
+    }
+    @Test
+    @DisplayName("CA-05 / CA-07: a las 22:00 de Bogotá una meta fechada D-1 ya venció y no calcula aporte mensual")
+    void targetBeforeBusinessTodayIsExpired() {
+        var p = input();
+        p.setId(1L);
+        p.setTargetDate(LocalDate.of(2026, 3, 13));
+        when(plans.findVisibleById(1L, 2L)).thenReturn(Optional.of(p));
+        when(contributions.sumActiveByPlanId(1L)).thenReturn(new BigDecimal("50000"));
+        when(contributions.sumActiveByParticipantForPlan(1L)).thenReturn(List.of());
+        when(members.findByPlanId(1L)).thenReturn(List.of());
+        assertNull(service.getProgress(2L, 1L).monthlyRequired());
+    }
+    @Test
+    @DisplayName("CA-05 / CA-07: a las 22:00 de Bogotá crear con fecha objetivo D se acepta y D-1 se rechaza")
+    void createTargetDateBoundary() {
+        when(accounts.findById(2L)).thenReturn(Optional.of(owner));
+        when(plans.save(any())).thenAnswer(i -> i.getArgument(0));
+        var today = input();
+        today.setTargetDate(LocalDate.of(2026, 3, 14));
+        assertEquals(LocalDate.of(2026, 3, 14), service.create(2L, today).getTargetDate());
+        var yesterday = input();
+        yesterday.setTargetDate(LocalDate.of(2026, 3, 13));
+        assertThrows(ValidationException.class, () -> service.create(2L, yesterday));
     }
     @Test
     @DisplayName("CA-30: progreso superior a 100 no se limita")

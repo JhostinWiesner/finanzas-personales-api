@@ -7,6 +7,7 @@ import com.icesi.model.DebtPayment;
 import com.icesi.repository.IDebtPaymentRepository;
 import com.icesi.repository.IDebtRepository;
 import com.icesi.service.impl.DebtPaymentServiceImpl;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,11 +17,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -34,9 +38,11 @@ import static org.mockito.Mockito.*;
 @DisplayName("Servicio de abonos: sobrepagos, cierre y reapertura")
 class DebtPaymentServiceImplTest {
 
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    private static final BusinessClock CLOCK = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));
     @Mock private IDebtRepository debtRepository;
     @Mock private IDebtPaymentRepository paymentRepository;
+    @Spy private BusinessClock clock = CLOCK;
     @InjectMocks private DebtPaymentServiceImpl service;
     private Debt debt;
     private DebtPayment payment;
@@ -103,6 +109,31 @@ class DebtPaymentServiceImplTest {
         assertEquals(new BigDecimal("40000.00"), result.getAmount());
         assertEquals('P', debt.getStatus());
         verify(debtRepository).save(debt);
+    }
+
+    @Test
+    @DisplayName("CA-03 / CA-07: a las 22:00 de Bogotá (UTC ya en D+1) un abono fechado D+1 se rechaza")
+    void shouldRejectTomorrowAtTenPmBogota() {
+        lockDebt();
+        DebtPayment tomorrow = validPayment("40000");
+        tomorrow.setDate(LocalDate.of(2026, 3, 15));
+
+        assertThrows(ValidationException.class, () -> service.create(2L, 10L, tomorrow));
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-03 / CA-07: a las 22:00 de Bogotá (UTC ya en D+1) un abono fechado D se acepta")
+    void shouldAcceptTodayAtTenPmBogota() {
+        lockDebt();
+        when(paymentRepository.sumByDebtId(10L)).thenReturn(BigDecimal.ZERO);
+        when(paymentRepository.save(any(DebtPayment.class))).thenAnswer(i -> i.getArgument(0));
+        DebtPayment today = validPayment("40000");
+        today.setDate(LocalDate.of(2026, 3, 14));
+
+        DebtPayment result = service.create(2L, 10L, today);
+
+        assertEquals(LocalDate.of(2026, 3, 14), result.getDate());
     }
 
     @Test
@@ -304,6 +335,6 @@ class DebtPaymentServiceImplTest {
     }
 
     private static LocalDate today() {
-        return LocalDate.now(BUSINESS_ZONE);
+        return CLOCK.today();
     }
 }
