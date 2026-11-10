@@ -46,13 +46,13 @@ WHERE r.name = 'ADMIN' AND p.name IN ('ROLES_READ', 'ROLES_WRITE', 'PERMISSIONS_
 -- =============================================
 -- Contraseña de ejemplo para las tres cuentas: password123
 INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
-VALUES ('admin.sistema@icesi.edu.co', '$2a$12$BAUxatW.H4o8l7ka/L/VCepGBBjnUnklObN06IGPyyyhHm7o5J3r2', 'Carlos Gómez', 'admin.jpg', 'A', '2026-01-15');
+VALUES ('admin.sistema@icesi.edu.co', '$2a$12$BAUxatW.H4o8l7ka/L/VCepGBBjnUnklObN06IGPyyyhHm7o5J3r2', 'Carlos Gómez', 'https://example.com/avatars/admin.jpg', 'A', '2026-01-15');
 
 INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
-VALUES ('laura.perez@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Laura Pérez', 'laura.png', 'A', '2026-02-01');
+VALUES ('laura.perez@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Laura Pérez', 'https://example.com/avatars/laura.png', 'A', '2026-02-01');
 
 INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
-VALUES ('mateo.rios@icesi.edu.co', '$2a$12$GXt7W7MX0VKPoVRO.HrClOFP3nUVyCD9KhDAgCa5SdB82DpMdQT8.', 'Mateo Ríos', 'mateo.png', 'A', '2026-02-10');
+VALUES ('mateo.rios@icesi.edu.co', '$2a$12$GXt7W7MX0VKPoVRO.HrClOFP3nUVyCD9KhDAgCa5SdB82DpMdQT8.', 'Mateo Ríos', 'https://example.com/avatars/mateo.png', 'A', '2026-02-10');
 
 -- =============================================
 -- ACCESS_ACCOUNT_ROLES
@@ -66,13 +66,29 @@ INSERT INTO access_account_roles (access_account_id, role_id)
 VALUES (3, 2);
 
 -- =============================================
--- PERFILES DE USUARIO
+-- PROGRAMAS ACADÉMICOS
 -- =============================================
-INSERT INTO user_profiles (access_account_id, academic_program, currency)
-VALUES (2, 'Ingeniería de Sistemas', 'COP');
+INSERT INTO academic_programs (name) VALUES ('Ingeniería de Sistemas');
+INSERT INTO academic_programs (name) VALUES ('Diseño de Medios Interactivos');
+INSERT INTO academic_programs (name) VALUES ('Ingeniería Industrial');
+INSERT INTO academic_programs (name) VALUES ('Administración de Empresas');
+INSERT INTO academic_programs (name) VALUES ('Economía y Negocios Internacionales');
 
-INSERT INTO user_profiles (access_account_id, academic_program, currency)
-VALUES (3, 'Diseño de Medios Interactivos', 'COP');
+-- =============================================
+-- MONEDAS
+-- =============================================
+INSERT INTO currencies (code, name, symbol) VALUES ('COP', 'Peso colombiano', '$');
+INSERT INTO currencies (code, name, symbol) VALUES ('USD', 'Dólar estadounidense', 'US$');
+INSERT INTO currencies (code, name, symbol) VALUES ('EUR', 'Euro', '€');
+
+-- =============================================
+-- CONFIGURACIÓN DE USUARIO
+-- =============================================
+INSERT INTO user_settings (access_account_id, academic_program_id, currency_code)
+VALUES (2, (SELECT id FROM academic_programs WHERE name = 'Ingeniería de Sistemas'), 'COP');
+
+INSERT INTO user_settings (access_account_id, academic_program_id, currency_code)
+VALUES (3, (SELECT id FROM academic_programs WHERE name = 'Diseño de Medios Interactivos'), 'COP');
 
 -- =============================================
 -- TIPOS DE CUENTA FINANCIERA
@@ -135,7 +151,7 @@ VALUES (1, 1, NULL, 35000.00, '2026-10-02', 'Almuerzo Cafetería Icesi', 'recibo
 
 INSERT INTO transactions
     (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-VALUES (2, NULL, 1, 99000.00, '2026-10-01', 'Pago automático SmartFit', NULL);
+VALUES (2, (SELECT category_id FROM recurring_transactions WHERE id = 1), 1, 99000.00, '2026-10-01', 'Pago automático SmartFit', NULL);
 
 -- =============================================
 -- DEUDAS
@@ -160,7 +176,7 @@ VALUES (1, 30000.00, '2026-10-01');
 -- PLANES DE AHORRO
 -- =============================================
 INSERT INTO savings_plans
-    (access_account_id, name, description, target_amount, target_date, is_shared, status)
+    (owner_id, name, description, target_amount, target_date, is_shared, status)
 VALUES (2, 'Viaje Brasil 2027', 'Ahorro para Misión Académica', 2500000.00,
        '2027-06-15', 'S', 'A');
 
@@ -181,3 +197,31 @@ VALUES (1, 2, 200000.00, '2026-10-03', 'A');
 
 INSERT INTO plan_contributions (plan_participant_id, financial_account_id, amount, date, status)
 VALUES (2, 3, 150000.00, '2026-10-04', 'A');
+
+-- =============================================
+-- auth-jwt: cuenta USER inactiva para probar el rechazo de login (CA-06, CA-30)
+-- Contraseña: password123
+-- =============================================
+INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
+VALUES ('camilo.inactivo@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Camilo Inactivo', NULL, 'I', '2026-03-01');
+
+INSERT INTO access_account_roles (access_account_id, role_id)
+SELECT a.id, r.id FROM access_accounts a, roles r
+WHERE a.email = 'camilo.inactivo@icesi.edu.co' AND r.name = 'USER';
+
+-- =============================================
+-- ESCENARIOS DE MOVIMIENTOS (transactions T10)
+-- =============================================
+-- Usuario sin roles para probar 403. Contraseña: password123
+INSERT INTO access_accounts (email, password_hash, full_name, photo, status, registration_date)
+VALUES ('sin.permisos@icesi.edu.co', '$2a$12$j5CWOgDyvqBG9uGeo8IYVOLSvJ7cHkpdLlLmX3yPTVEaO5d4hSBdK', 'Usuario Sin Permisos', NULL, 'A', '2026-02-15');
+
+-- Cuenta archivada de Laura (cuenta de acceso 2), con un movimiento de septiembre
+INSERT INTO financial_accounts (access_account_id, financial_account_type_id, name, initial_balance, status)
+VALUES (2, 1, 'Cuenta Archivada', 50000.00, 'R');
+
+INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
+VALUES (
+    (SELECT id FROM financial_accounts WHERE name = 'Cuenta Archivada'),
+    2, NULL, 10000.00, '2026-09-15', 'Movimiento en cuenta archivada', NULL
+);

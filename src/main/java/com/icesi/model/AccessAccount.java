@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * Login-level account. Both administrators and students/staff are
- * an AccessAccount; only students/staff also have a UserProfile.
+ * an AccessAccount; only students/staff also have a UserSettings.
  */
 @Entity
 @Table(name = "access_accounts")
@@ -34,7 +34,7 @@ public class AccessAccount {
     @Column(name = "full_name", nullable = false, length = 150)
     private String fullName;
 
-    @Column(length = 255)
+    @Column(length = 1024)
     private String photo;
 
     /** 'A' active, 'I' inactive. */
@@ -45,7 +45,7 @@ public class AccessAccount {
     private LocalDate registrationDate;
 
     @OneToOne(mappedBy = "accessAccount", cascade = CascadeType.ALL, orphanRemoval = true)
-    private UserProfile userProfile;
+    private UserSettings userSettings;
 
     @ManyToMany
     @JoinTable(
@@ -74,7 +74,7 @@ public class AccessAccount {
     private Set<Debt> debts = new HashSet<>();
 
     /** Savings plans this account owns. */
-    @OneToMany(mappedBy = "accessAccount")
+    @OneToMany(mappedBy = "owner")
     @Builder.Default
     private Set<SavingsPlan> ownedSavingsPlans = new HashSet<>();
 

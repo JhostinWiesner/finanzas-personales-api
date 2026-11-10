@@ -1,6 +1,7 @@
 package com.icesi.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -12,7 +13,10 @@ import java.util.Set;
  * lifecycle (RF26-27) and the optional individual goal (RF31).
  */
 @Entity
-@Table(name = "plan_participants")
+@Table(name = "plan_participants", uniqueConstraints = @UniqueConstraint(
+        name = "uq_plan_participants_plan_account",
+        columnNames = {"plan_id", "access_account_id"}),
+        check = @CheckConstraint(name = "ck_plan_participants_individual_goal_positive", constraint = "individual_goal > 0"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -33,6 +37,7 @@ public class PlanParticipant {
     @JoinColumn(name = "access_account_id", nullable = false)
     private AccessAccount accessAccount;
 
+    @Positive
     @Column(name = "individual_goal", precision = 14, scale = 2)
     private BigDecimal individualGoal;
 

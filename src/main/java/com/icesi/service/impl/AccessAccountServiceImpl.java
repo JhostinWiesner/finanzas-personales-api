@@ -1,14 +1,20 @@
 package com.icesi.service.impl;
 
+import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
+import com.icesi.model.AcademicProgram;
+import com.icesi.model.Currency;
 import com.icesi.model.Role;
-import com.icesi.model.UserProfile;
+import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
-import com.icesi.repository.IUserProfileRepository;
+import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAccessAccountService;
+import com.icesi.service.IAcademicProgramService;
+import com.icesi.service.ICurrencyService;
+import com.icesi.util.BusinessClock;
 import com.icesi.util.PasswordPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,7 +24,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 
@@ -29,17 +34,20 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
     private final IAccessAccountRepository accessAccountRepository;
     private final IRoleRepository roleRepository;
-    private final IUserProfileRepository userProfileRepository;
+    private final IUserSettingsRepository userSettingsRepository;
+    private final IAcademicProgramService academicProgramService;
+    private final ICurrencyService currencyService;
     private final PasswordEncoder passwordEncoder;
+    private final BusinessClock clock;
 
     @Override
-    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, String academicProgram, String currency) {
+    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, Long academicProgramId, String currencyCode) {
         if (account == null) {
             throw new ValidationException("La cuenta de acceso no puede ser nula.");
         }
         validateEmail(account.getEmail());
         if (accessAccountRepository.existsByEmail(account.getEmail().trim().toLowerCase())) {
-            throw new ValidationException("El correo ya se encuentra registrado: " + account.getEmail());
+            throw new ConflictException("El correo ya se encuentra registrado: " + account.getEmail());
         }
         if (account.getFullName() == null || account.getFullName().trim().isEmpty()) {
             throw new ValidationException("El nombre completo es obligatorio.");
@@ -51,7 +59,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.setPasswordHash(passwordEncoder.encode(rawPassword));
         account.setStatus('A');
         if (account.getRegistrationDate() == null) {
-            account.setRegistrationDate(LocalDate.now());
+            account.setRegistrationDate(clock.today());
         }
 
         Role userRole = roleRepository.findByName("USER")
@@ -63,21 +71,21 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.getRoles().add(userRole);
         enforceAtLeastOneRole(account);
 
+        Currency currency = currencyService.findByCodeOrDefault(currencyCode);
+        AcademicProgram academicProgram = academicProgramId != null
+                ? academicProgramService.findById(academicProgramId)
+                : null;
+
         AccessAccount savedAccount = accessAccountRepository.save(account);
 
-        String effectiveCurrency = (currency == null || currency.trim().isEmpty()) ? "COP" : currency.trim().toUpperCase();
-        if (effectiveCurrency.length() > 10) {
-            throw new ValidationException("El codigo de la moneda no puede superar 10 caracteres.");
-        }
-
-        UserProfile profile = UserProfile.builder()
+        UserSettings settings = UserSettings.builder()
                 .accessAccount(savedAccount)
-                .academicProgram(academicProgram != null ? academicProgram.trim() : null)
-                .currency(effectiveCurrency)
+                .academicProgram(academicProgram)
+                .currency(currency)
                 .build();
 
-        userProfileRepository.save(profile);
-        savedAccount.setUserProfile(profile);
+        userSettingsRepository.save(settings);
+        savedAccount.setUserSettings(settings);
 
         return savedAccount;
     }
@@ -101,7 +109,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.setPasswordHash(passwordEncoder.encode(rawPassword));
         account.setStatus('A');
         if (account.getRegistrationDate() == null) {
-            account.setRegistrationDate(LocalDate.now());
+            account.setRegistrationDate(clock.today());
         }
 
         Role adminRole = roleRepository.findByName("ADMIN")
@@ -191,6 +199,17 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     }
 
     @Override
+    public AccessAccount updateProfile(Long id, String fullName, String photo) {
+        AccessAccount existing = findById(id);
+        if (fullName == null || fullName.trim().isEmpty()) {
+            throw new ValidationException("El nombre completo es obligatorio.");
+        }
+        existing.setFullName(fullName.trim());
+        existing.setPhoto(photo == null || photo.trim().isEmpty() ? null : photo.trim());
+        return accessAccountRepository.save(existing);
+    }
+
+    @Override
     public void changePassword(Long id, String oldPassword, String newPassword) {
         AccessAccount account = findById(id);
         if (oldPassword == null || oldPassword.trim().isEmpty()) {
@@ -257,9 +276,9 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         account.getRoles().remove(roleToRemove);
 
-        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserProfile() != null) {
-            userProfileRepository.delete(account.getUserProfile());
-            account.setUserProfile(null);
+        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserSettings() != null) {
+            userSettingsRepository.delete(account.getUserSettings());
+            account.setUserSettings(null);
         }
 
         enforceAtLeastOneRole(account);

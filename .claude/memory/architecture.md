@@ -1,0 +1,160 @@
+# Arquitectura
+
+> Las secciones marcadas **(objetivo)** describen cómo debe quedar el sistema al terminar el Taller 4 y todavía no existen en el código. Las crea el feature indicado. Cuando se implementen, quita la marca.
+
+## Vista general
+
+```
+                 ┌──────────────────────── finanzas-personales.war (Tomcat 11) ────────────────────────┐
+Navegador ──────►│ /mvc/**  → Cadena @Order(2) (sesión + formLogin + CSRF) → controller/mvc → Thymeleaf │
+                 │                                                                │                    │
+React ──────────►│ /rest/** → Cadena @Order(1) (stateless + JWT) → controller/rest ─┤                    │
+(Bearer token)   │                                                                ▼                    │
+                 │                                              service (reglas de negocio)            │
+                 │                                                                ▼                    │
+                 │                                              repository (Spring Data JPA)           │
+                 │                                                                ▼                    │
+                 │                                              H2 (dev) / PostgreSQL (prod)           │
+                 └──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `CustomUserDetailsService`**. Se separan en controladores, cadena de seguridad y manejo de errores.
+
+## Stack
+
+- Spring Boot 4.1.1, Java 17, Maven Wrapper (`./mvnw`), empaquetado WAR (`FinanzasPersonalesApplication extends SpringBootServletInitializer`).
+- Spring Security 7, Spring Data JPA, Bean Validation, Lombok, Thymeleaf + `thymeleaf-extras-springsecurity6`.
+- Spring Boot 4 usa **Jackson 3** (paquetes `tools.jackson.*`); las anotaciones siguen en `com.fasterxml.jackson.annotation`.
+- MapStruct 1.6.3 (`mapstruct`; `mapstruct-processor` y `lombok-mapstruct-binding` en `annotationProcessorPaths`) y jjwt 0.12.6 (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`). WAR con `<finalName>finanzas-personales</finalName>`. `jjwt-jackson` funciona con Jackson 3 (verificado en `auth-jwt`).
+- `springdoc-openapi-starter-webmvc-ui` **3.2.0** (la 2.x no funciona con Boot 4; la 3.0.x es para Boot 4.0). Documentación Swagger de `/rest/**`, con las reglas de anotación en `conventions.md`.
+- Perfiles: `dev` por defecto (H2 en memoria, `create-drop`, carga `data.sql`); `prod` (PostgreSQL, `ddl-auto=update`, sin datos semilla).
+- `server.servlet.context-path=/finanzas-personales`, `spring.jpa.open-in-view=true`.
+
+## Capas y paquetes (base `com.icesi`)
+
+| Paquete | Contenido | Estado |
+|---------|-----------|--------|
+| `model` | Entidades JPA de los 6 módulos. | Completo. No cambiar sin spec. |
+| `repository` | `I<Entidad>Repository extends JpaRepository`. Las consultas agregadas que devuelven varias columnas usan **proyecciones** (interfaces) en `repository/projection` (`DebtBalanceView`, `ParticipantContributionTotal`). | M3 (filtros de movimientos, `sumSignedAmountByAccount`), M5 y M6 (propiedad/visibilidad, sumas y bloqueo pesimista `...ForUpdate`). M2 (listados por propietario, visibilidad de categorías, comprobaciones de nombre `...IgnoreCase` y `existsBy...` de uso en movimientos, recurrentes, aportes y presupuestos; reutiliza `findByIdAndAccessAccount_Id` y `findVisibleById` de M3). M4 (`IBudgetRepository` con `Specification` para filtros; `ITransactionRepository.sumAmountByCategoryAndPeriod` y `sumAmountByCategoriesAndPeriod`, con la proyección `CategoryAmountTotal`, para la ejecución). M7 (consultas de reportes, sin tablas propias: `ITransactionRepository.sumAmountByTypeAndPeriod`, `sumExpensesByCategory` y `sumAmountByMonthAndType`; `IDebtRepository.findPendingDueUntil`; `IPlanContributionRepository.sumActiveOwnByMonth` y `sumActiveOwnBefore`; proyecciones `CategoryExpenseTotal`, `MonthTypeAmountTotal`, `MonthAmountTotal` y `UpcomingDebtView`). `review-accounts`: `IFinancialAccountRepository.findByAccessAccount_IdAndStatusOrderByIdAsc` (cuentas activas por id, para el consolidado), `IUserSettingsRepository.existsByCurrencyCode` y `existsByAcademicProgramId` (uso de los catálogos) e `IAcademicProgramRepository.existsByNameIgnoreCase` / `...AndIdNot` (nombre único sin distinguir mayúsculas). |
+| `service`, `service/impl` | `I<Entidad>Service` + `<Entidad>ServiceImpl`. Todas las reglas de negocio. `IAuthService` + `AuthServiceImpl` (login). | Módulo 1, login, M2 (tipos de cuenta, cuentas, saldo y categorías), M3 (movimientos y recurrentes), M4 (presupuestos: CRUD, ejecución, sugerencia y confirmación), M5 (deudas y abonos), M6 (planes, participantes y aportes) y M7 (`IReportService`/`ReportServiceImpl`, solo lectura; reutiliza `IBudgetService.getExecutions` para el estado de los presupuestos del resumen). `review-accounts`: `IBalanceService.getConsolidatedBalance` (RF11, reutiliza `getBalance` por cuenta activa) y la escritura de los catálogos (`create`, `update`, `delete` de `ICurrencyService` e `IAcademicProgramService`, que consultan `IUserSettingsRepository` para no borrar lo que está en uso). `ICurrencyService.findByCodeOrDefault` resuelve COP cuando no llega moneda (registro y preferencias lo usan; no repetir el literal). |
+| `service/result` | **Records con valores calculados que no son entidades** (saldos, avances, ejecuciones). Es lo que devuelve un servicio cuando el dato no existe como tabla; así el servicio no depende de los DTOs de la API. El controlador construye el response a partir de él. | `DebtBalance`, `AccountBalance`, `PlanProgress`, `ParticipantProgress`, `ConsolidatedBalance`, `BudgetExecution`, `BudgetSuggestion`, `BudgetProposal`; reportes: `MonthlySummary`, `UpcomingDebt`, `ExpenseDistribution`, `CategoryExpense`, `IncomeExpenseComparison`, `MonthlyIncomeExpense`, `SavingsEvolution`, `MonthlySavings`. |
+| `controller/mvc` | `AuthController`, `HomeController`, `UserController`, `RoleController`, `PermissionController`. | Terminado (Taller 3). No tocar. |
+| `controller/rest` | `<Entidad>RestController`; `AuthRestController` (`auth-jwt`; también `POST /register`), `PublicCatalogRestController` (monedas y programas: lista y consulta por código o id, públicas), `ProfileRestController` (`/rest/me`) de `user-profile`, y `CurrencyRestController` y `AcademicProgramRestController` (escritura de los catálogos, solo ADMIN) de `review-accounts`. | M2 (`FinancialAccountType`, `FinancialAccount` con su saldo, `Category`), M3 (`Transaction`, `RecurringTransaction`), M4 (`Budget`), M5 (`Debt`, `DebtPayment`), M6 (`SavingsPlan`, `PlanParticipant`, `PlanContribution`), M7 (`ReportRestController`, solo `GET`) y perfil propio (`user-profile`). `review-accounts` agrega `GET /rest/accounts/balance` (consolidado) en `FinancialAccountRestController`. |
+| `dto` | `RegisterForm` (MVC). | Existente. |
+| `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`); `RegisterRequest`, `ProfileUpdateRequest`, `SettingsRequest`, `ChangePasswordRequest`, `ProfileResponse`, `CurrencyResponse` y `AcademicProgramResponse` (`user-profile`); `CurrencyRequest`, `CurrencyUpdateRequest` (sin `code`), `AcademicProgramRequest` y `ConsolidatedBalanceResponse` (`review-accounts`). | auth-jwt, user-profile, review-accounts, M2, M3, M5 y M6. |
+| `mapper` | Mappers MapStruct (`entityToDto`, `dtoToEntity`). | M3, M5 y M6, sin relaciones de entrada ni datos sensibles de salida. M7: `ReportMapper` (`toResponse` de records de `service/result` a responses, con listas anidadas). `ProfileMapper` aplana programa y moneda, devuelve los roles como lista de nombres y nunca expone contraseña ni hash; `CurrencyMapper` y `AcademicProgramMapper` tienen `entityToDto` y, desde `review-accounts`, `dtoToEntity` para la escritura ADMIN (el de actualización de moneda ignora `code`; el de programa ignora `id`). `BalanceMapper` (`toResponse` de `AccountBalance` y de `ConsolidatedBalance`, con lista anidada). |
+| `security` | `SecurityUser`, `CustomUserDetailsService`; `IJwtService`, `JwtService`, `JwtAuthenticationFilter`. | Completo. |
+| `config` | `WebSecurityConfig`; `SpringDataWebConfig` (`@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` y un customizer de `Pageable`: máximo 100, 20 por defecto); `OpenApiConfig` (información de la API, esquema `bearerAuth` y personalizador que deja `ProblemDetail` en los errores); `ClockConfig` (bean `Clock` del sistema en UTC; la zona de negocio la aplica `BusinessClock`); **(diferido)** CORS (cuando se integre React). | Parcial. |
+| `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
+| `util` | `PasswordPolicy`; `TextPolicy` (`requireTrimmed`: texto recortado y no vacío, usado por los catálogos de moneda y programa); `BusinessClock` (componente que es la **única fuente de «hoy» y «mes en curso»**, siempre en la zona fija `America/Bogota`, `BusinessClock.ZONE`); `PeriodPolicy` (validación de mes 1–12 y año de 4 dígitos con sus mensajes, y resolución del periodo con el mes o año en curso a partir de `BusinessClock`). Todo servicio que reciba `month`/`year` opcionales la usa en vez de repetir la validación. | Existente. `PeriodPolicy` la usan `budgets` y `reports`. |
+
+Responsabilidades:
+
+- **Controlador REST:** recibe el request DTO validado (`@Valid`), toma el usuario de `@AuthenticationPrincipal SecurityUser`, llama al servicio, convierte con el mapper y arma el `ResponseEntity`. Sin reglas de negocio ni acceso a repositorios.
+- **Servicio:** reglas de negocio, pertenencia de los datos, resolución de relaciones por id, transacciones. Trabaja con entidades; lanza las excepciones del paquete `exception`.
+- **Repositorio:** consultas, incluidas las agregadas (`SUM`, `COALESCE`) para todo dato derivado.
+
+## Seguridad
+
+### Cadenas de seguridad (`WebSecurityConfig`)
+
+| Orden | Matcher | Para qué | Estado |
+|-------|---------|----------|--------|
+| `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Existente (`auth-jwt`). |
+| `@Order(2)` | `/mvc/**` | MVC: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, `/mvc/admin/**` → `ADMIN`. | Existente. No tocar. |
+| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**`, `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html` → `permitAll`; lo demás `denyAll`. | Existente. La documentación es pública en todos los perfiles. |
+
+### Cadena de la API
+
+- `sessionCreationPolicy(STATELESS)`, `csrf` deshabilitado. CORS queda diferido (decisión: nada de React por ahora).
+- Públicos: todo lo que esté bajo `/rest/public/**` (un solo `permitAll`), empezando por `POST /rest/public/auth/login`, `POST /rest/public/auth/register` y los catálogos `GET /rest/public/currencies[/{code}]` y `/rest/public/academic-programs[/{id}]` (features `user-profile` y `review-accounts`). La escritura de esos catálogos va fuera de `/rest/public`, en `/rest/currencies/**` y `/rest/academic-programs/**`, con `hasRole('ADMIN')`. Todo lo demás `authenticated()`; el permiso fino va con `@PreAuthorize` en cada método.
+- `JwtAuthenticationFilter extends OncePerRequestFilter`, antes de `UsernamePasswordAuthenticationFilter`: lee `Authorization: Bearer <token>`, valida firma y expiración con `IJwtService`, recarga el usuario con `CustomUserDetailsService` (así una cuenta desactivada deja de funcionar aunque su token siga vigente) y pone un `SecurityUser` como principal. Si el token es inválido o vencido, el usuario ya no existe o la cuenta está inactiva, no autentica y deja seguir la petición (termina en 401); nunca lanza excepciones fuera del filtro. Se instancia con `new` dentro de la cadena `@Order(1)`, **no** como `@Bean` ni `@Component`: Spring Boot registra automáticamente todo bean `Filter` para todas las rutas, incluido el MVC.
+- Token: HS256; claims `sub` (email), `accountId`, `name` (nombre completo), `authorities` (roles con `ROLE_` y permisos), `iat` y `exp`. Secreto en Base64 de al menos 256 bits en `app.jwt.secret` (en `application.properties` como `${JWT_SECRET:<clave de desarrollo>}`) y vigencia en `app.jwt.expiration-ms` (24 h por defecto).
+- Login (`IAuthService`/`AuthServiceImpl`, como en el proyecto de ejemplo): carga el usuario con `CustomUserDetailsService`, compara la contraseña con `PasswordEncoder.matches` y verifica que la cuenta esté activa; si algo falla lanza `BadCredentialsException` con un mensaje único ("Credenciales inválidas."), sin revelar si el correo existe. No se usa `AuthenticationManager`. `RestExceptionHandler` convierte `AuthenticationException` en 401 con `ProblemDetail`. Respuesta: `TokenResponse(accessToken)`.
+- Errores de seguridad, sin clases propias:
+  - Sin autenticación: `.exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))`, clase que ya trae Spring. Responde 401 sin cuerpo.
+  - Sin permiso: `@PreAuthorize` lanza `AccessDeniedException`, que atrapa `RestExceptionHandler` y responde 403 con `ProblemDetail` (igual que el proyecto de ejemplo).
+
+### Autorización
+
+`SecurityUser` copia como autoridades `ROLE_<rol>` y los nombres de los permisos. `@EnableMethodSecurity` ya está activo. La matriz de permisos por endpoint está en [`conventions.md`](conventions.md#autorización). `/rest/me/**` (perfil propio) usa `isAuthenticated()` en vez de permisos: opera solo sobre la cuenta del token.
+
+### Perfil propio y registro (`user-profile`)
+
+Reutilizan los servicios del M1 sin duplicar lógica: `IAccessAccountService` (`registerStudentOrStaff`, `findById`, `updateProfile`, `changePassword`) e `IUserSettingsService.createOrUpdateSettings`. Un correo ya registrado lanza `ConflictException` (409 en la API); `AuthController` del MVC también la atrapa para seguir mostrando el formulario. `updateProfile` reemplaza nombre y foto (una foto nula o en blanco la quita) y nunca toca el correo, que es el `sub` del JWT. Las preferencias solo existen para cuentas con rol `USER`: un ADMIN sin ese rol recibe programa y moneda nulos en `GET /rest/me` y `400` en `PUT /rest/me/settings`. La confirmación de contraseña la comprueba el controlador (`passwordsMatch()` del record), no el servicio.
+
+### Pertenencia de datos
+
+Toda entidad financiera pertenece a una `AccessAccount`, directa (`FinancialAccount`, `Category` propia, `Budget`, `Debt`, `SavingsPlan.owner`) o indirectamente (`Transaction` y `RecurringTransaction` vía su cuenta financiera; `DebtPayment` vía la deuda; aportes vía `PlanParticipant`). Los servicios reciben el `accessAccountId` del usuario autenticado y consultan con él (`findByIdAndAccessAccountId`, joins equivalentes). Un recurso ajeno se trata como inexistente: **404**.
+
+## Manejo de errores
+
+| Handler | Alcance | Comportamiento |
+|---------|---------|----------------|
+| `MvcExceptionHandler` (`@ControllerAdvice`) | MVC | Redirige al Referer con `errorMessage` en flash. Limitado a `basePackages = "com.icesi.controller.mvc"`, así no captura las excepciones de la API. |
+| `RestExceptionHandler` (`@RestControllerAdvice(basePackages = "com.icesi.controller.rest")`) | API | Responde `ProblemDetail` (RFC 9457) con la tabla de códigos de `conventions.md`. Las rutas inexistentes (404), el método no soportado (405) y el content-type no soportado (415) ocurren antes de elegir controlador y se dejan con la respuesta por defecto de Spring. |
+
+## Datos calculados
+
+| Dato | Fórmula | Dónde |
+|------|---------|-------|
+| Saldo de cuenta financiera | `initial_balance + SUM(ingresos) − SUM(gastos) − SUM(aportes activos)` | `IBalanceService.getBalance` → `AccountBalance` (`GET /rest/accounts/{id}/balance`), con `ITransactionRepository.sumSignedAmountByAccount` e `IPlanContributionRepository.sumActiveContributionsByAccount`. Es el único lugar de la fórmula. |
+| Saldo consolidado | Suma de `currentBalance` de las cuentas **activas** (`A`) del usuario, con el detalle por cuenta ordenado por id | `IBalanceService.getConsolidatedBalance` → `ConsolidatedBalance` (`GET /rest/accounts/balance`); llama a `getBalance` por cuenta, sin repetir la fórmula. |
+| Consumido de presupuesto | `SUM(transactions.amount)` de la categoría, del usuario, en el mes/año del presupuesto | `IBudgetService.getExecution` / `getExecutions` → `BudgetExecution` (`GET /rest/budgets/{id}/execution`, `GET /rest/budgets/execution`). |
+| Saldo pendiente de deuda | `total_amount − SUM(debt_payments.amount)` | `IDebtService.getBalance` → `DebtBalance` (`GET /rest/debts/{id}/balance`). |
+| Acumulado de plan / participante | `SUM(plan_contributions.amount WHERE status = 'A')` | `ISavingsPlanService.getProgress` → `PlanProgress` (`GET /rest/savings-plans/{planId}/progress`). |
+| Resumen del mes (reportes) | Ingresos y gastos del mes en curso (`America/Bogota`) por tipo de categoría; `balance = ingresos − gastos`; presupuestos del mes vía `IBudgetService.getExecutions`; deudas pendientes con vencimiento ≤ hoy + 30 días (incluye vencidas) y saldo `total − abonos` | `IReportService.getMonthlySummary` → `MonthlySummary` (`GET /rest/reports/monthly-summary`). |
+| Distribución de gastos por categoría | `SUM` de gastos por categoría en el mes; porcentaje `monto × 100 / total` con 2 decimales `HALF_UP`; orden por monto desc. y nombre | `IReportService.getExpenseDistribution` → `ExpenseDistribution` (`GET /rest/reports/expenses-by-category`). |
+| Ingresos vs. gastos por mes | `SUM` por mes y tipo del año; 12 meses con 0 donde no hay datos; `balance = ingresos − gastos` | `IReportService.getIncomeExpenseComparison` → `IncomeExpenseComparison` (`GET /rest/reports/income-vs-expenses`). |
+| Evolución del ahorro | Aportes activos propios (por membresía) por mes del año; acumulado = aportes previos al 1 de enero + suma mes a mes | `IReportService.getSavingsEvolution` → `SavingsEvolution` (`GET /rest/reports/savings-evolution`). |
+
+Siempre con consultas agregadas en el repositorio (`COALESCE(SUM(...), 0)`), nunca cargando colecciones en Java.
+
+M6 toma `ISavingsPlanRepository.findByIdForUpdate` antes de toda escritura de estado, membresía o aporte; cierre/archivo y aportes comparten ese bloqueo. La creación del plan y membresía accepted del propietario es atómica. Visibilidad completa requiere accepted; las consultas de aportes propios históricos no usan ese filtro. `sumActiveContributionsByAccount(financialAccountId)` filtra solo aportes A, también en planes C/R o membresías retiradas. M2 integra este contrato en `IBalanceService`; M6 no valida disponibilidad de fondos, así que el saldo puede quedar negativo. Las fechas usan America/Bogota, siempre vía `BusinessClock`.
+
+## Estructura de carpetas
+
+```
+finanzas-personales/
+├── AGENTS.md / CLAUDE.md          # Índice para agentes (CLAUDE.md importa AGENTS.md)
+├── .claude/                       # SDD: memory, skills, specs, plan, tasks
+├── docs/                          # modelo_datos.md (fuente de verdad del dominio), modelo_relacional.pdf
+├── src/main/java/com/icesi/
+│   ├── config/  controller/{mvc,rest}/  dto/{request,response}/  exception/  mapper/  model/
+│   ├── repository/  repository/projection/   # proyecciones de consultas agregadas
+│   ├── security/  service/  service/impl/  service/result/   # records de datos calculados
+│   └── util/
+├── src/main/resources/
+│   ├── application.properties     # incluye app.jwt.secret y app.jwt.expiration-ms
+│   ├── application-dev.properties, application-prod.properties
+│   ├── data.sql                   # Semilla de dev
+│   ├── static/css/app.css
+│   └── templates/                 # Thymeleaf (MVC)
+├── src/test/java/com/icesi/
+│   ├── mocks/                     # Unitarias de servicios (Mockito)
+│   ├── mapper/                    # Unitarias de mappers
+│   ├── repository/                # Integración de consultas propias, agregados y concurrencia (H2)
+│   ├── controller/rest/           # Integración de controladores REST (MockMvc + JWT)
+│   ├── security/                  # JWT, filtro, login; helpers TestAccounts, TestTokens y TestSecurityUsers (usuario autenticado con rol y permisos para MockMvc)
+│   └── exception/  util/
+└── src/test/postman/              # finanzas-personales.postman_collection.json (variables de colección)
+```
+
+## Despliegue
+
+- Tomcat **11** (Servlet 6.1; el 10.1 no sirve para Boot 4) en `computacion@192.168.131.26`, puerto **8082**.
+- El WAR se llama `finanzas-personales.war` (define el context path): `<finalName>finanzas-personales</finalName>` en el `pom.xml`.
+- En Tomcat, definir `JWT_SECRET` (Base64, ≥ 256 bits) en `bin/setenv.sh`; si no, se usa la clave de desarrollo de `application.properties`.
+- Perfil `dev` vía `bin/setenv.sh`: `JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"`. H2 pierde los datos al reiniciar Tomcat.
+- URL base de la API desplegada: `http://192.168.131.26:8082/finanzas-personales/rest`.
+
+## Revisión M5/M6 — 2026-11-09
+
+- M5: GET `/rest/debts/summary` requiere FINANCE_READ y devuelve totalOwed/totalReceivable netos de abonos, overdueDebts y upcomingDebts (hoy hasta30 días inclusive), siempre propios. Reutiliza UpcomingDebt y agregados SQL; lectura REPEATABLE_READ para totales/listas coherentes.
+- M6: progreso conserva contrato previo y añade remainingAmount y monthlyRequired; participantes incluyen participantName. Cuota = restante/max(1,meses completos restantes), CEILING a2decimales; null si la fecha venció. Progreso con REPEATABLE_READ para metas/agregados consistentes.
+- RF30: PATCH `/rest/savings-plans/{planId}/participants/me/withdraw` permite salida propia de miembro accepted en planA, idempotente mientras el plan esté activo. Propietario no se retira. Usa el mismo lock de plan que aportes y conserva historial/aportes y acceso de autor. La administración de terceros sigue exclusiva del propietario.
+- Trazabilidad: `.claude/specs/review-debts-savings.md`, plan/tasks/report del mismo slug. Postman4/5 generado con script reproducible y validado con Newman por excepción autorizada el2026-11-09:310 requests/807 assertions sin fallos, generador4/4. No acredita exportación de workspace.
+
+## Swagger M5/M6 completado — 2026-11-09
+
+Los cinco controladores M5/M6 ya siguen el patrón Swagger del equipo:36 operaciones adicionales, cinco tags españoles y bearerAuth, sin exponer SecurityUser. El descriptor completo reúne93 operaciones (87 protegidas/6 públicas) y17tags. OpenApiDocsIntegrationTest mantiene su matriz y garantías ampliadas. Verificación de esta continuación: compilación -DskipTests y comprobación HTTP del descriptor/UI; no nueva ejecución de suites. Detalles en review-debts-savings-report T06.

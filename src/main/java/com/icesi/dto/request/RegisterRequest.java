@@ -1,0 +1,21 @@
+package com.icesi.dto.request;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record RegisterRequest(
+        @NotBlank(message = "El correo es obligatorio.")
+        @Size(max = 150, message = "El correo no puede superar 150 caracteres.") String email,
+        @NotBlank(message = "El nombre completo es obligatorio.")
+        @Size(max = 150, message = "El nombre no puede superar 150 caracteres.") String fullName,
+        @NotBlank(message = "La contraseña es obligatoria.")
+        @Size(max = 72, message = "La contraseña no puede superar 72 caracteres.") String password,
+        @NotBlank(message = "La confirmación de la contraseña es obligatoria.") String confirmPassword,
+        Long academicProgramId,
+        @Size(max = 3, message = "El código de la moneda debe tener 3 caracteres.") String currencyCode
+) {
+
+    public boolean passwordsMatch() {
+        return password != null && password.equals(confirmPassword);
+    }
+}

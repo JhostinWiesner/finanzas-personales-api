@@ -8,45 +8,48 @@ Plataforma web para que la comunidad Icesi (estudiantes y colaboradores) registr
 
 - **Java 17**
 - **Spring Boot 4.1.1** (Web MVC, Data JPA, Validation), empaquetado como **WAR**
-- **Spring Security** (login con formulario, BCrypt, CSRF, `@PreAuthorize`)
+- **Spring Security** (MVC: login con formulario, BCrypt, CSRF; API: JWT stateless con **jjwt 0.12.6**; `@PreAuthorize` en ambos)
+- **MapStruct 1.6.3** para convertir entre entidades y DTOs
+- **springdoc-openapi 3.2.0** (Swagger UI) para documentar la API REST
 - **Thymeleaf** + `thymeleaf-extras-springsecurity6` para las vistas
 - **Bootstrap 5.3** + Bootstrap Icons (estilos propios en `static/css/app.css`)
 - **H2** en memoria en desarrollo (perfil `dev`) y **PostgreSQL** en producción (perfil `prod`)
-- **JUnit 5**, Mockito, Spring Security Test y **JaCoCo** para las pruebas y la cobertura
+- **JUnit 5**, Mockito, Spring Security Test y **JaCoCo** para las pruebas y la cobertura; **Postman/Newman** para las pruebas de la API
 - **Maven** (Maven Wrapper incluido: `./mvnw`, en Windows `mvnw.cmd`)
 
 ## Estructura del proyecto
 
 ```
 finanzas-personales/
+├── AGENTS.md, CLAUDE.md               # Índice para los agentes de IA (SDD)
+├── .claude/                           # SDD: memoria del proyecto, skills, specs, planes y tareas
 ├── docs/                              # Modelo relacional (MR) y documentación de diseño
 │   ├── modelo_datos.md
 │   └── modelo_relacional.pdf
 ├── src/
 │   ├── main/
 │   │   ├── java/com/icesi/
-│   │   │   ├── config/                # WebSecurityConfig (cadenas de filtros, PasswordEncoder)
+│   │   │   ├── config/                # WebSecurityConfig (cadenas REST, MVC y respaldo), OpenApiConfig
 │   │   │   ├── controller/mvc/        # Controladores MVC: auth, home, usuarios, roles, permisos
-│   │   │   ├── dto/                   # Formularios (RegisterForm)
-│   │   │   ├── exception/             # Excepciones de negocio y GlobalExceptionHandler
+│   │   │   ├── controller/rest/       # Controladores de la API REST
+│   │   │   ├── dto/                   # RegisterForm (MVC); request/ y response/ (records de la API)
+│   │   │   ├── exception/             # Excepciones de negocio, MvcExceptionHandler y RestExceptionHandler
+│   │   │   ├── mapper/                # Mappers MapStruct (entityToDto, dtoToEntity)
 │   │   │   ├── model/                 # Entidades JPA
-│   │   │   ├── repository/            # Repositorios Spring Data
-│   │   │   ├── security/              # SecurityUser y CustomUserDetailsService
-│   │   │   ├── service/               # Interfaces de servicio e implementaciones (impl/)
-│   │   │   └── util/                  # Utilidades (PasswordPolicy)
+│   │   │   ├── repository/            # Repositorios Spring Data; projection/ para consultas agregadas
+│   │   │   ├── security/              # SecurityUser, CustomUserDetailsService, JwtService, JwtAuthenticationFilter
+│   │   │   ├── service/               # Interfaces de servicio, impl/ y result/ (datos calculados)
+│   │   │   └── util/                  # PasswordPolicy, PeriodPolicy
 │   │   └── resources/
-│   │       ├── application.properties         # Configuración común (context path, perfil activo)
+│   │       ├── application.properties         # Context path, perfil activo, JWT y springdoc
 │   │       ├── application-dev.properties     # H2 en memoria
 │   │       ├── application-prod.properties    # PostgreSQL
-│   │       ├── data.sql                       # Datos semilla (roles, permisos, usuarios de prueba)
+│   │       ├── data.sql                       # Datos semilla (roles, permisos, usuarios y datos financieros de prueba)
 │   │       ├── static/css/app.css
-│   │       └── templates/
-│   │           ├── auth/              # login, register, access-denied
-│   │           ├── fragments/         # layout (head, navbar, flash, scripts)
-│   │           ├── usuarios/          # list, edit
-│   │           ├── roles/             # list, form, permissions
-│   │           └── permissions/       # list, form
-│   └── test/java/com/icesi/           # Pruebas (servicios, controladores, seguridad)
+│   │       └── templates/             # Vistas Thymeleaf del MVC
+│   └── test/
+│       ├── java/com/icesi/            # Pruebas de servicios, repositorios, mappers, controladores y seguridad
+│       └── postman/                   # Colección de Postman de la API
 ├── pom.xml
 └── .gitignore
 ```
@@ -72,7 +75,9 @@ El perfil `dev` usa **H2 en memoria**, así que no hay que instalar ninguna base
 ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
 
-- Aplicación: <http://localhost:8080/finanzas-personales/> (el login está en `/finanzas-personales/mvc/auth/login`).
+- Aplicación (MVC): <http://localhost:8080/finanzas-personales/> (el login está en `/finanzas-personales/mvc/auth/login`).
+- API REST: <http://localhost:8080/finanzas-personales/rest/...> (ver [Taller 4](#taller-4--api-rest-con-jwt)).
+- Swagger UI: <http://localhost:8080/finanzas-personales/swagger-ui.html>
 - Consola H2: <http://localhost:8080/finanzas-personales/h2-console>
   - JDBC URL: `jdbc:h2:mem:finanzas_personales`
   - Usuario: `admin` · Contraseña: (vacía)
@@ -91,7 +96,7 @@ El perfil `dev` usa **H2 en memoria**, así que no hay que instalar ninguna base
 3. Arrancar con el perfil `prod`:
    ```bash
    ./mvnw spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=prod
-   # o con el WAR: java -jar target/finanzas-personales-0.0.1-SNAPSHOT.war --spring.profiles.active=prod
+   # o con el WAR: java -jar target/finanzas-personales.war --spring.profiles.active=prod
    ```
    En `prod` Hibernate actualiza el esquema (`ddl-auto=update`) pero **no** carga `data.sql`. Después del primer arranque hay que cargar `src/main/resources/data.sql` **una sola vez** a mano (por ejemplo con `psql -d finanzas_personales -f src/main/resources/data.sql`) para tener los roles, permisos y usuarios de prueba.
 
@@ -139,9 +144,9 @@ Todas las rutas van precedidas del context path `/finanzas-personales`.
 
 ### Cómo funciona la seguridad
 
-- **Dos cadenas de filtros** en `config/WebSecurityConfig`:
+- **Cadenas de filtros** en `config/WebSecurityConfig` (la `@Order(1)`, para la API REST, se describe en el [Taller 4](#taller-4--api-rest-con-jwt)):
   - `@Order(2)` para `/mvc/**`: login y registro públicos, `/mvc/admin/**` exige `hasRole('ADMIN')` y el resto exige sesión. Login con formulario en `/mvc/auth/login`, logout por POST en `/mvc/auth/logout` y página propia de acceso denegado (`/mvc/auth/access-denied`).
-  - `@Order(3)` de respaldo: solo permite `/`, `/error`, recursos estáticos y la consola H2; **todo lo demás es `denyAll`**, así que cualquier ruta fuera de `/mvc/**` responde 403.
+  - `@Order(3)` de respaldo: solo permite `/`, `/error`, recursos estáticos, la consola H2 y Swagger; **todo lo demás es `denyAll`**, así que cualquier ruta fuera de `/mvc/**` y `/rest/**` responde 403.
 - **Autorización en dos niveles**: el rol en la URL (`hasRole('ADMIN')`) y el permiso concreto en cada método del controlador con `@PreAuthorize("hasAuthority('...')")`. Las vistas ocultan los botones de escritura con `sec:authorize`.
 - **Autoridades**: `SecurityUser.getAuthorities()` devuelve `ROLE_` + el nombre de cada rol y cada permiso de esos roles. `CustomUserDetailsService` busca la cuenta por email (normalizado a minúsculas) y las cuentas inactivas no pueden iniciar sesión.
 - **Contraseñas** guardadas con **BCrypt** (`PasswordEncoder`).
@@ -173,21 +178,156 @@ Todas las rutas van precedidas del context path `/finanzas-personales`.
 ./mvnw clean verify    # pruebas + reporte de cobertura JaCoCo
 ```
 
-El reporte de cobertura queda en `target/site/jacoco/index.html`. Las pruebas cubren todos los servicios (`AccessAccountService`, `UserProfileService`, `RoleService`, `PermissionService`, `CustomUserDetailsService`), las autoridades de `SecurityUser` y la política de contraseñas.
+El reporte de cobertura queda en `target/site/jacoco/index.html`. Hay pruebas unitarias de servicios (`mocks/`) y de mappers (`mapper/`), y pruebas de integración de repositorios (`repository/`), de controladores REST con JWT (`controller/rest/`) y de seguridad (`security/`). La API también se prueba con Postman (ver [Taller 4](#pruebas-con-postman)).
 
-### Generar el WAR y desplegar en Tomcat
+## Taller 4 — API REST con JWT
+
+Los módulos financieros (cuentas, categorías, movimientos, presupuestos, deudas, planes de ahorro y reportes), el perfil propio y el autorregistro se exponen como **API REST** bajo `/rest/**`, protegida con **JWT**. La gestión de usuarios, roles y permisos sigue en el MVC (`/mvc/**`), que funciona en paralelo y sin cambios.
+
+### Cómo funciona la seguridad de la API
+
+- **Cadena `@Order(1)` para `/rest/**`** en `WebSecurityConfig`. No usa sesión (stateless) ni CSRF. Todo lo que está bajo `/rest/public/**` es público; el resto exige un token válido.
+- **Login:** `POST /rest/public/auth/login` con `email` y `password` devuelve `{ "accessToken": "..." }`. El token es un JWT firmado con HS256 que dura 24 horas y lleva el correo (`sub`), el id de la cuenta, el nombre, las autoridades (roles y permisos), la fecha de emisión (`iat`) y la de expiración (`exp`).
+- **Uso del token:** cada petición protegida lleva el header `Authorization: Bearer <accessToken>`. `JwtAuthenticationFilter` valida la firma y la vigencia, y recarga el usuario. Por eso una cuenta desactivada deja de funcionar aunque su token siga vigente.
+- **Autorización:** `@PreAuthorize` en cada método, con los mismos permisos del Taller 3. `FINANCE_READ` y `FINANCE_WRITE` cubren cuentas, categorías propias, movimientos, presupuestos, deudas y reportes. `SAVINGS_MANAGE` cubre los planes de ahorro. Los catálogos (tipos de cuenta, categorías globales, monedas y programas académicos) solo los modifica un `ADMIN`.
+- **Pertenencia:** el usuario siempre sale del token, nunca del body. Si se consulta un recurso de otro usuario, la respuesta es **404**, igual que si no existiera.
+
+### Errores
+
+Los errores de los controladores REST se responden como `ProblemDetail` (`application/problem+json`), con mensajes en español:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "La solicitud tiene campos inválidos.",
+  "instance": "/finanzas-personales/rest/transactions",
+  "errors": { "amount": "El monto debe ser mayor que cero." }
+}
+```
+
+| Código | Cuándo |
+|---|---|
+| 400 | Validación del body, JSON mal formado, parámetro inválido o regla de negocio violada |
+| 401 | Sin token, o con un token inválido o vencido (sin cuerpo); credenciales incorrectas en el login |
+| 403 | Autenticado pero sin el permiso requerido |
+| 404 | El recurso no existe o pertenece a otro usuario |
+| 409 | Duplicado, o registro con información asociada |
+| 500 | Error inesperado (mensaje genérico, sin detalles internos) |
+
+### Endpoints
+
+Todas las rutas van precedidas de `/finanzas-personales`. El detalle de cada operación (parámetros, cuerpos y respuestas) está en Swagger.
+
+| Módulo | Rutas |
+|---|---|
+| Autenticación (pública) | `POST /rest/public/auth/login`, `POST /rest/public/auth/register` |
+| Catálogos | Lectura pública: `GET /rest/public/currencies[/{code}]`, `GET /rest/public/academic-programs[/{id}]`. Escritura `ADMIN`: `/rest/currencies`, `/rest/academic-programs` |
+| Perfil propio | `GET`/`PUT /rest/me`, `PUT /rest/me/settings`, `PUT /rest/me/password` |
+| Tipos de cuenta | CRUD en `/rest/account-types` (escritura `ADMIN`) |
+| Cuentas financieras | CRUD en `/rest/accounts`; saldo de una cuenta en `GET /rest/accounts/{id}/balance` y saldo consolidado en `GET /rest/accounts/balance`. Para archivar una cuenta, `PUT` con `status: "R"` |
+| Categorías | CRUD en `/rest/categories`; las propias, cada usuario y las globales, solo `ADMIN` |
+| Movimientos | CRUD en `/rest/transactions`. El listado está paginado y se filtra por `accountId`, `categoryId`, `type`, `from` y `to`, ordenando por `date` o `amount` (`?page=0&size=20&sort=amount,desc`) |
+| Movimientos recurrentes | CRUD en `/rest/recurring-transactions` (filtro `?status=`); `POST /rest/recurring-transactions/{id}/confirm` registra la ocurrencia |
+| Presupuestos | CRUD en `/rest/budgets`; ejecución en `GET /rest/budgets/{id}/execution` y `GET /rest/budgets/execution?month=&year=`; sugerencias en `GET /rest/budgets/suggestions` y `POST /rest/budgets/suggestions/confirm` |
+| Deudas | CRUD en `/rest/debts`; saldo en `GET /rest/debts/{id}/balance`; resumen en `GET /rest/debts/summary`; abonos en `/rest/debts/{debtId}/payments` |
+| Planes de ahorro | CRUD en `/rest/savings-plans`; avance en `GET /{planId}/progress`; cerrar y archivar con `PATCH /{planId}/close` y `PATCH /{planId}/archive` |
+| Participantes | `GET /rest/savings-plans/invitations`; `/rest/savings-plans/{planId}/participants` (invitar por correo, meta individual); `PATCH .../participants/me/accept`, `.../me/reject` y `.../me/withdraw`; el propietario retira con `PATCH .../participants/{id}/withdraw` |
+| Aportes | CRUD en `/rest/savings-plans/{planId}/contributions`; retirar con `PATCH .../{id}/withdraw` (queda en el historial con estado `R`) |
+| Reportes | `GET /rest/reports/monthly-summary`, `/expenses-by-category`, `/income-vs-expenses` y `/savings-evolution` |
+
+### Usuarios de prueba (perfil `dev`)
+
+Los mismos del Taller 3, más dos para probar errores. Todos usan la contraseña `password123`.
+
+| Email | Para qué sirve |
+|---|---|
+| `admin.sistema@icesi.edu.co` | ADMIN: catálogos y todos los permisos |
+| `laura.perez@icesi.edu.co` | USER con cuentas, movimientos y planes de ejemplo |
+| `mateo.rios@icesi.edu.co` | USER: "otro usuario", para comprobar el 404 por recurso ajeno |
+| `sin.permisos@icesi.edu.co` | Cuenta activa sin roles: comprueba el 403 |
+| `camilo.inactivo@icesi.edu.co` | Cuenta inactiva: comprueba el 401 en el login |
+
+### Probar con curl
 
 ```bash
-./mvnw clean package
+BASE=http://localhost:8080/finanzas-personales
+TOKEN=$(curl -s -X POST $BASE/rest/public/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"laura.perez@icesi.edu.co","password":"password123"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+
+curl -s $BASE/rest/accounts/balance -H "Authorization: Bearer $TOKEN"
+```
+
+### Documentación con Swagger
+
+Con la aplicación arriba:
+
+- Swagger UI: <http://localhost:8080/finanzas-personales/swagger-ui.html>
+- OpenAPI en JSON: <http://localhost:8080/finanzas-personales/v3/api-docs>
+
+Para probar un endpoint protegido, primero se hace login con `POST /rest/public/auth/login`. Luego, en **Authorize**, se pega el `accessToken` (sin escribir `Bearer`). La autorización se conserva al recargar la página. Swagger documenta solo la API (`/rest/**`), no las pantallas del MVC.
+
+### Pruebas con Postman
+
+La colección está en `src/test/postman/finanzas-personales.postman_collection.json`. Usa **variables de colección**, así que no hace falta importar un environment.
+
+| Carpeta | Contenido |
+|---|---|
+| `0 - Login` | Login de admin, usuario y usuario sin permisos (guarda `tokenAdmin`, `tokenUser` y `tokenNoPermissions`), y los errores de autenticación |
+| `1 - Cuentas y categorías` … `7 - Perfil` | Un módulo por carpeta, cada una con `Casos felices` y `Casos de error` (400, 401/403, 403, 404 por recurso ajeno y 409) |
+
+**Ejecutar la colección completa**, siempre sobre una base `dev` recién iniciada, porque las carpetas esperan los datos semilla de `data.sql`:
+
+1. Arrancar la aplicación: `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`).
+2. Ejecutarla de una de estas dos formas:
+   - **Postman:** *Import* → seleccionar el archivo → clic derecho en la colección → *Run collection*, sin cambiar el orden.
+   - **Newman** (requiere Node.js):
+     ```bash
+     npx --yes newman@6.2.3 run src/test/postman/finanzas-personales.postman_collection.json
+     ```
+     Si la app corre en otro puerto o en Tomcat, agregar `--env-var baseUrl=http://<host>:<puerto>/finanzas-personales`.
+3. Para repetir la corrida, reiniciar la aplicación. H2 se recrea y los datos semilla vuelven a su estado inicial.
+
+Las carpetas `4 - Deudas` y `5 - Planes de ahorro` se generan con un script; si se modifican, se regeneran así:
+
+```bash
+node src/test/postman/generate-debts-savings.cjs
+node --test src/test/postman/generate-debts-savings.test.cjs
+```
+
+### Desarrollo con SDD
+
+El Taller 4 se construyó con *Spec-Driven Development* usando agentes de IA. [`AGENTS.md`](./AGENTS.md) es el índice para los agentes, y `.claude/` contiene:
+
+- La memoria del proyecto: [`prd`](./.claude/memory/prd.md), [`architecture`](./.claude/memory/architecture.md) y [`conventions`](./.claude/memory/conventions.md).
+- Las skills del flujo `specify` → `clarify` → `plan` → `tasks` → `implement`.
+- Por cada feature, su spec, su plan, sus tareas y su informe de implementación (`specs/`, `plan/` y `tasks/`).
+
+## Generar el WAR y desplegar en Tomcat
+
+Spring Boot 4 necesita **Tomcat 11** (Servlet 6.1); Tomcat 10.1 no sirve.
+
+```bash
+./mvnw clean package          # o ./mvnw clean package -DskipTests
 ```
 
 Genera `target/finanzas-personales.war`. Para desplegarlo:
 
-1. Usar **Tomcat**.
-2. Copiar el WAR a la carpeta `webapps/` de Tomcat con el nombre **`finanzas-personales.war`**, para que el context path sea `/finanzas-personales` (el mismo que en desarrollo).
-3. Arrancar Tomcat y abrir `http://<host>:8080/finanzas-personales/`. Por defecto corre con el perfil `dev` (H2); para usar PostgreSQL, definir `SPRING_PROFILES_ACTIVE=prod`, `DB_USER` y `DB_PASSWORD` en el entorno de Tomcat (por ejemplo en `bin/setenv.sh`).
+1. Copiar el WAR a la carpeta `webapps/` de Tomcat **con ese nombre**, para que el context path sea `/finanzas-personales`.
+2. Configurar el entorno en `bin/setenv.sh` (en Windows, `bin\setenv.bat`):
+   ```bash
+   JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"
+   export JWT_SECRET="<clave en Base64 de al menos 256 bits>"   # por ejemplo: openssl rand -base64 32
+   ```
+   Si no se define `JWT_SECRET`, se usa la clave de desarrollo de `application.properties`. Para PostgreSQL, usar el perfil `prod` y definir también `DB_USER` y `DB_PASSWORD`.
+3. Arrancar Tomcat (`bin/startup.sh`) y comprobar:
+   - MVC: `http://<host>:<puerto>/finanzas-personales/`
+   - API: `POST http://<host>:<puerto>/finanzas-personales/rest/public/auth/login`
+   - Swagger: `http://<host>:<puerto>/finanzas-personales/swagger-ui.html`
 
-Despliegue IAsLab: computacion@192.168.131.26 (Puerto 8082)
+Despliegue en el laboratorio (IAsLab): `computacion@192.168.131.26`, puerto **8082**. Con el perfil `dev`, H2 pierde los datos al reiniciar Tomcat.
 
 ## Convenciones del equipo
 
@@ -225,21 +365,9 @@ Tipos más comunes: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 
 ## Integrantes
 
-| Nombre | GitHub | Parte del Taller 3 |
-|---|---|---|
-| Jhostin Wiesner | [@usuario](https://github.com/JhostinWiesner) | A — Autenticación, seguridad, layout y despliegue |
-| Daniel Nastul | [@usuario](https://github.com/XxcassianxX) | B — Gestión de usuarios |
-| Juan José Aponza | [@usuario](https://github.com/JuanJoe-18) | C — Roles y permisos |
+| Nombre | GitHub | Taller 3 | Taller 4 |
+|---|---|---|---|
+| Jhostin Wiesner | [@JhostinWiesner](https://github.com/JhostinWiesner) | Autenticación, seguridad, layout y despliegue | Base REST, JWT, cuentas y categorías, perfil, catálogos, Swagger y despliegue |
+| Daniel Nastul | [@XxcassianxX](https://github.com/XxcassianxX) | Gestión de usuarios | Movimientos, recurrentes, presupuestos y reportes |
+| Juan José Aponza | [@JuanJoe-18](https://github.com/JuanJoe-18) | Roles y permisos | Deudas, abonos y planes de ahorro |
 
-
-## Consideraciones del profe (pendientes):
-
-- Mantener escritura del modelo e implementación e inglés.
-- La url de foto con varchar 255 puede que se les quede corto.
-- La tabla perfil_usuario se empezaría a repetir el mismo programa académico muchas veces, normalizar la tabla, pueden cambiar el nombre de la tabla a configuración_usuario.
-- Tener cuidado en la tabla cuenta_financiera, en la columna saldo inicial, ya que a niveld de lógica, cada vez que haya una transacción tendremos que actualizar 2 tablas, no solo una, puede generar una sobrecarga.
-- El monto puede ser un valor negativo?. Puede tener decimales? Tomar decisión respecto a ello.
-- Cada movimiento tendría una imagen de soporte?.
-- Un movimiento recurrente también es un movimiento, tener cuidado como plantean la relacion de un movimiento y movimiento_recurrente ya que puede generaar inconsistencias sobre cuánto es el saldo del usuario. Un monto actualizado en una tabla podría reflejar una relidad  distinta.
-- Me preocupa la nomenclatura UF, representa que en la columna categoría id, la categoría sería unica? Y si una categoría como  "Movilidad" se comparte entre diferentes usuarios?.
-- Especificar con más claridad por qué en la tabla plan_ahorro se requiere el id de la cuenta de acceso id, poner un nombre más claro.

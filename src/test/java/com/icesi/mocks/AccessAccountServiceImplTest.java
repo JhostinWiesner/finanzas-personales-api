@@ -1,14 +1,20 @@
 package com.icesi.mocks;
 
+import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
+import com.icesi.model.AcademicProgram;
+import com.icesi.model.Currency;
 import com.icesi.model.Role;
-import com.icesi.model.UserProfile;
+import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
-import com.icesi.repository.IUserProfileRepository;
+import com.icesi.repository.IUserSettingsRepository;
+import com.icesi.service.IAcademicProgramService;
+import com.icesi.service.ICurrencyService;
 import com.icesi.service.impl.AccessAccountServiceImpl;
+import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -25,7 +32,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -46,10 +56,20 @@ class AccessAccountServiceImplTest {
     private IRoleRepository roleRepository;
 
     @Mock
-    private IUserProfileRepository userProfileRepository;
+    private IUserSettingsRepository userSettingsRepository;
+
+    @Mock
+    private IAcademicProgramService academicProgramService;
+
+    @Mock
+    private ICurrencyService currencyService;
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
+    @Spy
+    private BusinessClock clock = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));
 
     @InjectMocks
     private AccessAccountServiceImpl service;
@@ -68,7 +88,7 @@ class AccessAccountServiceImplTest {
                 .email("juan.aponza@u.icesi.edu.co")
                 .fullName("Juan Jose Aponza")
                 .status('A')
-                .registrationDate(LocalDate.now())
+                .registrationDate(clock.today())
                 .roles(new HashSet<>())
                 .build();
     }
@@ -92,22 +112,44 @@ class AccessAccountServiceImplTest {
                 a.setId(10L);
                 return a;
             });
-            when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(invocation -> invocation.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
+            Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
+            AcademicProgram sistemas = AcademicProgram.builder().id(1L).name("Ingeniería de Sistemas").build();
+            when(currencyService.findByCodeOrDefault(null)).thenReturn(cop);
+            when(academicProgramService.findById(1L)).thenReturn(sistemas);
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123", "Ingeniería de Sistemas", null);
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", 1L, null);
 
             assertNotNull(result);
             assertEquals(10L, result.getId());
             assertEquals('A', result.getStatus());
             assertTrue(result.getRoles().contains(usuarioRole));
-            assertNotNull(result.getUserProfile());
-            assertEquals("COP", result.getUserProfile().getCurrency());
-            assertEquals("Ingeniería de Sistemas", result.getUserProfile().getAcademicProgram());
+            assertNotNull(result.getUserSettings());
+            assertEquals(cop, result.getUserSettings().getCurrency());
+            assertEquals(sistemas, result.getUserSettings().getAcademicProgram());
             assertEquals("hash-bcrypt", result.getPasswordHash());
             verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
-            verify(userProfileRepository).save(any(UserProfile.class));
+            verify(userSettingsRepository).save(any(UserSettings.class));
+        }
+
+        @Test
+        @DisplayName("CA-02 / CA-07: sin fecha de registro, a las 22:00 de Bogotá (UTC ya en D+1) se registra D")
+        void testRegisterWithoutDateUsesBusinessToday() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("nueva@u.icesi.edu.co")
+                    .fullName("Cuenta Nueva")
+                    .build();
+            when(accessAccountRepository.existsByEmail("nueva@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
+            when(currencyService.findByCodeOrDefault(null)).thenReturn(Currency.builder().code("COP").build());
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null, null);
+
+            assertEquals(LocalDate.of(2026, 3, 14), result.getRegistrationDate());
         }
 
         @Test
@@ -129,10 +171,13 @@ class AccessAccountServiceImplTest {
             });
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123", "Departamento TIC", "usd");
+            Currency usd = Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build();
+            when(currencyService.findByCodeOrDefault("usd")).thenReturn(usd);
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null, "usd");
 
             assertNotNull(result);
-            assertEquals("USD", result.getUserProfile().getCurrency());
+            assertEquals(usd, result.getUserSettings().getCurrency());
             assertEquals(LocalDate.of(2025, 2, 1), result.getRegistrationDate());
             assertEquals("hash-bcrypt", result.getPasswordHash());
             verify(passwordEncoder).encode("Password123");
@@ -142,7 +187,7 @@ class AccessAccountServiceImplTest {
         @DisplayName("Falla si la cuenta es nula")
         void testRegisterNullAccount() {
             ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.registerStudentOrStaff(null, "Password123!", "Sistemas", "COP"));
+                    () -> service.registerStudentOrStaff(null, "Password123!", 1L, "COP"));
             assertEquals("La cuenta de acceso no puede ser nula.", ex.getMessage());
         }
 
@@ -155,7 +200,7 @@ class AccessAccountServiceImplTest {
                     .build();
 
             ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
             assertTrue(ex.getMessage().contains("dominio @u.icesi.edu.co o @icesi.edu.co"));
         }
 
@@ -170,17 +215,19 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("Falla si el correo ya existe")
+        @DisplayName("RN-18 / CA-08: falla con ConflictException si el correo ya existe, sin guardar nada")
         void testRegisterEmailAlreadyExists() {
             AccessAccount input = AccessAccount.builder()
-                    .email("existente@u.icesi.edu.co")
+                    .email("Existente@U.icesi.edu.co ")
                     .fullName("Existente")
                     .build();
             when(accessAccountRepository.existsByEmail("existente@u.icesi.edu.co")).thenReturn(true);
 
-            ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+            ConflictException ex = assertThrows(ConflictException.class,
+                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
             assertTrue(ex.getMessage().contains("ya se encuentra registrado"));
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+            verify(userSettingsRepository, never()).save(any(UserSettings.class));
         }
 
         @Test
@@ -204,23 +251,41 @@ class AccessAccountServiceImplTest {
             when(roleRepository.findByName("USER")).thenReturn(Optional.empty());
 
             assertThrows(EntityNotFoundException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
         }
 
         @Test
-        @DisplayName("Falla si la moneda supera 10 caracteres")
-        void testRegisterCurrencyTooLong() {
+        @DisplayName("Falla con EntityNotFoundException si la moneda no existe")
+        void testRegisterCurrencyNotFound() {
             AccessAccount input = AccessAccount.builder()
                     .email("test@u.icesi.edu.co")
                     .fullName("Juan Jose")
                     .build();
             when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
             when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
-            when(accessAccountRepository.save(any(AccessAccount.class))).thenReturn(input);
+            when(currencyService.findByCodeOrDefault("XYZ")).thenThrow(new EntityNotFoundException("Moneda con código XYZ no encontrada."));
 
-            ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "MONEDA_MUY_LARGA_123"));
-            assertTrue(ex.getMessage().contains("no puede superar 10 caracteres"));
+            EntityNotFoundException ex = assertThrows(EntityNotFoundException.class,
+                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "XYZ"));
+            assertTrue(ex.getMessage().contains("XYZ"));
+            verify(accessAccountRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Falla con EntityNotFoundException si el programa académico no existe")
+        void testRegisterProgramNotFound() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("test@u.icesi.edu.co")
+                    .fullName("Juan Jose")
+                    .build();
+            when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
+            when(currencyService.findByCodeOrDefault("COP")).thenReturn(Currency.builder().code("COP").build());
+            when(academicProgramService.findById(99L)).thenThrow(new EntityNotFoundException("Programa académico con ID 99 no encontrado."));
+
+            assertThrows(EntityNotFoundException.class,
+                    () -> service.registerStudentOrStaff(input, "Password123!", 99L, "COP"));
+            verify(accessAccountRepository, never()).save(any());
         }
 
         @Test
@@ -238,13 +303,16 @@ class AccessAccountServiceImplTest {
                 a.setId(30L);
                 return a;
             });
-            when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
+            when(currencyService.findByCodeOrDefault("   ")).thenReturn(cop);
 
             AccessAccount result = service.registerStudentOrStaff(input, "Password123!", null, "   ");
 
             assertNotNull(result);
-            assertEquals("COP", result.getUserProfile().getCurrency());
-            assertNull(result.getUserProfile().getAcademicProgram());
+            assertEquals(cop, result.getUserSettings().getCurrency());
+            assertNull(result.getUserSettings().getAcademicProgram());
+            verifyNoInteractions(academicProgramService);
         }
     }
 
@@ -253,7 +321,7 @@ class AccessAccountServiceImplTest {
     class CreateAdminAccountTests {
 
         @Test
-        @DisplayName("Creación exitosa de cuenta administrador sin UserProfile")
+        @DisplayName("Creación exitosa de cuenta administrador sin UserSettings")
         void testCreateAdminSuccess() {
             AccessAccount input = AccessAccount.builder()
                     .email("admin@icesi.edu.co")
@@ -269,12 +337,29 @@ class AccessAccountServiceImplTest {
 
             assertNotNull(result);
             assertTrue(result.getRoles().contains(adminRole));
-            assertNull(result.getUserProfile());
+            assertNull(result.getUserSettings());
             assertEquals('A', result.getStatus());
             assertEquals("hash-bcrypt", result.getPasswordHash());
             verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
-            verifyNoInteractions(userProfileRepository);
+            verifyNoInteractions(userSettingsRepository);
+        }
+
+        @Test
+        @DisplayName("CA-02 / CA-07: admin sin fecha de registro, a las 22:00 de Bogotá (UTC ya en D+1) se registra D")
+        void testCreateAdminWithoutDateUsesBusinessToday() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("admin3@icesi.edu.co")
+                    .fullName("Admin Terciario")
+                    .build();
+            when(accessAccountRepository.existsByEmail("admin3@icesi.edu.co")).thenReturn(false);
+            when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+            when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
+
+            AccessAccount result = service.createAdminAccount(input, "Password123");
+
+            assertEquals(LocalDate.of(2026, 3, 14), result.getRegistrationDate());
         }
 
         @Test
@@ -550,6 +635,64 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
+        @DisplayName("CA-22 / RN-09: updateProfile guarda nombre y foto recortados y no toca el correo")
+        void testUpdateProfileSuccess() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount updated = service.updateProfile(100L, "  Juan Nuevo  ", " https://cdn.icesi.edu.co/foto.png ");
+
+            assertEquals("Juan Nuevo", updated.getFullName());
+            assertEquals("https://cdn.icesi.edu.co/foto.png", updated.getPhoto());
+            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            verify(accessAccountRepository, never()).existsByEmail(any());
+        }
+
+        @Test
+        @DisplayName("CA-46 / RN-12: updateProfile con foto nula quita la foto")
+        void testUpdateProfileNullPhotoClearsPhoto() {
+            baseAccount.setPhoto("https://cdn.icesi.edu.co/vieja.png");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount updated = service.updateProfile(100L, "Juan", null);
+
+            assertNull(updated.getPhoto());
+        }
+
+        @Test
+        @DisplayName("CA-46 / RN-12: updateProfile con foto en blanco quita la foto")
+        void testUpdateProfileBlankPhotoClearsPhoto() {
+            baseAccount.setPhoto("https://cdn.icesi.edu.co/vieja.png");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+
+            AccessAccount updated = service.updateProfile(100L, "Juan", "   ");
+
+            assertNull(updated.getPhoto());
+        }
+
+        @Test
+        @DisplayName("CA-24: updateProfile rechaza un nombre nulo o en blanco sin guardar")
+        void testUpdateProfileBlankFullName() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.updateProfile(100L, null, "https://x.co/f.png"));
+            assertThrows(ValidationException.class, () -> service.updateProfile(100L, "   ", "https://x.co/f.png"));
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+            assertEquals("Juan Jose Aponza", baseAccount.getFullName());
+        }
+
+        @Test
+        @DisplayName("RN-01: updateProfile con una cuenta inexistente lanza EntityNotFoundException")
+        void testUpdateProfileUnknownAccount() {
+            when(accessAccountRepository.findById(999L)).thenReturn(Optional.empty());
+
+            assertThrows(EntityNotFoundException.class, () -> service.updateProfile(999L, "Juan", null));
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+        }
+
+        @Test
         @DisplayName("changePassword actualiza correctamente la contraseña")
         void testChangePasswordSuccess() {
             baseAccount.setPasswordHash("hash-old");
@@ -681,41 +824,41 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("removeRole para rol Usuario elimina UserProfile asociado")
-        void testRemoveUsuarioRoleCascadesProfileRemoval() {
+        @DisplayName("removeRole para rol Usuario elimina UserSettings asociado")
+        void testRemoveUsuarioRoleCascadesSettingsRemoval() {
             baseAccount.getRoles().add(usuarioRole);
             baseAccount.getRoles().add(adminRole);
-            UserProfile profile = UserProfile.builder()
+            UserSettings settings = UserSettings.builder()
                     .accessAccountId(100L)
                     .accessAccount(baseAccount)
-                    .currency("COP")
+                    .currency(Currency.builder().code("COP").build())
                     .build();
-            baseAccount.setUserProfile(profile);
+            baseAccount.setUserSettings(settings);
 
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
             AccessAccount result = service.removeRole(100L, "USER");
 
-            assertNull(result.getUserProfile());
-            verify(userProfileRepository).delete(profile);
+            assertNull(result.getUserSettings());
+            verify(userSettingsRepository).delete(settings);
             assertTrue(result.getRoles().contains(adminRole));
         }
 
         @Test
-        @DisplayName("removeRole para rol Usuario cuando profile es nulo no causa error")
-        void testRemoveUsuarioRoleWhenProfileNull() {
+        @DisplayName("removeRole para rol Usuario cuando settings es nulo no causa error")
+        void testRemoveUsuarioRoleWhenSettingsNull() {
             baseAccount.getRoles().add(usuarioRole);
             baseAccount.getRoles().add(adminRole);
-            baseAccount.setUserProfile(null);
+            baseAccount.setUserSettings(null);
 
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
             AccessAccount result = service.removeRole(100L, "USER");
 
-            assertNull(result.getUserProfile());
-            verifyNoInteractions(userProfileRepository);
+            assertNull(result.getUserSettings());
+            verifyNoInteractions(userSettingsRepository);
             assertTrue(result.getRoles().contains(adminRole));
         }
 
@@ -812,7 +955,7 @@ class AccessAccountServiceImplTest {
                 .build();
 
             assertThrows(ValidationException.class,
-                () -> service.registerStudentOrStaff(input, "Password123!", "Sistemas", "COP"));
+                () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
         }
     }
 }

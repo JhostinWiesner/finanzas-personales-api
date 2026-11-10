@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface IAccessAccountService {
 
-    AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, String academicProgram, String currency);
+    AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, Long academicProgramId, String currencyCode);
 
     AccessAccount createAdminAccount(AccessAccount account, String rawPassword);
 
@@ -23,6 +23,9 @@ public interface IAccessAccountService {
     List<AccessAccount> findByRoleName(String roleName);
 
     AccessAccount updateAccount(Long id, AccessAccount accountDetails);
+
+    /** Reemplaza nombre y foto de la propia cuenta; una foto nula o en blanco la quita. El correo no cambia. */
+    AccessAccount updateProfile(Long id, String fullName, String photo);
 
     void changePassword(Long id, String oldPassword, String newPassword);
 

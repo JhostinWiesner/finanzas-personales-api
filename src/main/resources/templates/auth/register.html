@@ -36,14 +36,20 @@
                 <div class="form-text mb-3">Mínimo 8 caracteres, con mayúscula, minúscula y número.</div>
                 <div class="row g-3 mb-4">
                     <div class="col-md-8">
-                        <label for="academicProgram" class="form-label">Programa académico</label>
-                        <input type="text" th:field="*{academicProgram}" class="form-control">
+                        <label for="academicProgramId" class="form-label">Programa académico</label>
+                        <select th:field="*{academicProgramId}" class="form-select">
+                            <option value="">Ninguno / No aplica</option>
+                            <option th:each="program : ${academicPrograms}"
+                                    th:value="${program.id}"
+                                    th:text="${program.name}">Ingeniería de Sistemas</option>
+                        </select>
                     </div>
                     <div class="col-md-4">
-                        <label for="currency" class="form-label">Moneda</label>
-                        <select th:field="*{currency}" class="form-select">
-                            <option value="COP">COP</option>
-                            <option value="USD">USD</option>
+                        <label for="currencyCode" class="form-label">Moneda</label>
+                        <select th:field="*{currencyCode}" class="form-select">
+                            <option th:each="cur : ${currencies}"
+                                    th:value="${cur.code}"
+                                    th:text="${cur.code + ' — ' + cur.name}">COP — Peso colombiano</option>
                         </select>
                     </div>
                 </div>

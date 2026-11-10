@@ -1,6 +1,7 @@
 package com.icesi.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -9,7 +10,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "savings_plans")
+@Table(name = "savings_plans",
+        check = @CheckConstraint(name = "ck_savings_plans_target_amount_positive", constraint = "target_amount > 0"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -24,8 +26,8 @@ public class SavingsPlan {
 
     /** Owner. Must also get its own PlanParticipant row (status = accepted) when the plan is created. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "access_account_id", nullable = false)
-    private AccessAccount accessAccount;
+    @JoinColumn(name = "owner_id", nullable = false)
+    private AccessAccount owner;
 
     @Column(nullable = false, length = 100)
     private String name;
@@ -33,6 +35,7 @@ public class SavingsPlan {
     @Column(length = 255)
     private String description;
 
+    @Positive
     @Column(name = "target_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal targetAmount;
 
