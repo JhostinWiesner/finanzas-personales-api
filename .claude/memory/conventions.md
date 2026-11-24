@@ -201,6 +201,13 @@ public class CurrencyRestController {
 }
 ```
 
+## MVC (Thymeleaf)
+
+- GET devuelve la plantilla; todo POST redirige (PRG) con flash `successMessage` o `errorMessage`. El GET de un formulario y su POST tienen URLs distintas: `GET /new` + `POST /` y `GET /{id}/edit` + `POST /{id}`.
+- Formularios con `th:action` (token CSRF), `th:object`/`th:field` y las plantillas con `fragments/layout`. `@PreAuthorize` con el permiso del recurso (`USER_READ` para leer, `USER_WRITE` para escribir) bajo `/mvc/admin/**`.
+- Los errores de negocio los atiende `MvcExceptionHandler`, que vuelve al Referer **con su query string**; un listado con filtros los reenvía como parámetros (solo los no vacíos) para conservarlos.
+- Las pruebas de controlador MVC usan MockMvc con `.with(user(new SecurityUser(...)))` (helper `TestSecurityUsers`) y `csrf()` en los POST.
+
 ## Pruebas
 
 - Unitarias con JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`) en `src/test/java/com/icesi/mocks/<Entidad>ServiceImplTest.java`. Patrón de referencia: `CurrencyServiceImplTest`.

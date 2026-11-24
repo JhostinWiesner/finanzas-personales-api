@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Editar cuenta')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('users')}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1>Editar cuenta</h1>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/users/{id}(id=${usuario.id})}">Volver al detalle</a>
+    </div>
+
+    <div class="card app-card">
+        <div class="card-body">
+            <form th:action="@{/mvc/admin/users/{id}(id=${usuario.id})}" th:object="${form}" method="post">
+                <div class="mb-3">
+                    <label for="fullName" class="form-label">Nombre completo</label>
+                    <input type="text" th:field="*{fullName}" class="form-control" maxlength="150" required>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Correo institucional</label>
+                    <input type="email" th:field="*{email}" class="form-control" maxlength="150" required
+                           th:readonly="${isSelf}">
+                    <div class="form-text" th:if="${isSelf}">
+                        Tu correo no se cambia desde aquí porque es con el que iniciaste sesión.
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="photo" class="form-label">URL de la foto</label>
+                    <input type="text" th:field="*{photo}" class="form-control" maxlength="1024"
+                           placeholder="https://...">
+                    <div class="form-text">Si lo dejas vacío, la foto actual no cambia.</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/mvc/admin/users/{id}(id=${usuario.id})}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

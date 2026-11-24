@@ -20,17 +20,27 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.criteria.Predicate;
+
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class AccessAccountServiceImpl implements IAccessAccountService {
+
+    private static final int MAX_SEARCH_TEXT_LENGTH = 100;
+    private static final int DEFAULT_PAGE_SIZE = 10;
+    private static final char LIKE_ESCAPE = '\\';
 
     private final IAccessAccountRepository accessAccountRepository;
     private final IRoleRepository roleRepository;
@@ -153,6 +163,36 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<AccessAccount> search(String text, String roleName, String status, Pageable pageable) {
+        String pattern = toLikePattern(text);
+        String resolvedRole = resolveRoleName(roleName);
+        Character state = parseStatus(status);
+
+        Specification<AccessAccount> filters = (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (pattern != null) {
+                predicates.add(builder.or(
+                        builder.like(builder.lower(root.<String>get("fullName")), pattern, LIKE_ESCAPE),
+                        builder.like(builder.lower(root.<String>get("email")), pattern, LIKE_ESCAPE)));
+            }
+            if (resolvedRole != null) {
+                predicates.add(builder.equal(root.join("roles").<String>get("name"), resolvedRole));
+            }
+            if (state != null) {
+                predicates.add(builder.equal(root.<Character>get("status"), state));
+            }
+            return builder.and(predicates.toArray(new Predicate[0]));
+        };
+
+        boolean paged = pageable != null && pageable.isPaged();
+        int page = paged ? Math.max(0, pageable.getPageNumber()) : 0;
+        int size = paged ? pageable.getPageSize() : DEFAULT_PAGE_SIZE;
+        Sort order = Sort.by(Sort.Direction.ASC, "fullName").and(Sort.by(Sort.Direction.ASC, "id"));
+        return accessAccountRepository.findAll(filters, PageRequest.of(page, size, order));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<AccessAccount> findByStatus(Character status) {
         if (status == null || (status != 'A' && status != 'I')) {
             throw new ValidationException("El estado debe ser 'A' (Activo) o 'I' (Inactivo).");
@@ -227,6 +267,14 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     }
 
     @Override
+    public void resetPassword(Long id, String newPassword) {
+        AccessAccount account = findById(id);
+        PasswordPolicy.validatePasswordStrength(newPassword);
+        account.setPasswordHash(passwordEncoder.encode(newPassword));
+        accessAccountRepository.save(account);
+    }
+
+    @Override
     public void activateAccount(Long id) {
         AccessAccount account = findById(id);
         account.setStatus('A');
@@ -290,6 +338,42 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     public void deleteAccount(Long id) {
         AccessAccount account = findById(id);
         accessAccountRepository.delete(account);
+    }
+
+    /** Patron LIKE "contiene" en minusculas, o null si no hay texto. Los comodines del texto se escapan. */
+    private String toLikePattern(String text) {
+        if (text == null) {
+            return null;
+        }
+        String trimmed = text.trim();
+        if (trimmed.length() > MAX_SEARCH_TEXT_LENGTH) {
+            trimmed = trimmed.substring(0, MAX_SEARCH_TEXT_LENGTH).trim();
+        }
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String escaped = trimmed.toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
+    }
+
+    /** Nombre del rol existente que coincide con el filtro, o null si esta vacio o no existe. */
+    private String resolveRoleName(String roleName) {
+        if (roleName == null || roleName.trim().isEmpty()) {
+            return null;
+        }
+        return roleRepository.findByName(roleName.trim()).map(Role::getName).orElse(null);
+    }
+
+    /** 'A' o 'I' (sin distinguir mayusculas), o null si el filtro esta vacio o es invalido. */
+    private Character parseStatus(String status) {
+        if (status == null) {
+            return null;
+        }
+        String value = status.trim().toUpperCase(Locale.ROOT);
+        return value.equals("A") || value.equals("I") ? value.charAt(0) : null;
     }
 
     void validateEmail(String email) {
