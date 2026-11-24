@@ -6,7 +6,7 @@
 | Plan | [`plan/mvc-admin-accounts.md`](../plan/mvc-admin-accounts.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/mvc-admin-accounts` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`user-profile` y `review-accounts` ya están en `develop`) |
 
 Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferencia de la persona (memoria `feedback_no-commits`), el agente no hace `git commit` ni `git push`: al terminar una tarea la marca `[x]` y deja sugerido el mensaje de commit. La API REST, `WebSecurityConfig`, el modelo y `data.sql` no se tocan. Estas tareas piden explícitamente tocar el módulo MVC (`UserController`, `MvcExceptionHandler` y `templates/usuarios/`); `AuthController`, `RoleController`, `PermissionController` y las demás plantillas no cambian. Los cambios de `architecture.md`, `conventions.md` e índice ya se aplicaron al aprobar el plan.
@@ -21,7 +21,7 @@ Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferen
 - [x] T06 — Crear cuenta USER o ADMIN (M2, M3)
 - [x] T07 — Editar nombre, correo y foto (M4, M5)
 - [x] T08 — Restablecer la contraseña de otra cuenta (M6, M7)
-- [ ] T09 — Verificación final
+- [x] T09 — Verificación final
 
 Orden: T01, T02 y T03 son independientes entre sí (tocan archivos distintos). T04 necesita T02 y T05 necesita T04 (comparten `UserController`, `list.html` y `UserControllerTest`). T06, T07 y T08 se hacen en orden porque modifican los mismos archivos del controlador y de la prueba; T08 necesita T03. T01 debe estar antes de T09, y conviene antes de T05 para probar el regreso con filtros de punta a punta.
 
@@ -261,11 +261,11 @@ Orden: T01, T02 y T03 son independientes entre sí (tocan archivos distintos). T
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde (suite completa, incluidas las pruebas de roles, permisos y `AuthControllerRegisterTest`).
-- [ ] Revisión manual con `./mvnw spring-boot:run` (perfil `dev`) como `admin.sistema@icesi.edu.co`: crear una cuenta USER y una ADMIN; buscar, filtrar y paginar conservando filtros; editar nombre, correo y foto; restablecer la contraseña de `laura.perez@icesi.edu.co` e iniciar sesión con la nueva; comprobar que el admin no puede desactivarse, eliminarse, quitarse ADMIN ni restablecer su propia contraseña; provocar un error desde `?page=2` y verificar que vuelve a esa página.
-- [ ] Postman y API REST sin cambios: `git diff --stat` no muestra `controller/rest`, `dto/request`, `dto/response`, `src/test/postman`, `WebSecurityConfig` ni `data.sql`.
-- [ ] El login, el registro y las pantallas de roles y permisos del MVC siguen funcionando.
-- [ ] Toda HU, CA y RN de la spec está cubierta (tabla de trazabilidad del plan).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; se escribe `.claude/tasks/mvc-admin-accounts-report.md` si la persona lo pide.
+- [x] `./mvnw clean verify` en verde (suite completa, incluidas las pruebas de roles, permisos y `AuthControllerRegisterTest`).
+- [ ] (Pendiente, no hecha) Revisión manual con `./mvnw spring-boot:run` (perfil `dev`) como `admin.sistema@icesi.edu.co`: crear una cuenta USER y una ADMIN; buscar, filtrar y paginar conservando filtros; editar nombre, correo y foto; restablecer la contraseña de `laura.perez@icesi.edu.co` e iniciar sesión con la nueva; comprobar que el admin no puede desactivarse, eliminarse, quitarse ADMIN ni restablecer su propia contraseña; provocar un error desde `?page=2` y verificar que vuelve a esa página.
+- [x] Postman y API REST sin cambios: `git diff --stat` no muestra `controller/rest`, `dto/request`, `dto/response`, `src/test/postman`, `WebSecurityConfig` ni `data.sql`.
+- [x] El login, el registro y las pantallas de roles y permisos del MVC siguen funcionando.
+- [x] Toda HU, CA y RN de la spec está cubierta (tabla de trazabilidad del plan).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; se escribe `.claude/tasks/mvc-admin-accounts-report.md` si la persona lo pide.
 
 **Commit:** `chore(mvc-admin-accounts): verify feature (mvc-admin-accounts T09)` (solo si hubo cambios)

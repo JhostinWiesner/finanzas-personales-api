@@ -5,7 +5,7 @@
 | Slug | `mvc-admin-accounts` |
 | Módulo | M1 (MVC) |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 | Fuentes | `docs/modelo_datos.md` §Módulo 1 (RF6, RF9), `.claude/memory/prd.md`, petición de la persona (RF1, RF6, RF7 del enunciado del proyecto) |
 

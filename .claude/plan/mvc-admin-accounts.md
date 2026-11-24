@@ -6,7 +6,7 @@
 | Spec | [`specs/mvc-admin-accounts.md`](../specs/mvc-admin-accounts.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/mvc-admin-accounts` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 
 ## 1. Resumen y trazabilidad

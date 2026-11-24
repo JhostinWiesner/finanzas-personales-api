@@ -65,4 +65,41 @@
 | T05 | `a06e936` | `UserController`, `usuarios/list.html`, `UserControllerTest` | 9 casos nuevos (autoprotecciones sobre la propia cuenta, acciones sobre otra cuenta con filtros, sin filtros, sin USER_WRITE, sin CSRF); `./mvnw clean test`: 1925 pruebas, 0 fallos | `roles/{roleName}/remove` y `assignRole` siguen redirigiendo al detalle (no al listado), como en el plan |
 | T06 | `4cf78d6` | `AccountCreateForm` (nuevo), `UserController`, `usuarios/create.html` (nuevo), `UserControllerTest` | 12 casos de creación (formulario, USER, valores por defecto, ADMIN con programa y moneda ignorados, dominio, duplicado USER y ADMIN, nombre vacío y largo, contraseña débil, confirmación distinta, rol inválido, sin permiso o con rol USER, sin CSRF); `./mvnw clean test`: 1937 pruebas, 0 fallos | Ninguna. El autorregistro sigue cubierto por `AuthControllerRegisterTest` (verde) |
 | T07 | `86cc795` | `AccountEditForm` (nuevo), `UserController`, `usuarios/update.html` (nuevo), `usuarios/edit.html`, `UserControllerTest` | 11 casos de edición (valores actuales, correo de solo lectura en la propia cuenta, guardado, dominio y duplicado, mismo correo con otras mayúsculas, nombre vacío y largo, foto vacía y larga, id inexistente, propia cuenta con otro correo, sin permiso o CSRF, botón en el detalle); `./mvnw clean test`: 1948 pruebas, 0 fallos | Se agregó una validación de largo máximo de la foto (1024) y del nombre/correo (150) en el controlador, prevista en §3 del plan |
-| T08 | ver `git log` | `PasswordResetForm` (nuevo), `UserController`, `usuarios/reset-password.html` (nuevo), `usuarios/edit.html`, `UserControllerTest`, plan y tareas | 11 casos de restablecimiento (formulario, propia cuenta, cambio sin la anterior, cuenta inactiva, contraseña débil, confirmación distinta, id inexistente, sin permiso o CSRF, botón del detalle); `./mvnw clean test`: 1958 pruebas, 0 fallos | **Corrección al plan:** el POST es `POST /{id}/password/reset`, no `POST /{id}/password`. Con la misma URL que el GET se incumplía RN-10 y `MvcExceptionHandler` tomaba el Referer como la petición que falló y mandaba al listado en vez de volver al formulario (lo detectaron 3 pruebas). Plan (§1, §2, §8) y tareas actualizados |
+| T08 | `f71cf88` | `PasswordResetForm` (nuevo), `UserController`, `usuarios/reset-password.html` (nuevo), `usuarios/edit.html`, `UserControllerTest`, plan y tareas | 11 casos de restablecimiento (formulario, propia cuenta, cambio sin la anterior, cuenta inactiva, contraseña débil, confirmación distinta, id inexistente, sin permiso o CSRF, botón del detalle); `./mvnw clean test`: 1958 pruebas, 0 fallos | **Corrección al plan:** el POST es `POST /{id}/password/reset`, no `POST /{id}/password`. Con la misma URL que el GET se incumplía RN-10 y `MvcExceptionHandler` tomaba el Referer como la petición que falló y mandaba al listado en vez de volver al formulario (lo detectaron 3 pruebas). Plan (§1, §2, §8) y tareas actualizados |
+
+## 3. Resultado
+
+| Verificación | Resultado |
+|--------------|-----------|
+| `./mvnw clean verify` | OK (BUILD sin fallos) |
+| Cobertura (JaCoCo, `target/site/jacoco/jacoco.csv`) | `AccessAccountServiceImpl` 100 % de instrucciones y 99,3 % de ramas; `MvcExceptionHandler` 100 % y 100 %; `UserController` 93,4 % y 83,3 % |
+| Pruebas totales / nuevas | 1958 / unas 172 nuevas (conteo propio de casos en los XML de Surefire: 1786 antes del feature; el 1873 de `AGENTS.md` es de otro refactor y otra forma de contar) |
+| Carpeta de Postman en el Runner | N/A (feature MVC; no cambia `/rest/**`) |
+| Swagger | N/A |
+| MVC sin regresiones | OK: `AuthControllerRegisterTest` y las pruebas de roles y permisos siguen en verde; `git diff` contra `develop` no toca `controller/rest`, `dto/request`, `dto/response`, `config`, `data.sql` ni `src/test/postman` |
+| Revisión manual en el navegador | **Pendiente**: no se hizo; las plantillas se renderizan en las pruebas MockMvc (se comprueban campos, enlaces, filtros y mensajes), pero conviene un vistazo visual (sobre todo `create.html`, que oculta programa y moneda con ADMIN mediante JavaScript) |
+
+## 4. Trazabilidad final
+
+| HU / RN | Ruta(s) | Prueba(s) | Request(s) de Postman |
+|---------|---------|-----------|-----------------------|
+| HU-01 / RN-02 a RN-05 | M2, M3 | `UserControllerTest.create*`, `AuthControllerRegisterTest` | N/A |
+| HU-02 / RN-08 | M1 | `AccessAccountServiceImplTest.SearchTests`, `AccessAccountSearchIntegrationTest`, `UserControllerTest.list*` | N/A |
+| HU-03 / RN-07 | M4, M5 | `UserControllerTest.update*`, `editForm*` | N/A |
+| HU-04 / RN-05, RN-06 | M6, M7 | `AccessAccountServiceImplTest.ResetPasswordTests`, `UserControllerTest.reset*` | N/A |
+| HU-05 / RN-09 | M8–M11 | `UserControllerTest.adminCannot*`, `*KeepsFilters` | N/A |
+| HU-06 / RN-11 | todos los handlers | `MvcExceptionHandlerTest` (`queryStringIsKept` y casos de Referer) | N/A |
+| RN-01, RN-10 | todas | `*RequiresUserWrite*`, `*WithoutCsrf*`, `listRequiresUserRead`, `listRejectsPlainUsers` | N/A |
+| RN-12 | — | `git diff` sin archivos de la API | N/A |
+
+## 5. Hallazgos y pendientes
+
+- **Plan corregido (T08):** `POST /{id}/password/reset` en lugar de `POST /{id}/password` (ver bitácora).
+- **Hallazgo, fuera del alcance:** `createAdminAccount` lanza `ValidationException` para un correo duplicado mientras `registerStudentOrStaff` lanza `ConflictException`. En el MVC ambos terminan igual (flash y Referer), pero en la API el mismo caso daría 400 en un lado y 409 en el otro si algún día se expone la creación de administradores.
+- **Hallazgo, fuera del alcance:** `updateAccount` ignora en silencio un nombre en blanco y no permite quitar la foto; el controlador MVC compensa lo primero y la spec dejó lo segundo fuera de alcance.
+- **Pendiente:** la revisión visual manual de T09.
+- **Pendiente de la persona:** revisar los commits (hechos por el agente por petición expresa, sin trailer de coautoría) y abrir el PR hacia `develop`.
+
+## 6. Cambios en la memoria
+
+- `architecture.md` (`controller/mvc`, `service`, manejo de errores) y `conventions.md` (sección MVC) se actualizaron al aprobar el plan; `prd.md` agregó el feature al backlog y quitó el MVC de la lista "en espera".
