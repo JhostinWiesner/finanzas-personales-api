@@ -92,6 +92,12 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 | `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify` (coordinar con `review-transactions-budgets` y `review-debts-savings`). |
 | `refactor-test-contexts` | [spec](.claude/specs/refactor-test-contexts.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify`. |
 
+### MVC — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `mvc-admin-accounts` | [spec](.claude/specs/mvc-admin-accounts.md) | [plan](.claude/plan/mvc-admin-accounts.md) | [tareas](.claude/tasks/mvc-admin-accounts.md) | Spec `Clarificada` (9 decisiones, 38 CA); plan `Aprobado`; tareas en `Pendiente` (9 tareas). |
+
 Los seis documentos base se prepararon juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 
 `specify` → `clarify` → `plan` → `tasks` → `implement`
