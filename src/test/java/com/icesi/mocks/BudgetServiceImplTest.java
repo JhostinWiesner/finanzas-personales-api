@@ -9,14 +9,17 @@ import com.icesi.model.Category;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IBudgetRepository;
 import com.icesi.repository.ICategoryRepository;
+import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryAmountTotal;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.impl.BudgetServiceImpl;
 import com.icesi.util.BusinessClock;
 import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
 import com.icesi.service.result.BudgetSuggestion;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -66,13 +69,20 @@ class BudgetServiceImplTest {
     private ICategoryRepository categoryRepository;
     @Mock
     private IAccessAccountRepository accountRepository;
+    @Mock
+    private IFinancialAccountRepository financialAccountRepository;
 
     /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
     @Spy
     private BusinessClock clock = clockAt("2026-03-15T03:00:00Z");
 
-    @InjectMocks
     private BudgetServiceImpl service;
+
+    @BeforeEach
+    void setUpService() {
+        service = new BudgetServiceImpl(budgetRepository, transactionRepository,
+                new OwnershipLookup(financialAccountRepository, categoryRepository), accountRepository, clock);
+    }
 
     private static BusinessClock clockAt(String utcInstant) {
         return new BusinessClock(Clock.fixed(Instant.parse(utcInstant), ZoneOffset.UTC));
@@ -470,7 +480,8 @@ class BudgetServiceImplTest {
     @DisplayName("CA-04 / CA-07: getExecutions sin mes ni año a las 23:30 del último día del mes en Bogotá usa ese mes")
     void getExecutionsKeepsMonthUntilBogotaMidnight() {
         BudgetServiceImpl atMonthEnd = new BudgetServiceImpl(budgetRepository, transactionRepository,
-                categoryRepository, accountRepository, clockAt("2026-04-01T04:30:00Z"));
+                new OwnershipLookup(financialAccountRepository, categoryRepository), accountRepository,
+                clockAt("2026-04-01T04:30:00Z"));
         when(budgetRepository.findByAccessAccount_IdAndMonthAndYear(USER_ID, 3, 2026)).thenReturn(List.of());
 
         assertTrue(atMonthEnd.getExecutions(USER_ID, null, null).isEmpty());
