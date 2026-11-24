@@ -5,6 +5,7 @@ import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.service.IPlanContributionService;
 import com.icesi.util.BusinessClock;
+import com.icesi.util.IdPolicy;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -22,8 +23,8 @@ public class PlanContributionServiceImpl implements IPlanContributionService {
     private final IFinancialAccountRepository accounts;
     private final BusinessClock clock;
     public List<PlanContribution> findAll(Long actor, Long planId, boolean mine) {
-        validateId(actor);
-        validateId(planId);
+        IdPolicy.requirePositive(actor);
+        IdPolicy.requirePositive(planId);
         if (mine) {
             members.findByPlanIdAndAccessAccountId(planId, actor)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró el plan."));
@@ -33,9 +34,9 @@ public class PlanContributionServiceImpl implements IPlanContributionService {
         return contributions.findByPlanParticipantPlanId(planId);
     }
     public PlanContribution findById(Long actor, Long planId, Long id) {
-        validateId(actor);
-        validateId(planId);
-        validateId(id);
+        IdPolicy.requirePositive(actor);
+        IdPolicy.requirePositive(planId);
+        IdPolicy.requirePositive(id);
         var own = contributions.findByIdAndPlanParticipantPlanIdAndPlanParticipantAccessAccountId(
             id, planId, actor);
         if (own.isPresent())
@@ -86,13 +87,13 @@ public class PlanContributionServiceImpl implements IPlanContributionService {
         return contributions.save(c);
     }
     private SavingsPlan lock(Long actor, Long planId) {
-        validateId(actor);
-        validateId(planId);
+        IdPolicy.requirePositive(actor);
+        IdPolicy.requirePositive(planId);
         return plans.findByIdForUpdate(planId).orElseThrow(
             () -> new EntityNotFoundException("No se encontró el plan."));
     }
     private PlanContribution owned(Long actor, Long planId, Long id) {
-        validateId(id);
+        IdPolicy.requirePositive(id);
         return contributions
             .findByIdAndPlanParticipantPlanIdAndPlanParticipantAccessAccountId(id, planId, actor)
             .orElseThrow(() -> new EntityNotFoundException("No se encontró el aporte."));
@@ -107,7 +108,7 @@ public class PlanContributionServiceImpl implements IPlanContributionService {
             () -> new EntityNotFoundException("No se encontró el plan."));
     }
     private FinancialAccount account(Long actor, Long id) {
-        validateId(id);
+        IdPolicy.requirePositive(id);
         var a = accounts.findById(id)
                     .filter(v -> Objects.equals(v.getAccessAccount().getId(), actor))
                     .orElseThrow(() -> new EntityNotFoundException("No se encontró la cuenta financiera."));
@@ -118,10 +119,6 @@ public class PlanContributionServiceImpl implements IPlanContributionService {
     private void active(SavingsPlan p) {
         if (!Objects.equals(p.getStatus(), 'A'))
             throw new ValidationException("El plan debe estar activo.");
-    }
-    private void validateId(Long id) {
-        if (id == null || id <= 0)
-            throw new ValidationException("El identificador debe ser positivo.");
     }
     private void validateContribution(PlanContribution c) {
         if (c == null)
