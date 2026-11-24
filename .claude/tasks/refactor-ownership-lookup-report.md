@@ -59,4 +59,5 @@
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
 | T01 | `990b99e` | `.claude/tasks/refactor-ownership-lookup-report.md`, spec, plan, tareas y `AGENTS.md` | — | Ninguna |
-| T02 | `HASH_T02` | `IdPolicy.java` (nuevo), `IdPolicyTest.java` (nuevo) | 4 casos (nulo, cero y negativos, positivos, no instanciable); `./mvnw clean test`: 2000 pruebas, 0 fallos (con T03) | Ninguna |
+| T02 | `ab81f8a` | `IdPolicy.java` (nuevo), `IdPolicyTest.java` (nuevo) | 4 casos (nulo, cero y negativos, positivos, no instanciable); `./mvnw clean test`: 2000 pruebas, 0 fallos (con T03) | Ninguna |
+| T03 | `HASH_T03` | `OwnershipLookup.java` (nuevo), `OwnershipLookupTest.java` (nuevo) | 6 casos (cuenta propia, ajena o inexistente, id no positivo sin validar, categoría global y propia, ajena o inexistente, id no positivo sin validar); `./mvnw clean test`: 2000 pruebas, 0 fallos | Ninguna |
