@@ -5,7 +5,7 @@
 | Slug | `refactor-ownership-lookup` |
 | Módulo | Transversal (servicios de M2, M3, M4, M5 y M6) |
 | Responsable | A — Jhostin (toca código de B y C; coordinar) |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 | Fuentes | `.claude/memory/prd.md` (backlog), `.claude/memory/architecture.md` («Pertenencia de datos»), `.claude/memory/conventions.md`, código de `src/main/java/com/icesi/service/impl/`, petición de la persona |
 

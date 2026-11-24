@@ -6,7 +6,7 @@
 | Spec | [`specs/refactor-ownership-lookup.md`](../specs/refactor-ownership-lookup.md) |
 | Responsable | A — Jhostin (toca código de B y C; sus features `review-*` ya están en `develop`) |
 | Rama | `feature/refactor-ownership-lookup` (desde `develop`) |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 
 ## 1. Resumen y trazabilidad

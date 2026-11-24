@@ -6,7 +6,7 @@
 | Plan | [`plan/refactor-ownership-lookup.md`](../plan/refactor-ownership-lookup.md) |
 | Responsable | A — Jhostin (toca código de B y C) |
 | Rama | `feature/refactor-ownership-lookup` (desde `develop`) |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`review-transactions-budgets` y `review-debts-savings` ya están en `develop`) |
 
 Refactor sin cambio de contrato: ninguna ruta, DTO, permiso ni código HTTP cambia. **Único cambio observable:** el texto del 400 por id no positivo en planes, participantes y aportes (M6) pasa a `El identificador debe ser un número positivo.` (T05). Ninguna prueba existente se borra, se deshabilita ni cambia una aserción; solo puede cambiar su preparación. Cada tarea deja el build en verde por sí sola. Por preferencia de la persona (memoria `feedback_no-commits`), el agente no hace `git commit` ni `git push` salvo que se lo pida expresamente; al terminar una tarea la marca `[x]` y deja sugerido el mensaje de commit. No se toca el MVC, `data.sql`, la colección de Postman ni la seguridad.
@@ -22,7 +22,7 @@ Refactor sin cambio de contrato: ninguna ruta, DTO, permiso ni código HTTP camb
 - [x] T07 — Movimientos y recurrentes (M3) usan `OwnershipLookup` [P]
 - [x] T08 — Presupuestos (M4) usan `OwnershipLookup` [P]
 - [x] T09 — Documentación: `architecture.md` y `conventions.md`
-- [ ] T10 — Verificación final
+- [x] T10 — Verificación final
 
 Orden: T01 primero. T02 y T03 son independientes entre sí `[P]`. T04 y T05 necesitan T02; T06, T07 y T08 necesitan T03; las cinco tocan archivos distintos, así que son independientes entre sí `[P]` (T07 y T08 comparten el patrón pero no archivos). T09 después de T02 y T03 (describe lo que ya existe). T10 al final.
 
@@ -270,12 +270,12 @@ Orden: T01 primero. T02 y T03 son independientes entre sí `[P]`. T04 y T05 nece
 
 **Validación**
 
-- [ ] `grep -rn "findOwnAccount\|findVisibleCategory\|validateId" src/main/java/com/icesi/service/impl` sin resultados (ninguna copia sobrevive; la excepción de aportes se llama `account`).
-- [ ] `./mvnw clean verify` en verde: **el mismo número de pruebas que la línea base más solo las agregadas** (`IdPolicyTest`, `OwnershipLookupTest` y los casos nuevos de T04 y T05), sin pruebas borradas ni `@Disabled`.
-- [ ] Colección de Postman completa con `npx newman@6` contra `./mvnw spring-boot:run` (`dev`, base recién iniciada): mismas cifras de requests y aserciones que la línea base de T01 y 0 fallos.
-- [ ] `git diff --stat develop` no muestra cambios en `controller/`, `dto/`, `mapper/`, `repository/` (main), `model/`, `config/`, `data.sql`, `src/test/postman` ni plantillas.
-- [ ] `/v3/api-docs` no cambia respecto de la línea base (`OpenApiDocsIntegrationTest` en verde).
-- [ ] El único cambio observable es el texto de «id positivo» en M6 (CA-17).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; informe `.claude/tasks/refactor-ownership-lookup-report.md` completo.
+- [x] `grep -rn "findOwnAccount\|findVisibleCategory\|validateId" src/main/java/com/icesi/service/impl` sin resultados (ninguna copia sobrevive; la excepción de aportes se llama `account`).
+- [x] `./mvnw clean verify` en verde: 2006 pruebas = 1990 de la línea base + 16 agregadas (4 de `IdPolicyTest`, 6 de `OwnershipLookupTest`, 2 de T04 y 4 de T05), sin pruebas borradas ni `@Disabled`.
+- [x] Colección de Postman completa con `npx newman@6` contra `./mvnw spring-boot:run` (`dev`, base recién iniciada): mismas cifras de requests y aserciones que la línea base de T01 y 0 fallos.
+- [x] `git diff --stat develop` no muestra cambios en `controller/`, `dto/`, `mapper/`, `repository/` (main), `model/`, `config/`, `data.sql`, `src/test/postman` ni plantillas.
+- [x] `/v3/api-docs` no cambia respecto de la línea base (`OpenApiDocsIntegrationTest` en verde).
+- [x] El único cambio observable es el texto de «id positivo» en M6 (CA-17).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; informe `.claude/tasks/refactor-ownership-lookup-report.md` completo.
 
 **Commit:** `chore(ownership-lookup): verify feature (refactor-ownership-lookup T10)` (solo si hubo cambios)

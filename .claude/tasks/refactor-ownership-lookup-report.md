@@ -66,4 +66,40 @@
 | T06 | `1073789` | `BalanceServiceImpl.java`, `FinancialAccountServiceImpl.java`, `CategoryServiceImpl.java` y sus tres clases de prueba | Ninguna nueva (solo preparación: el servicio se construye en `@BeforeEach` con `new OwnershipLookup(...)`); mismos casos y aserciones; `./mvnw clean test`: 2006 pruebas, 0 fallos | Se agregó en cada prueba el `@Mock` del repositorio que el componente exige y la prueba no usa (categorías en Balance y FinancialAccount, cuentas en Category); `EntityNotFoundException` ya no se importa en `BalanceServiceImpl` |
 | T07 | `4fb85a9` | `TransactionServiceImpl.java`, `RecurringTransactionServiceImpl.java`, `TransactionServiceImplTest.java`, `RecurringTransactionServiceImplTest.java`, `TransactionFindAllFiltersTest.java` | Ninguna nueva (solo preparación: construcción a mano con `new OwnershipLookup(...)`, la fábrica `serviceAt` y el `@Import` del `@DataJpaTest`); mismos casos y aserciones; `./mvnw clean test`: 2006 pruebas, 0 fallos | Ninguna. Los constructores pierden `financialAccountRepository` y `categoryRepository` (solo servían a las copias) |
 | T08 | `f7cc36a` | `BudgetServiceImpl.java`, `BudgetServiceImplTest.java`, `BudgetFindAllFiltersTest.java` | Ninguna nueva (solo preparación: construcción a mano, la de `atMonthEnd` y el `@Import` del `@DataJpaTest`); mismos casos y aserciones, incluidos categoría ajena (404), de ingreso (400) y duplicado (409); `./mvnw clean test`: 2006 pruebas, 0 fallos | Se agregó en `BudgetServiceImplTest` el `@Mock` de `IFinancialAccountRepository`, que el componente exige y la prueba no usa. `categoryRepository` sale del constructor de `BudgetServiceImpl` |
-| T09 | `HASH_T09` | `.claude/memory/architecture.md`, `.claude/memory/conventions.md` | — (solo documentación); `./mvnw clean test`: 2006 pruebas, 0 fallos | Ninguna |
+| T09 | `6b29e69` | `.claude/memory/architecture.md`, `.claude/memory/conventions.md` | — (solo documentación); `./mvnw clean test`: 2006 pruebas, 0 fallos | Ninguna |
+| T10 | `a401851` | `.claude/tasks/*`, estados de spec y plan, `AGENTS.md` | — | Ninguna |
+
+## 4. Resultado
+
+| Verificación | Línea base (T01) | Final (T10) |
+|--------------|------------------|-------------|
+| `./mvnw clean verify` | 1990 pruebas, 0 fallos | **2006 pruebas** (1990 + 16 nuevas), 0 fallos |
+| Newman completo (`npx newman@6`, `dev`, base recién iniciada) | 371 requests, 371 scripts de prueba, 267 previos, 944 aserciones, 0 fallos | **371 / 371 / 267 / 944, 0 fallos** (idéntico) |
+| Copias en `src/main/java` (`findOwnAccount`, `findVisibleCategory`, `validateId`) | 5 `validateId` privados, 2 `findOwnAccount` y 2 `findVisibleCategory` privados, y 4 búsquedas en línea (Balance, FinancialAccount, Category y Budget) | 0 |
+| Pruebas borradas o deshabilitadas | — | 0 (solo cambió la preparación de 6 clases y 2 `@Import`) |
+| `git diff develop` en `src/main` | — | `service/OwnershipLookup`, 11 servicios en `service/impl` y `util/IdPolicy`; nada en controladores, DTOs, mappers, repositorios, modelo, configuración, `data.sql` ni Postman |
+| `/v3/api-docs` | — | sin cambios (`OpenApiDocsIntegrationTest` en verde) |
+| Cobertura de las clases nuevas | — | cubiertas por `IdPolicyTest` y `OwnershipLookupTest` (no se midió JaCoCo aparte) |
+
+## 5. Trazabilidad final
+
+| HU / RN | Dónde | Prueba(s) |
+|---------|-------|-----------|
+| HU-01 / RN-01 | `OwnershipLookup.ownFinancialAccount` en Balance, FinancialAccount, Transaction y RecurringTransaction | `OwnershipLookupTest`; los casos de cuenta propia y ajena de esos servicios y de los controladores (sin cambios) |
+| HU-02 / RN-02, RN-06 | `OwnershipLookup.visibleCategory` en Transaction, RecurringTransaction, Category y Budget | `OwnershipLookupTest`; `BudgetServiceImplTest` (ingreso → 400) y los casos de categoría ajena |
+| HU-03 / RN-03, RN-10 | `IdPolicy.requirePositive` en Debt, DebtPayment, SavingsPlan, PlanParticipant y PlanContribution | `IdPolicyTest`; `shouldRejectNonPositiveIdsWithUnifiedMessage` (M5), `rejectsNonPositiveIdsWithUnifiedMessage` (M6) |
+| CA-04 / C-02 | `PlanContributionServiceImpl.account` queda como excepción | `accountLookupKeepsItsOwnMessagesAndOrder` |
+| HU-04 / RN-05, RN-08 | Línea base vs. final | `clean verify`, Newman |
+
+## 6. Hallazgos y pendientes
+
+- **Único cambio observable (C-01):** el 400 por id no positivo en planes, participantes y aportes (M6) ahora dice `El identificador debe ser un número positivo.` en vez de `…debe ser positivo.`. Ninguna prueba ni request de Postman comparaba el texto; hay que avisar a Juan José (dueño de M6) y, si el frontend lo mostraba, a quien lo consuma.
+- **Excepción documentada:** `PlanContributionServiceImpl.account` sigue con su propia búsqueda (validación previa del id, 404 `No se encontró la cuenta financiera.` y 400 de cuenta inactiva). Queda como deuda si se quiere unificar más adelante (C-02).
+- **Fuera de alcance, sin tocar (C-03):** deuda propia, plan visible, abono propio, membresía aceptada y búsqueda de la cuenta de acceso dueña siguen copiadas, con mensajes distintos entre sí.
+- **Técnica de pruebas:** `@InjectMocks` no inyecta el `OwnershipLookup` en otro `@InjectMocks`; los servicios se construyen a mano en `@BeforeEach` (documentado en `conventions.md`).
+- **Pendiente de la persona:** revisar los commits y abrir el PR hacia `develop`; coordinar con Daniel y Juan José porque se tocan servicios de ambos.
+
+## 7. Cambios en la memoria
+
+- `architecture.md`: fila `service` (`OwnershipLookup`), fila `util` (`IdPolicy`) y «Pertenencia de datos» (con la excepción de aportes).
+- `conventions.md`: viñeta nueva en «Código Java» (usar `OwnershipLookup` e `IdPolicy`; cómo se construyen los servicios en las pruebas).
