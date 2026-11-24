@@ -337,4 +337,15 @@ class DebtPaymentServiceImplTest {
     private static LocalDate today() {
         return CLOCK.today();
     }
+
+    @Test
+    @DisplayName("CA-09 / RN-10: un id de cuenta o de deuda nulo, cero o negativo es un 400 con el mensaje unificado")
+    void shouldRejectNonPositiveIdsWithUnifiedMessage() {
+        String message = "El identificador debe ser un número positivo.";
+        for (Long invalid : new Long[]{null, 0L, -1L}) {
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(invalid, 10L)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(2L, invalid)).getMessage());
+        }
+        verifyNoInteractions(debtRepository, paymentRepository);
+    }
 }

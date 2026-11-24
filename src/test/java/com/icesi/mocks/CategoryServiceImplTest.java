@@ -8,9 +8,12 @@ import com.icesi.model.Category;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IBudgetRepository;
 import com.icesi.repository.ICategoryRepository;
+import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.impl.CategoryServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,8 +52,16 @@ class CategoryServiceImplTest {
     @Mock
     private IBudgetRepository budgetRepository;
 
-    @InjectMocks
+    @Mock
+    private IFinancialAccountRepository financialAccountRepository;
+
     private CategoryServiceImpl service;
+
+    @BeforeEach
+    void setUpService() {
+        service = new CategoryServiceImpl(categoryRepository, accessAccountRepository, transactionRepository, recurringRepository,
+                budgetRepository, new OwnershipLookup(financialAccountRepository, categoryRepository));
+    }
 
     private final AccessAccount user = AccessAccount.builder().id(USER_ID).build();
 

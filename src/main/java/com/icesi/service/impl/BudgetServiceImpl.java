@@ -8,10 +8,10 @@ import com.icesi.model.Budget;
 import com.icesi.model.Category;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IBudgetRepository;
-import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.repository.projection.CategoryAmountTotal;
 import com.icesi.service.IBudgetService;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.result.BudgetAlertLevel;
 import com.icesi.service.result.BudgetExecution;
 import com.icesi.service.result.BudgetProposal;
@@ -47,7 +47,7 @@ public class BudgetServiceImpl implements IBudgetService {
 
     private final IBudgetRepository budgetRepository;
     private final ITransactionRepository transactionRepository;
-    private final ICategoryRepository categoryRepository;
+    private final OwnershipLookup ownershipLookup;
     private final IAccessAccountRepository accountRepository;
     private final BusinessClock clock;
 
@@ -180,8 +180,7 @@ public class BudgetServiceImpl implements IBudgetService {
     }
 
     private Category findBudgetableCategory(Long accessAccountId, Long categoryId) {
-        Category category = categoryRepository.findVisibleById(categoryId, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException("Categoría con ID " + categoryId + " no encontrada."));
+        Category category = ownershipLookup.visibleCategory(accessAccountId, categoryId);
         if (!EXPENSE.equals(category.getType())) {
             throw new ValidationException("Solo se pueden presupuestar categorías de gasto.");
         }

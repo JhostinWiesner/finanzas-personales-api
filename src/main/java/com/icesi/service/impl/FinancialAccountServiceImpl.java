@@ -13,6 +13,7 @@ import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.IFinancialAccountService;
+import com.icesi.service.OwnershipLookup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,7 @@ public class FinancialAccountServiceImpl implements IFinancialAccountService {
     private final ITransactionRepository transactionRepository;
     private final IRecurringTransactionRepository recurringRepository;
     private final IPlanContributionRepository contributionRepository;
+    private final OwnershipLookup ownershipLookup;
 
     @Override
     public List<FinancialAccount> findAll(Long accessAccountId, Character status) {
@@ -47,9 +49,7 @@ public class FinancialAccountServiceImpl implements IFinancialAccountService {
 
     @Override
     public FinancialAccount findById(Long accessAccountId, Long id) {
-        return accountRepository.findByIdAndAccessAccount_Id(id, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Cuenta financiera con ID " + id + " no encontrada."));
+        return ownershipLookup.ownFinancialAccount(accessAccountId, id);
     }
 
     @Override

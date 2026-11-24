@@ -11,6 +11,7 @@ import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.ICategoryService;
+import com.icesi.service.OwnershipLookup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class CategoryServiceImpl implements ICategoryService {
     private final ITransactionRepository transactionRepository;
     private final IRecurringTransactionRepository recurringRepository;
     private final IBudgetRepository budgetRepository;
+    private final OwnershipLookup ownershipLookup;
 
     @Override
     public List<Category> findAll(Long accessAccountId, Character type) {
@@ -45,9 +47,7 @@ public class CategoryServiceImpl implements ICategoryService {
 
     @Override
     public Category findById(Long accessAccountId, Long id) {
-        return categoryRepository.findVisibleById(id, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Categoría con ID " + id + " no encontrada."));
+        return ownershipLookup.visibleCategory(accessAccountId, id);
     }
 
     @Override

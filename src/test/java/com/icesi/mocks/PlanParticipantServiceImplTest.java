@@ -164,4 +164,16 @@ class PlanParticipantServiceImplTest {
         when(plans.findVisibleById(1L, 3L)).thenReturn(Optional.of(plan));
         assertThrows(AccessDeniedException.class, () -> service.withdraw(3L, 1L, 7L));
     }
+
+    @Test
+    @DisplayName("CA-17 / RN-10: un id de actor, de plan o de participante nulo, cero o negativo es un 400 con el mensaje unificado")
+    void rejectsNonPositiveIdsWithUnifiedMessage() {
+        String message = "El identificador debe ser un número positivo.";
+        for (Long invalid : new Long[]{null, 0L, -1L}) {
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findInvitations(invalid)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(invalid, 1L)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(3L, invalid)).getMessage());
+        }
+        verifyNoInteractions(plans, members);
+    }
 }

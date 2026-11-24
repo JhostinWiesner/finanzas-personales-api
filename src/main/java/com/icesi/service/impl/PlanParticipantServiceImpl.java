@@ -4,6 +4,7 @@ import com.icesi.exception.*;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.service.IPlanParticipantService;
+import com.icesi.util.IdPolicy;
 import java.math.BigDecimal;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
@@ -24,11 +25,11 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
     }
     public PlanParticipant findById(Long actor, Long planId, Long id) {
         visible(actor, planId);
-        validateId(id);
+        IdPolicy.requirePositive(id);
         return member(planId, id);
     }
     public List<PlanParticipant> findInvitations(Long actor) {
-        validateId(actor);
+        IdPolicy.requirePositive(actor);
         return members.findByAccessAccountIdAndStatus(actor, "invited");
     }
     @Transactional
@@ -67,7 +68,7 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
         var plan = lock(actor, planId);
         owner(actor, plan);
         active(plan);
-        validateId(id);
+        IdPolicy.requirePositive(id);
         var m = member(planId, id);
         goal(amount);
         m.setIndividualGoal(amount);
@@ -96,7 +97,7 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
         var p = lock(actor, planId);
         owner(actor, p);
         active(p);
-        validateId(id);
+        IdPolicy.requirePositive(id);
         var m = member(planId, id);
         if (Objects.equals(m.getAccessAccount().getId(), p.getOwner().getId()))
             throw new ValidationException("No se puede retirar al propietario.");
@@ -125,14 +126,14 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
             .orElseThrow(() -> new EntityNotFoundException("No se encontró el participante."));
     }
     private SavingsPlan lock(Long actor, Long id) {
-        validateId(actor);
-        validateId(id);
+        IdPolicy.requirePositive(actor);
+        IdPolicy.requirePositive(id);
         return plans.findByIdForUpdate(id).orElseThrow(
             () -> new EntityNotFoundException("No se encontró el plan."));
     }
     private void visible(Long actor, Long id) {
-        validateId(actor);
-        validateId(id);
+        IdPolicy.requirePositive(actor);
+        IdPolicy.requirePositive(id);
         plans.findVisibleById(id, actor).orElseThrow(
             () -> new EntityNotFoundException("No se encontró el plan."));
     }
@@ -145,10 +146,6 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
     private void active(SavingsPlan p) {
         if (!Objects.equals(p.getStatus(), 'A'))
             throw new ValidationException("El plan debe estar activo.");
-    }
-    private void validateId(Long id) {
-        if (id == null || id <= 0)
-            throw new ValidationException("El identificador debe ser positivo.");
     }
     private void goal(BigDecimal amount) {
         if (amount != null
