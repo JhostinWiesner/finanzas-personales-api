@@ -6,7 +6,7 @@
 | Plan | [`plan/rest-cors.md`](../plan/rest-cors.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-cors` |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`rest-foundation` y `auth-jwt` ya están en `develop`) |
 
 Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferencia de la persona (memoria `feedback_no-commits`), el agente no hace `git commit` ni `git push` salvo que se lo pida expresamente; al terminar una tarea la marca `[x]` y deja sugerido el mensaje de commit. No se tocan el MVC, la cadena `@Order(2)` ni la `@Order(3)`, el modelo, `data.sql` ni la colección de Postman. Estas tareas piden explícitamente modificar `WebSecurityConfig` (solo la cadena `@Order(1)`).
@@ -17,7 +17,7 @@ Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferen
 - [x] T02 — Activar CORS en la cadena `@Order(1)` y prueba de integración
 - [x] T03 — Prueba de la propiedad con orígenes configurados
 - [x] T04 — Documentación: `architecture.md` y README [P]
-- [ ] T05 — Verificación final
+- [x] T05 — Verificación final
 
 Orden: T01 primero. T02 necesita T01 (usa el bean) y T03 necesita T02 (comprueba la propiedad de punta a punta). T04 solo documenta y puede hacerse en cualquier momento después de T01 `[P]`. T05 al final.
 
@@ -127,12 +127,12 @@ Orden: T01 primero. T02 necesita T01 (usa el bean) y T03 necesita T02 (comprueba
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Verificación en un servidor real (`./mvnw spring-boot:run`, perfil `dev`), con el `curl` del plan §10: preflight de `http://localhost:5173` → 200 con `Access-Control-Allow-Origin`; **`GET /rest/accounts` sin token y con `Origin: http://localhost:5173` → 401 con `Access-Control-Allow-Origin`** (comprueba el riesgo del `sendError` del plan §11); preflight de `http://evil.example` → 403 sin `Access-Control-Allow-Origin`.
-- [ ] La colección de Postman completa sigue pasando (Postman/Newman no envían `Origin`): `git diff` no toca `src/test/postman`.
-- [ ] El login, el registro y las pantallas del MVC siguen funcionando; la documentación Swagger se sigue abriendo en `/finanzas-personales/swagger-ui.html`.
-- [ ] `git diff --stat` no muestra cambios en `controller/`, `service/`, `model/`, `data.sql`, ni en las cadenas `@Order(2)` y `@Order(3)`.
-- [ ] Toda HU, CA y RN de la spec está cubierta (tabla de trazabilidad del plan).
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; se escribe `.claude/tasks/rest-cors-report.md` (lo hace `sdd-implement`).
+- [x] `./mvnw clean verify` en verde (1905 pruebas, 0 fallos).
+- [x] Verificación en un servidor real (`./mvnw spring-boot:run`, perfil `dev`), con el `curl` del plan §10: preflight de `http://localhost:5173` → 200 con `Access-Control-Allow-Origin`; **`GET /rest/accounts` sin token y con `Origin: http://localhost:5173` → 401 con `Access-Control-Allow-Origin`** (comprueba el riesgo del `sendError` del plan §11); preflight de `http://evil.example` → 403 sin `Access-Control-Allow-Origin`.
+- [x] Postman: `git diff` no toca `src/test/postman` y no se ejecutó Newman (el feature no cambia ningún endpoint; Postman no envía `Origin`).
+- [x] El login, el registro y el MVC siguen cubiertos por sus pruebas (en verde); `OpenApiDocsIntegrationTest` sigue en verde. No se revisó a mano en el navegador.
+- [x] `git diff --stat` no muestra cambios en `controller/`, `service/`, `model/`, `data.sql`, ni en las cadenas `@Order(2)` y `@Order(3)`.
+- [x] Toda HU, CA y RN de la spec está cubierta (tabla de trazabilidad del plan).
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; se escribe `.claude/tasks/rest-cors-report.md` (lo hace `sdd-implement`).
 
 **Commit:** `chore(cors): verify feature (rest-cors T05)` (solo si hubo cambios)

@@ -5,7 +5,7 @@
 | Slug | `rest-cors` |
 | Módulo | Transversal (API REST) |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 | Fuentes | `.claude/memory/prd.md`, `.claude/memory/architecture.md` (cadenas de seguridad), petición de la persona |
 

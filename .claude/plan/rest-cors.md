@@ -6,7 +6,7 @@
 | Spec | [`specs/rest-cors.md`](../specs/rest-cors.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/rest-cors` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 
 ## 1. Resumen y trazabilidad
