@@ -21,7 +21,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 | Módulo | Entidades | Idea central |
 |--------|-----------|--------------|
-| 1. Cuentas de acceso | `AccessAccount`, `UserSettings`, `Role`, `Permission`, `AcademicProgram`, `Currency` | Login, perfil, roles y catálogos. **Ya resuelto en MVC.** |
+| 1. Cuentas de acceso | `AccessAccount`, `UserSettings`, `Role`, `Permission`, `AcademicProgram`, `Currency` | Login, perfil, roles y catálogos. **Base resuelta en MVC;** la gestión de cuentas se completa en `mvc-admin-accounts`. |
 | 2. Cuentas y categorías | `FinancialAccountType`, `FinancialAccount`, `Category` | Dónde está el dinero y cómo se clasifica. Categorías globales (`access_account_id` NULL) + propias. |
 | 3. Movimientos | `Transaction`, `RecurringTransaction` | Ingresos ('I') y gastos ('G'); el signo lo da la categoría, el monto siempre es positivo. Los recurrentes son plantillas que se confirman. |
 | 4. Presupuestos | `Budget` | Tope mensual por categoría de gasto; consumido y disponible se calculan. |
@@ -55,7 +55,6 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 - **RF9:** se aceptan los dominios `@u.icesi.edu.co` (estudiantes) y `@icesi.edu.co` (colaboradores), aunque el enunciado nombra solo el primero.
 - **RF12:** una categoría global solo se elimina si no tiene usos; si los tiene, el `DELETE` responde 409. No se agrega un estado de "retirada" al modelo.
-- **MVC (RF1, RF6 y la parte de restablecer contraseña de RF7):** queda en espera; el foco es la API.
 
 ## Backlog de features (slugs SDD)
 
@@ -76,6 +75,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `refactor-business-clock` | Refactor sin cambio de contrato: una única fuente de «hoy» y «mes en curso» en la zona `America/Bogota` para todas las reglas con fecha (hoy repetida en cuatro sitios y ausente en tres) y pruebas con hora fija. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets` (comparte la validación de fecha futura de movimientos) |
 | `refactor-ownership-lookup` | Refactor sin cambio de contrato: una sola implementación de «cuenta propia», «categoría visible» e «id positivo», hoy copiadas en 10 servicios. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets`, `review-debts-savings` (editan los mismos servicios) |
 | `refactor-test-contexts` | Refactor solo de pruebas: reducir el tiempo de la suite reutilizando contextos de Spring en las pruebas de controlador, sin perder casos ni cobertura. | A — Jhostin | — |
+| `mvc-admin-accounts` | MVC (Thymeleaf, no API): crear cuentas con rol inicial USER o ADMIN (RF1, RF6); listado con búsqueda y filtros por rol y estado; editar nombre, correo y foto; restablecer la contraseña de otra cuenta (RF7); corrección de `MvcExceptionHandler` para conservar la query string del Referer. | A — Jhostin | `user-profile` |
 | `rest-cors` | CORS solo en la cadena `@Order(1)` (`/rest/**`) para que el frontend en React consuma la API: orígenes desde `app.cors.allowed-origins` (lista separada por comas, `http://localhost:5173` por defecto), métodos GET/POST/PUT/PATCH/DELETE/OPTIONS, headers `Authorization` y `Content-Type`, sin credenciales; el preflight de un origen permitido responde 200 sin token. No cambia el MVC ni la `@Order(3)`. | A — Jhostin | `rest-foundation`, `auth-jwt` |
 | `rest-docs` | Swagger: dependencia springdoc 3.2.0, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)`, anotaciones en los controladores de A (Auth, PublicCatalog, Profile, AccountType, FinancialAccount, Category, Currency y AcademicProgram) y la guía de anotación en `conventions.md`. Los controladores de B y C los anotan ellos en `review-transactions-budgets` y `review-debts-savings`. | A — Jhostin | `review-accounts` |
 | `review-debts-savings` | Pendientes de la revisión de Jhostin: resumen de deudas RF22; restante y cuota mensual RF25; nombre de participante RF28; retiro voluntario RF30; Postman M5/M6 pendiente. | C — Juan José | `debts`, `savings-plans`, `accounts-categories`, `auth-jwt` |

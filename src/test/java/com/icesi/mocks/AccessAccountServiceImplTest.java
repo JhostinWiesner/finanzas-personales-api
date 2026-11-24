@@ -15,11 +15,17 @@ import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import com.icesi.service.impl.AccessAccountServiceImpl;
 import com.icesi.util.BusinessClock;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -28,6 +34,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.lang.reflect.InvocationTargetException;
@@ -956,6 +964,229 @@ class AccessAccountServiceImplTest {
 
             assertThrows(ValidationException.class,
                 () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Búsqueda y filtros de cuentas")
+    class SearchTests {
+
+        @SuppressWarnings("unchecked")
+        private final Root<AccessAccount> root = mock(Root.class, RETURNS_DEEP_STUBS);
+        private final CriteriaQuery<?> criteriaQuery = mock(CriteriaQuery.class);
+        private final CriteriaBuilder builder = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
+
+        @SuppressWarnings("unchecked")
+        private Specification<AccessAccount> capturedSpec(String text, String role, String status) {
+            when(accessAccountRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(Page.empty());
+            service.search(text, role, status, PageRequest.of(0, 10));
+            ArgumentCaptor<Specification<AccessAccount>> captor = ArgumentCaptor.forClass(Specification.class);
+            verify(accessAccountRepository).findAll(captor.capture(), any(Pageable.class));
+            return captor.getValue();
+        }
+
+        @SuppressWarnings("unchecked")
+        private Pageable capturedPageable(Pageable pageable) {
+            when(accessAccountRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(Page.empty());
+            service.search(null, null, null, pageable);
+            ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+            verify(accessAccountRepository).findAll(any(Specification.class), captor.capture());
+            return captor.getValue();
+        }
+
+        private void apply(Specification<AccessAccount> spec) {
+            spec.toPredicate(root, criteriaQuery, builder);
+        }
+
+        @Test
+        @DisplayName("CA-11: sin criterios no agrega ningún predicado y no consulta roles")
+        void noCriteria() {
+            apply(capturedSpec(null, null, null));
+
+            verify(builder, never()).like(any(Expression.class), anyString(), anyChar());
+            verify(builder, never()).equal(any(Expression.class), any(Object.class));
+            verifyNoInteractions(roleRepository);
+        }
+
+        @Test
+        @DisplayName("CA-36: el orden es fijo por nombre y luego id; se ignora el Sort recibido")
+        void fixedOrderIgnoresIncomingSort() {
+            Pageable result = capturedPageable(PageRequest.of(2, 7, Sort.by(Sort.Direction.DESC, "email")));
+
+            assertEquals(2, result.getPageNumber());
+            assertEquals(7, result.getPageSize());
+            assertEquals(Sort.by(Sort.Direction.ASC, "fullName").and(Sort.by(Sort.Direction.ASC, "id")),
+                    result.getSort());
+        }
+
+        @Test
+        @DisplayName("CA-34: un Pageable nulo usa la página 0 de 10")
+        void nullPageableUsesDefaults() {
+            Pageable result = capturedPageable(null);
+
+            assertEquals(0, result.getPageNumber());
+            assertEquals(10, result.getPageSize());
+        }
+
+        @Test
+        @DisplayName("CA-34: un Pageable sin paginar usa la página 0 de 10")
+        void unpagedUsesDefaults() {
+            Pageable result = capturedPageable(Pageable.unpaged());
+
+            assertEquals(0, result.getPageNumber());
+            assertEquals(10, result.getPageSize());
+        }
+
+        @Test
+        @DisplayName("CA-08: el texto busca en nombre y correo en minúsculas y sin espacios en los extremos")
+        void textSearchesNameAndEmail() {
+            apply(capturedSpec("  AnA  ", null, null));
+
+            verify(builder, times(2)).like(any(Expression.class), eq("%ana%"), eq('\\'));
+            verify(builder).or(any(Predicate.class), any(Predicate.class));
+        }
+
+        @Test
+        @DisplayName("CA-35: % _ y \\ del texto se escapan como literales")
+        void wildcardsAreEscaped() {
+            apply(capturedSpec("50%_a\\b", null, null));
+
+            verify(builder, times(2)).like(any(Expression.class), eq("%50\\%\\_a\\\\b%"), eq('\\'));
+        }
+
+        @Test
+        @DisplayName("CA-35: un texto de más de 100 caracteres se recorta a 100")
+        void longTextIsTruncated() {
+            apply(capturedSpec("x".repeat(150), null, null));
+
+            verify(builder, times(2)).like(any(Expression.class), eq("%" + "x".repeat(100) + "%"), eq('\\'));
+        }
+
+        @Test
+        @DisplayName("CA-34: un texto en blanco se descarta")
+        void blankTextIsDropped() {
+            apply(capturedSpec("   ", null, null));
+
+            verify(builder, never()).like(any(Expression.class), anyString(), anyChar());
+        }
+
+        @Test
+        @DisplayName("CA-09: un rol existente se filtra con el nombre resuelto")
+        void existingRoleIsApplied() {
+            when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
+
+            apply(capturedSpec(null, " ADMIN ", null));
+
+            verify(roleRepository).findByName("ADMIN");
+            verify(builder).equal(any(Expression.class), eq("ADMIN"));
+        }
+
+        @Test
+        @DisplayName("CA-34: un rol inexistente se descarta sin error")
+        void unknownRoleIsDropped() {
+            when(roleRepository.findByName("NOEXISTE")).thenReturn(Optional.empty());
+
+            apply(capturedSpec(null, "NOEXISTE", null));
+
+            verify(builder, never()).equal(any(Expression.class), any(Object.class));
+        }
+
+        @Test
+        @DisplayName("CA-09: el estado A o I (sin distinguir mayúsculas) se filtra")
+        void validStatusIsApplied() {
+            apply(capturedSpec(null, null, "i"));
+
+            verify(builder).equal(any(Expression.class), eq('I'));
+        }
+
+        @Test
+        @DisplayName("CA-34: un estado inválido se descarta sin error")
+        void invalidStatusIsDropped() {
+            apply(capturedSpec(null, null, "X"));
+
+            verify(builder, never()).equal(any(Expression.class), any(Object.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("Restablecimiento de contraseña por un administrador (RF7)")
+    class ResetPasswordTests {
+
+        @Test
+        @DisplayName("CA-22: guarda el hash de la nueva contraseña sin pedir ni comparar la anterior")
+        void resetsPasswordWithoutOldOne() {
+            baseAccount.setPasswordHash("hash-old");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.encode("NuevaClave123")).thenReturn("hash-new");
+
+            service.resetPassword(100L, "NuevaClave123");
+
+            assertEquals("hash-new", baseAccount.getPasswordHash());
+            verify(accessAccountRepository).save(baseAccount);
+            verify(passwordEncoder, never()).matches(any(), any());
+        }
+
+        @Test
+        @DisplayName("C-02: acepta una contraseña igual a la actual")
+        void acceptsSamePassword() {
+            baseAccount.setPasswordHash("hash-same");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.encode("MismaClave123")).thenReturn("hash-same");
+
+            service.resetPassword(100L, "MismaClave123");
+
+            verify(accessAccountRepository).save(baseAccount);
+            verify(passwordEncoder, never()).matches(any(), any());
+        }
+
+        @Test
+        @DisplayName("C-02: acepta restablecer una cuenta inactiva y no cambia su estado")
+        void acceptsInactiveAccount() {
+            baseAccount.setStatus('I');
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.encode("NuevaClave123")).thenReturn("hash-new");
+
+            service.resetPassword(100L, "NuevaClave123");
+
+            assertEquals("hash-new", baseAccount.getPasswordHash());
+            assertEquals('I', baseAccount.getStatus());
+            verify(accessAccountRepository).save(baseAccount);
+        }
+
+        @Test
+        @DisplayName("CA-23 / RN-05: una contraseña débil, nula o en blanco se rechaza y no se guarda")
+        void rejectsWeakPasswords() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "corta1A"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "sinmayusculas123"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "SINMINUSCULAS123"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "SinNumeroAlguno"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, null));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "        "));
+
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+            verify(passwordEncoder, never()).encode(any());
+        }
+
+        @Test
+        @DisplayName("CA-26: un id inexistente lanza EntityNotFoundException y no guarda")
+        void unknownAccount() {
+            when(accessAccountRepository.findById(999L)).thenReturn(Optional.empty());
+
+            assertThrows(EntityNotFoundException.class, () -> service.resetPassword(999L, "NuevaClave123"));
+
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+        }
+
+        @Test
+        @DisplayName("CA-26: un id nulo lanza ValidationException")
+        void nullId() {
+            assertThrows(ValidationException.class, () -> service.resetPassword(null, "NuevaClave123"));
+
+            verifyNoInteractions(passwordEncoder);
         }
     }
 }

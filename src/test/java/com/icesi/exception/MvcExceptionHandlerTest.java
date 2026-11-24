@@ -137,9 +137,54 @@ class MvcExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("Comportamiento actual: el query string del Referer se pierde al redirigir")
-    void queryStringIsDropped() {
-        assertEquals("redirect:/mvc/admin/roles",
+    @DisplayName("CA-30 / CA-33: el query string del Referer se conserva al redirigir")
+    void queryStringIsKept() {
+        assertEquals("redirect:/mvc/admin/roles?page=2&q=abc",
                 redirectFor("http://localhost" + CONTEXT + "/mvc/admin/roles?page=2&q=abc"));
+    }
+
+    @Test
+    @DisplayName("CA-31: un Referer sin query string redirige a la ruta sin «?»")
+    void refererWithoutQueryHasNoQuestionMark() {
+        assertEquals("redirect:/mvc/admin/users/5/edit",
+                redirectFor("http://localhost" + CONTEXT + "/mvc/admin/users/5/edit"));
+    }
+
+    @Test
+    @DisplayName("CA-30: la query codificada se conserva tal cual, sin decodificar")
+    void encodedQueryIsKeptRaw() {
+        assertEquals("redirect:/mvc/admin/users?q=ana%20p%C3%A9rez&status=A",
+                redirectFor("http://localhost" + CONTEXT + "/mvc/admin/users?q=ana%20p%C3%A9rez&status=A"));
+    }
+
+    @Test
+    @DisplayName("CA-32: con query, otro host redirige a la página por defecto sin query")
+    void otherHostWithQueryUsesDefault() {
+        assertEquals(DEFAULT_REDIRECT, redirectFor("http://evil.com" + CONTEXT + "/mvc/admin/users?page=2"));
+    }
+
+    @Test
+    @DisplayName("CA-32: con query, una ruta local con «//» redirige a la página por defecto sin query")
+    void doubleSlashWithQueryUsesDefault() {
+        assertEquals(DEFAULT_REDIRECT, redirectFor("http://localhost" + CONTEXT + "//evil.com/x?page=2"));
+    }
+
+    @Test
+    @DisplayName("CA-32: con query, la misma URL que falló redirige a la página por defecto sin query")
+    void sameRequestWithQueryUsesDefault() {
+        assertEquals(DEFAULT_REDIRECT, redirectFor("http://localhost" + request.getRequestURI() + "?page=2"));
+    }
+
+    @Test
+    @DisplayName("CA-32: con query, fuera del context path redirige a la página por defecto sin query")
+    void outsideContextWithQueryUsesDefault() {
+        assertEquals(DEFAULT_REDIRECT, redirectFor("http://localhost/otra-app/mvc/admin/users?page=2"));
+    }
+
+    @Test
+    @DisplayName("CA-32: una query con «{» sin codificar invalida el Referer y usa la página por defecto")
+    void unencodedBraceInQueryUsesDefault() {
+        assertEquals(DEFAULT_REDIRECT,
+                redirectFor("http://localhost" + CONTEXT + "/mvc/admin/users?q={x}"));
     }
 }
