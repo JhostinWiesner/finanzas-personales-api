@@ -46,7 +46,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 **Fuera del alcance**
 
 - La administración de usuarios, roles y permisos (`/mvc/admin/**`): se queda en el MVC y **no** se expone por la API. El perfil propio, las preferencias y el autorregistro sí van en la API (feature `user-profile`); el MVC conserva su propio login y registro.
-- El frontend en React (otro taller); CORS queda diferido por ahora.
+- El frontend en React (otro taller). CORS habilitado en `rest-cors`.
 - Cambios al modelo de datos que no pida una spec aprobada.
 
 **Decidido** (clarificación de `auth-jwt`, 2026-11-05): el autorregistro (`POST /rest/public/auth/register`), el perfil propio (`/rest/me`: nombre, contraseña, moneda, programa académico) y las preferencias (`/rest/me/settings`) van en la API, en el feature `user-profile`. Habrá dos logins y dos registros: el del MVC y el de la API.
@@ -76,6 +76,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `refactor-ownership-lookup` | Refactor sin cambio de contrato: una sola implementación de «cuenta propia», «categoría visible» e «id positivo», hoy copiadas en 10 servicios. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets`, `review-debts-savings` (editan los mismos servicios) |
 | `refactor-test-contexts` | Refactor solo de pruebas: reducir el tiempo de la suite reutilizando contextos de Spring en las pruebas de controlador, sin perder casos ni cobertura. | A — Jhostin | — |
 | `mvc-admin-accounts` | MVC (Thymeleaf, no API): crear cuentas con rol inicial USER o ADMIN (RF1, RF6); listado con búsqueda y filtros por rol y estado; editar nombre, correo y foto; restablecer la contraseña de otra cuenta (RF7); corrección de `MvcExceptionHandler` para conservar la query string del Referer. | A — Jhostin | `user-profile` |
+| `rest-cors` | CORS solo en la cadena `@Order(1)` (`/rest/**`) para que el frontend en React consuma la API: orígenes desde `app.cors.allowed-origins` (lista separada por comas, `http://localhost:5173` por defecto), métodos GET/POST/PUT/PATCH/DELETE/OPTIONS, headers `Authorization` y `Content-Type`, sin credenciales; el preflight de un origen permitido responde 200 sin token. No cambia el MVC ni la `@Order(3)`. | A — Jhostin | `rest-foundation`, `auth-jwt` |
 | `rest-docs` | Swagger: dependencia springdoc 3.2.0, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)`, anotaciones en los controladores de A (Auth, PublicCatalog, Profile, AccountType, FinancialAccount, Category, Currency y AcademicProgram) y la guía de anotación en `conventions.md`. Los controladores de B y C los anotan ellos en `review-transactions-budgets` y `review-debts-savings`. | A — Jhostin | `review-accounts` |
 | `review-debts-savings` | Pendientes de la revisión de Jhostin: resumen de deudas RF22; restante y cuota mensual RF25; nombre de participante RF28; retiro voluntario RF30; Postman M5/M6 pendiente. | C — Juan José | `debts`, `savings-plans`, `accounts-categories`, `auth-jwt` |
 

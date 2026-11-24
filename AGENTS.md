@@ -84,6 +84,12 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 |---------|------|------|--------|----------------|
 | `rest-docs` | [spec](.claude/specs/rest-docs.md) | [plan](.claude/plan/rest-docs.md) | [tareas](.claude/tasks/rest-docs.md) | Implementado: T01–T11 verificados (1273 pruebas en verde; colección completa en Newman: 240 requests, 0 fallos); documentación base y 8 controladores de A (33 operaciones). Daniel ya anotó los suyos en `review-transactions-budgets`; Juan José anota los suyos en `review-debts-savings`. Cierre de entrega pendiente. |
 
+### CORS — transversal
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `rest-cors` | [spec](.claude/specs/rest-cors.md) | [plan](.claude/plan/rest-cors.md) | [tareas](.claude/tasks/rest-cors.md) | Implementado: T01–T05 verificados (1905 pruebas en verde con `clean verify`; comprobación real con curl); CORS solo en la cadena `@Order(1)`, orígenes por `app.cors.allowed-origins` / `CORS_ALLOWED_ORIGINS`. Cierre de entrega pendiente. Informe: [rest-cors-report](.claude/tasks/rest-cors-report.md). |
+
 ### Refactors transversales — Jhostin
 
 | Feature | Spec | Plan | Tareas | Estado actual |
