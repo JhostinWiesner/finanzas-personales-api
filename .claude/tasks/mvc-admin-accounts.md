@@ -14,7 +14,7 @@ Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferen
 ## Progreso
 
 - [x] T01 — `MvcExceptionHandler` conserva la query string del Referer [P]
-- [ ] T02 — `search` del servicio y `JpaSpecificationExecutor` en el repositorio [P]
+- [x] T02 — `search` del servicio y `JpaSpecificationExecutor` en el repositorio [P]
 - [ ] T03 — `resetPassword` del servicio [P]
 - [ ] T04 — Listado con búsqueda y filtros (M1)
 - [ ] T05 — Activar, desactivar y eliminar vuelven con los filtros (M8–M11)
