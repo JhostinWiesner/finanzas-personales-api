@@ -21,7 +21,7 @@ Refactor sin cambio de contrato: ninguna ruta, DTO, permiso ni código HTTP camb
 - [x] T06 — Cuentas y categorías (M2) usan `OwnershipLookup` [P]
 - [x] T07 — Movimientos y recurrentes (M3) usan `OwnershipLookup` [P]
 - [x] T08 — Presupuestos (M4) usan `OwnershipLookup` [P]
-- [ ] T09 — Documentación: `architecture.md` y `conventions.md`
+- [x] T09 — Documentación: `architecture.md` y `conventions.md`
 - [ ] T10 — Verificación final
 
 Orden: T01 primero. T02 y T03 son independientes entre sí `[P]`. T04 y T05 necesitan T02; T06, T07 y T08 necesitan T03; las cinco tocan archivos distintos, así que son independientes entre sí `[P]` (T07 y T08 comparten el patrón pero no archivos). T09 después de T02 y T03 (describe lo que ya existe). T10 al final.

@@ -11,6 +11,7 @@
 - Servicios: interfaz `I<Entidad>Service` en `service` e implementación `<Entidad>ServiceImpl` en `service/impl`, anotada con `@Service`, `@RequiredArgsConstructor` y `@Transactional(readOnly = true)` a nivel de clase; los métodos que escriben llevan `@Transactional`. Patrón de referencia: `CurrencyServiceImpl`.
 - Repositorios: `I<Entidad>Repository extends JpaRepository<Entidad, Id>`. Consultas derivadas cuando sean legibles; `@Query` JPQL para agregados y joins.
 - Los servicios trabajan con entidades, no con DTOs. Las relaciones llegan como ids y el servicio las resuelve y valida su pertenencia.
+- Cuenta propia, categoría visible e id positivo: no se copian en cada servicio. Se usan `OwnershipLookup.ownFinancialAccount(accessAccountId, id)` y `OwnershipLookup.visibleCategory(accessAccountId, id)` (404 con los mensajes de siempre) y `IdPolicy.requirePositive(id)` (400). Excepción documentada: `PlanContributionServiceImpl.account`. En las pruebas unitarias el servicio se construye a mano con `new OwnershipLookup(<repositorio de cuentas>, <repositorio de categorías>)`: `@InjectMocks` no inyecta el componente.
 - Firma típica de un servicio con pertenencia: el primer parámetro es el `accessAccountId` del usuario autenticado.
   ```java
   FinancialAccount findById(Long accessAccountId, Long id);
