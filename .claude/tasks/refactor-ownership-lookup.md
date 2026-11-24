@@ -16,7 +16,7 @@ Refactor sin cambio de contrato: ninguna ruta, DTO, permiso ni código HTTP camb
 - [x] T01 — Rama y línea base (`clean verify` y Newman antes de cambiar nada)
 - [x] T02 — `IdPolicy` y su prueba [P]
 - [x] T03 — `OwnershipLookup` y su prueba [P]
-- [ ] T04 — Deudas y abonos (M5) usan `IdPolicy` [P]
+- [x] T04 — Deudas y abonos (M5) usan `IdPolicy` [P]
 - [ ] T05 — Planes, participantes y aportes (M6) usan `IdPolicy` (texto unificado) [P]
 - [ ] T06 — Cuentas y categorías (M2) usan `OwnershipLookup` [P]
 - [ ] T07 — Movimientos y recurrentes (M3) usan `OwnershipLookup` [P]

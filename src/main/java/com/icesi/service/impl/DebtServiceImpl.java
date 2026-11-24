@@ -16,6 +16,7 @@ import com.icesi.repository.projection.DebtBalanceView;
 import com.icesi.service.IDebtService;
 import com.icesi.service.result.DebtBalance;
 import com.icesi.util.BusinessClock;
+import com.icesi.util.IdPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +37,7 @@ public class DebtServiceImpl implements IDebtService {
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DebtSummary getSummary(Long accessAccountId) {
-        validateId(accessAccountId);
+        IdPolicy.requirePositive(accessAccountId);
         var today = clock.today();
         var totals = debtRepository.findSummaryTotals(accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró la cuenta de acceso."));
@@ -51,14 +52,14 @@ public class DebtServiceImpl implements IDebtService {
 
     @Override
     public List<Debt> findAll(Long accessAccountId) {
-        validateId(accessAccountId);
+        IdPolicy.requirePositive(accessAccountId);
         return debtRepository.findByAccessAccountId(accessAccountId);
     }
 
     @Override
     public Debt findById(Long accessAccountId, Long id) {
-        validateId(accessAccountId);
-        validateId(id);
+        IdPolicy.requirePositive(accessAccountId);
+        IdPolicy.requirePositive(id);
         return debtRepository.findByIdAndAccessAccountId(id, accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró la deuda."));
     }
@@ -66,7 +67,7 @@ public class DebtServiceImpl implements IDebtService {
     @Override
     @Transactional
     public Debt create(Long accessAccountId, Debt debt) {
-        validateId(accessAccountId);
+        IdPolicy.requirePositive(accessAccountId);
         validateDebt(debt);
         AccessAccount owner = accountRepository.findById(accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró la cuenta de acceso."));
@@ -118,8 +119,8 @@ public class DebtServiceImpl implements IDebtService {
 
     @Override
     public DebtBalance getBalance(Long accessAccountId, Long id) {
-        validateId(accessAccountId);
-        validateId(id);
+        IdPolicy.requirePositive(accessAccountId);
+        IdPolicy.requirePositive(id);
         DebtBalanceView snapshot = debtRepository.findBalanceByIdAndAccessAccountId(id, accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró la deuda."));
         return new DebtBalance(snapshot.getDebtId(), snapshot.getTotalAmount(), snapshot.getPaidAmount(),
@@ -127,17 +128,12 @@ public class DebtServiceImpl implements IDebtService {
     }
 
     private Debt lockOwnedDebt(Long accessAccountId, Long id) {
-        validateId(accessAccountId);
-        validateId(id);
+        IdPolicy.requirePositive(accessAccountId);
+        IdPolicy.requirePositive(id);
         return debtRepository.findOwnedByIdForUpdate(id, accessAccountId)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró la deuda."));
     }
 
-    private void validateId(Long id) {
-        if (id == null || id <= 0) {
-            throw new ValidationException("El identificador debe ser un número positivo.");
-        }
-    }
 
     private void validateDebt(Debt debt) {
         if (debt == null) {

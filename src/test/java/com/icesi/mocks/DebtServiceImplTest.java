@@ -367,4 +367,16 @@ class DebtServiceImplTest {
         when(debtRepository.findSummaryTotals(99L)).thenReturn(Optional.empty());
         assertThrows(EntityNotFoundException.class, () -> service.getSummary(99L));
     }
+
+    @Test
+    @DisplayName("CA-09 / RN-10: un id de cuenta o de deuda nulo, cero o negativo es un 400 con el mensaje unificado")
+    void shouldRejectNonPositiveIdsWithUnifiedMessage() {
+        String message = "El identificador debe ser un número positivo.";
+        for (Long invalid : new Long[]{null, 0L, -1L}) {
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(invalid)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findById(invalid, 10L)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findById(2L, invalid)).getMessage());
+        }
+        verifyNoInteractions(debtRepository);
+    }
 }

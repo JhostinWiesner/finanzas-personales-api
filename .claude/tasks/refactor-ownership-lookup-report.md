@@ -60,4 +60,5 @@
 |-------|--------|----------|-------------------|--------------|
 | T01 | `990b99e` | `.claude/tasks/refactor-ownership-lookup-report.md`, spec, plan, tareas y `AGENTS.md` | — | Ninguna |
 | T02 | `ab81f8a` | `IdPolicy.java` (nuevo), `IdPolicyTest.java` (nuevo) | 4 casos (nulo, cero y negativos, positivos, no instanciable); `./mvnw clean test`: 2000 pruebas, 0 fallos (con T03) | Ninguna |
-| T03 | `HASH_T03` | `OwnershipLookup.java` (nuevo), `OwnershipLookupTest.java` (nuevo) | 6 casos (cuenta propia, ajena o inexistente, id no positivo sin validar, categoría global y propia, ajena o inexistente, id no positivo sin validar); `./mvnw clean test`: 2000 pruebas, 0 fallos | Ninguna |
+| T03 | `922d25d` | `OwnershipLookup.java` (nuevo), `OwnershipLookupTest.java` (nuevo) | 6 casos (cuenta propia, ajena o inexistente, id no positivo sin validar, categoría global y propia, ajena o inexistente, id no positivo sin validar); `./mvnw clean test`: 2000 pruebas, 0 fallos | Ninguna |
+| T04 | `HASH_T04` | `DebtServiceImpl.java`, `DebtPaymentServiceImpl.java`, `DebtServiceImplTest.java`, `DebtPaymentServiceImplTest.java` | 2 casos nuevos (CA-09: id nulo, 0 y negativo con el mensaje unificado, sin tocar repositorios); `./mvnw clean test`: 2002 pruebas, 0 fallos | Ninguna (el mensaje de M5 ya era el unificado) |
