@@ -14,7 +14,7 @@ Refactor sin cambio de contrato: ninguna ruta, DTO, permiso ni código HTTP camb
 ## Progreso
 
 - [x] T01 — Rama y línea base (`clean verify` y Newman antes de cambiar nada)
-- [ ] T02 — `IdPolicy` y su prueba [P]
+- [x] T02 — `IdPolicy` y su prueba [P]
 - [ ] T03 — `OwnershipLookup` y su prueba [P]
 - [ ] T04 — Deudas y abonos (M5) usan `IdPolicy` [P]
 - [ ] T05 — Planes, participantes y aportes (M6) usan `IdPolicy` (texto unificado) [P]
