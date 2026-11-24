@@ -1,10 +1,14 @@
 package com.icesi.controller.mvc;
 
+import com.icesi.dto.AccountCreateForm;
 import com.icesi.dto.UserListFilter;
+import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IAccessAccountService;
+import com.icesi.service.IAcademicProgramService;
+import com.icesi.service.ICurrencyService;
 import com.icesi.service.IRoleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Objects;
 
 @Controller
 @RequestMapping("/mvc/admin/users")
@@ -29,9 +34,14 @@ import java.util.List;
 public class UserController {
     private static final int PAGE_SIZE = 10;
     private static final String ADMIN_ROLE = "ADMIN";
+    private static final String USER_ROLE = "USER";
+    private static final int MAX_NAME_LENGTH = 150;
+    private static final int MAX_EMAIL_LENGTH = 150;
 
     private final IAccessAccountService accessAccountService;
     private final IRoleService roleService;
+    private final IAcademicProgramService academicProgramService;
+    private final ICurrencyService currencyService;
 
     @GetMapping
     @PreAuthorize("hasAuthority('USER_READ')")
@@ -49,6 +59,41 @@ public class UserController {
     private Page<AccessAccount> search(UserListFilter filter, int page) {
         return accessAccountService.search(filter.getQ(), filter.getRoleName(), filter.getStatus(),
                 PageRequest.of(page, PAGE_SIZE));
+    }
+
+    @GetMapping("/new")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
+    public String createForm(Model model) {
+        model.addAttribute("form", new AccountCreateForm());
+        model.addAttribute("academicPrograms", academicProgramService.findAll());
+        model.addAttribute("currencies", currencyService.findAll());
+        return "usuarios/create";
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('USER_WRITE')")
+    public String create(@ModelAttribute("form") AccountCreateForm form, RedirectAttributes redirectAttributes) {
+        if (!Objects.equals(form.getPassword(), form.getConfirmPassword())) {
+            throw new ValidationException("Las contraseñas no coinciden.");
+        }
+        String roleName = form.getRoleName() == null ? "" : form.getRoleName().trim();
+        if (!USER_ROLE.equals(roleName) && !ADMIN_ROLE.equals(roleName)) {
+            throw new ValidationException("El rol inicial debe ser USER o ADMIN.");
+        }
+        requireNameAndEmailLength(form.getFullName(), form.getEmail());
+
+        AccessAccount account = AccessAccount.builder()
+                .email(form.getEmail())
+                .fullName(form.getFullName())
+                .build();
+        if (ADMIN_ROLE.equals(roleName)) {
+            accessAccountService.createAdminAccount(account, form.getPassword());
+        } else {
+            accessAccountService.registerStudentOrStaff(
+                    account, form.getPassword(), form.getAcademicProgramId(), form.getCurrencyCode());
+        }
+        redirectAttributes.addFlashAttribute("successMessage", "Cuenta creada: " + account.getEmail());
+        return "redirect:/mvc/admin/users";
     }
 
     @GetMapping("/{id}")
@@ -135,6 +180,16 @@ public class UserController {
     private void addIfPresent(RedirectAttributes redirectAttributes, String name, String value) {
         if (value != null && !value.isBlank()) {
             redirectAttributes.addAttribute(name, value);
+        }
+    }
+
+    /** Largos de las columnas de la cuenta; el resto de las reglas del nombre y del correo las valida el servicio. */
+    private void requireNameAndEmailLength(String fullName, String email) {
+        if (fullName != null && fullName.trim().length() > MAX_NAME_LENGTH) {
+            throw new ValidationException("El nombre completo no puede superar " + MAX_NAME_LENGTH + " caracteres.");
+        }
+        if (email != null && email.trim().length() > MAX_EMAIL_LENGTH) {
+            throw new ValidationException("El correo no puede superar " + MAX_EMAIL_LENGTH + " caracteres.");
         }
     }
 

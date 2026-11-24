@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Nueva cuenta')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('users')}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="page-header">
+        <h1>Nueva cuenta</h1>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/users}">Volver a la lista</a>
+    </div>
+
+    <div class="card app-card">
+        <div class="card-body">
+            <form th:action="@{/mvc/admin/users}" th:object="${form}" method="post">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="fullName" class="form-label">Nombre completo</label>
+                        <input type="text" th:field="*{fullName}" class="form-control" maxlength="150" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Correo institucional</label>
+                        <input type="email" th:field="*{email}" class="form-control" maxlength="150"
+                               placeholder="nombre@u.icesi.edu.co" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="password" class="form-label">Contraseña inicial</label>
+                        <input type="password" th:field="*{password}" class="form-control" autocomplete="new-password" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="confirmPassword" class="form-label">Confirmar contraseña</label>
+                        <input type="password" th:field="*{confirmPassword}" class="form-control" autocomplete="new-password" required>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-text">Mínimo 8 caracteres, con mayúscula, minúscula y número.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="roleName" class="form-label">Rol inicial</label>
+                        <select th:field="*{roleName}" class="form-select">
+                            <option value="USER">USER</option>
+                            <option value="ADMIN">ADMIN</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5" id="academicProgramGroup">
+                        <label for="academicProgramId" class="form-label">Programa académico</label>
+                        <select th:field="*{academicProgramId}" class="form-select">
+                            <option value="">Ninguno / No aplica</option>
+                            <option th:each="program : ${academicPrograms}"
+                                    th:value="${program.id}"
+                                    th:text="${program.name}">Ingeniería de Sistemas</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3" id="currencyGroup">
+                        <label for="currencyCode" class="form-label">Moneda</label>
+                        <select th:field="*{currencyCode}" class="form-select">
+                            <option value="">Por defecto</option>
+                            <option th:each="cur : ${currencies}"
+                                    th:value="${cur.code}"
+                                    th:text="${cur.code + ' — ' + cur.name}">COP — Peso colombiano</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="form-text mt-2 mb-0" id="adminHint" hidden>
+                    Una cuenta ADMIN no tiene programa ni moneda.
+                </p>
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">Crear cuenta</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/mvc/admin/users}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    (function () {
+        var role = document.getElementById('roleName');
+        var groups = [document.getElementById('academicProgramGroup'), document.getElementById('currencyGroup')];
+        var hint = document.getElementById('adminHint');
+
+        function sync() {
+            var isAdmin = role.value === 'ADMIN';
+            groups.forEach(function (group) {
+                group.hidden = isAdmin;
+                group.querySelectorAll('select').forEach(function (select) {
+                    select.disabled = isAdmin;
+                });
+            });
+            hint.hidden = !isAdmin;
+        }
+
+        role.addEventListener('change', sync);
+        sync();
+    })();
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import com.icesi.dto.UserListFilter;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
 import com.icesi.repository.IAccessAccountRepository;
+import com.icesi.repository.IAcademicProgramRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.security.TestSecurityUsers;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,10 +24,12 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -55,6 +58,8 @@ class UserControllerTest {
     private IAccessAccountRepository accountRepository;
     @Autowired
     private IRoleRepository roleRepository;
+    @Autowired
+    private IAcademicProgramRepository academicProgramRepository;
 
     private Role userRole;
 
@@ -313,5 +318,166 @@ class UserControllerTest {
                 .andExpect(status().isForbidden());
 
         assertEquals('A', accountRepository.findById(id).orElseThrow().getStatus());
+    }
+
+    // ---------- HU-01: crear cuenta ----------
+
+    private static final String NEW_FORM = USERS + "/new";
+
+    private MockHttpServletRequestBuilder createRequest(String email, String fullName, String password,
+                                                        String confirmPassword, String roleName) {
+        return post(USERS).with(admin).with(csrf())
+                .header("Referer", "http://localhost" + NEW_FORM)
+                .param("email", email).param("fullName", fullName)
+                .param("password", password).param("confirmPassword", confirmPassword)
+                .param("roleName", roleName);
+    }
+
+    private void assertCreateRejected(MockHttpServletRequestBuilder request, String messagePart) throws Exception {
+        long before = accountRepository.count();
+
+        mockMvc.perform(request)
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(NEW_FORM))
+                .andExpect(flash().attribute("errorMessage", containsString(messagePart)));
+
+        assertEquals(before, accountRepository.count(), "no debe crearse ninguna cuenta");
+    }
+
+    @Test
+    @DisplayName("CA-01: el formulario de creación trae el formulario, los programas y las monedas")
+    void createFormShowsFields() throws Exception {
+        mockMvc.perform(get(NEW_FORM).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(view().name("usuarios/create"))
+                .andExpect(model().attributeExists("form", "academicPrograms", "currencies"))
+                .andExpect(content().string(containsString("name=\"confirmPassword\"")))
+                .andExpect(content().string(containsString("<option value=\"ADMIN\"")))
+                .andExpect(content().string(containsString("<option value=\"USER\"")));
+    }
+
+    @Test
+    @DisplayName("CA-02 / RN-03: crear con rol USER deja una cuenta activa con su programa y su moneda")
+    void createUserAccount() throws Exception {
+        Long programId = academicProgramRepository.findAll().get(0).getId();
+
+        mockMvc.perform(createRequest("nueva.usuaria@u.icesi.edu.co", "  Nueva Usuaria ", "Clave12345", "Clave12345", "USER")
+                        .param("academicProgramId", programId.toString()).param("currencyCode", "USD"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS))
+                .andExpect(flash().attribute("successMessage", "Cuenta creada: nueva.usuaria@u.icesi.edu.co"));
+
+        AccessAccount created = accountRepository.findByEmail("nueva.usuaria@u.icesi.edu.co").orElseThrow();
+        assertEquals('A', created.getStatus());
+        assertEquals("Nueva Usuaria", created.getFullName());
+        assertEquals(Set.of("USER"), created.getRoles().stream().map(Role::getName).collect(Collectors.toSet()));
+        assertEquals(programId, created.getUserSettings().getAcademicProgram().getId());
+        assertEquals("USD", created.getUserSettings().getCurrency().getCode());
+    }
+
+    @Test
+    @DisplayName("CA-02: sin moneda ni programa se usa la moneda por defecto")
+    void createUserAccountWithDefaults() throws Exception {
+        mockMvc.perform(createRequest("defecto.usuaria@icesi.edu.co", "Por Defecto", "Clave12345", "Clave12345", "USER")
+                        .param("academicProgramId", "").param("currencyCode", ""))
+                .andExpect(redirectedUrl(USERS));
+
+        AccessAccount created = accountRepository.findByEmail("defecto.usuaria@icesi.edu.co").orElseThrow();
+        assertEquals("COP", created.getUserSettings().getCurrency().getCode());
+        assertNull(created.getUserSettings().getAcademicProgram());
+    }
+
+    @Test
+    @DisplayName("CA-03 / RN-02 / C-01: con rol ADMIN la cuenta es ADMIN, sin configuración, y programa y moneda se ignoran")
+    void createAdminAccount() throws Exception {
+        Long programId = academicProgramRepository.findAll().get(0).getId();
+
+        mockMvc.perform(createRequest("nuevo.admin@icesi.edu.co", "Nuevo Admin", "Clave12345", "Clave12345", "ADMIN")
+                        .param("academicProgramId", programId.toString()).param("currencyCode", "USD"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS))
+                .andExpect(flash().attribute("successMessage", "Cuenta creada: nuevo.admin@icesi.edu.co"));
+
+        AccessAccount created = accountRepository.findByEmail("nuevo.admin@icesi.edu.co").orElseThrow();
+        assertEquals('A', created.getStatus());
+        assertEquals(Set.of("ADMIN"), created.getRoles().stream().map(Role::getName).collect(Collectors.toSet()));
+        assertNull(created.getUserSettings());
+    }
+
+    @Test
+    @DisplayName("CA-04 / RN-04: un correo fuera de los dominios institucionales se rechaza")
+    void createRejectsInvalidDomain() throws Exception {
+        assertCreateRejected(createRequest("alguien@gmail.com", "Alguien", "Clave12345", "Clave12345", "USER"),
+                "dominio");
+    }
+
+    @Test
+    @DisplayName("CA-04 / RN-04: un correo ya registrado se rechaza con rol USER y con rol ADMIN")
+    void createRejectsDuplicateEmail() throws Exception {
+        assertCreateRejected(createRequest("laura.perez@icesi.edu.co", "Otra Laura", "Clave12345", "Clave12345", "USER"),
+                "ya se encuentra registrado");
+        assertCreateRejected(createRequest("LAURA.PEREZ@icesi.edu.co", "Otra Laura", "Clave12345", "Clave12345", "ADMIN"),
+                "ya se encuentra registrado");
+    }
+
+    @Test
+    @DisplayName("CA-04 / RN-04: un nombre vacío o de más de 150 caracteres se rechaza")
+    void createRejectsInvalidName() throws Exception {
+        assertCreateRejected(createRequest("sin.nombre@icesi.edu.co", "   ", "Clave12345", "Clave12345", "USER"),
+                "nombre completo es obligatorio");
+        assertCreateRejected(createRequest("largo.nombre@icesi.edu.co", "x".repeat(151), "Clave12345", "Clave12345", "USER"),
+                "150 caracteres");
+    }
+
+    @Test
+    @DisplayName("CA-04 / RN-05: una contraseña que incumple la política se rechaza")
+    void createRejectsWeakPassword() throws Exception {
+        assertCreateRejected(createRequest("debil@icesi.edu.co", "Clave Debil", "abc", "abc", "USER"), "contrasena");
+        assertCreateRejected(createRequest("debil.admin@icesi.edu.co", "Clave Debil", "sinnumeros", "sinnumeros", "ADMIN"),
+                "contrasena");
+    }
+
+    @Test
+    @DisplayName("CA-04 / RN-05: una confirmación distinta de la contraseña se rechaza")
+    void createRejectsPasswordMismatch() throws Exception {
+        assertCreateRejected(createRequest("distinta@icesi.edu.co", "Distinta", "Clave12345", "Otra12345", "USER"),
+                "Las contraseñas no coinciden.");
+    }
+
+    @Test
+    @DisplayName("CA-05: un rol inicial distinto de USER o ADMIN se rechaza")
+    void createRejectsUnknownRole() throws Exception {
+        assertCreateRejected(createRequest("rol.raro@icesi.edu.co", "Rol Raro", "Clave12345", "Clave12345", "AUDITOR"),
+                "USER o ADMIN");
+    }
+
+    @Test
+    @DisplayName("CA-06 / RN-01: sin USER_WRITE o con rol USER no se abre el formulario ni se crea nada")
+    void createRequiresUserWrite() throws Exception {
+        long before = accountRepository.count();
+        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
+        RequestPostProcessor plainUser = TestSecurityUsers.asUser(2L, "USER", "FINANCE_READ");
+
+        mockMvc.perform(get(NEW_FORM).with(readOnly)).andExpect(status().isForbidden());
+        mockMvc.perform(get(NEW_FORM).with(plainUser)).andExpect(status().isForbidden());
+        mockMvc.perform(createRequest("sin.permiso@icesi.edu.co", "Sin Permiso", "Clave12345", "Clave12345", "USER")
+                .with(readOnly)).andExpect(status().isForbidden());
+        mockMvc.perform(createRequest("rol.usuario@icesi.edu.co", "Rol Usuario", "Clave12345", "Clave12345", "ADMIN")
+                .with(plainUser)).andExpect(status().isForbidden());
+
+        assertEquals(before, accountRepository.count());
+    }
+
+    @Test
+    @DisplayName("RN-10: crear sin token CSRF es rechazado y no crea nada")
+    void createWithoutCsrfIsRejected() throws Exception {
+        long before = accountRepository.count();
+
+        mockMvc.perform(post(USERS).with(admin)
+                        .param("email", "sin.csrf@icesi.edu.co").param("fullName", "Sin Csrf")
+                        .param("password", "Clave12345").param("confirmPassword", "Clave12345").param("roleName", "USER"))
+                .andExpect(status().isForbidden());
+
+        assertEquals(before, accountRepository.count());
     }
 }
