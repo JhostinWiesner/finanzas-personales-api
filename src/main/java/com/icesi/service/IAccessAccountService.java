@@ -38,6 +38,12 @@ public interface IAccessAccountService {
 
     void changePassword(Long id, String oldPassword, String newPassword);
 
+    /**
+     * Restablece la contrasena de la cuenta sin pedir la anterior (RF7). Aplica la politica de contrasenas, acepta una
+     * igual a la actual y no revisa el estado de la cuenta. Quien la invoca decide si el solicitante puede hacerlo.
+     */
+    void resetPassword(Long id, String newPassword);
+
     void activateAccount(Long id);
 
     void deactivateAccount(Long id);

@@ -267,6 +267,14 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     }
 
     @Override
+    public void resetPassword(Long id, String newPassword) {
+        AccessAccount account = findById(id);
+        PasswordPolicy.validatePasswordStrength(newPassword);
+        account.setPasswordHash(passwordEncoder.encode(newPassword));
+        accessAccountRepository.save(account);
+    }
+
+    @Override
     public void activateAccount(Long id) {
         AccessAccount account = findById(id);
         account.setStatus('A');

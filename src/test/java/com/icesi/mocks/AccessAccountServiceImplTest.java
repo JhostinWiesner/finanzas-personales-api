@@ -1109,4 +1109,84 @@ class AccessAccountServiceImplTest {
             verify(builder, never()).equal(any(Expression.class), any(Object.class));
         }
     }
+
+    @Nested
+    @DisplayName("Restablecimiento de contraseña por un administrador (RF7)")
+    class ResetPasswordTests {
+
+        @Test
+        @DisplayName("CA-22: guarda el hash de la nueva contraseña sin pedir ni comparar la anterior")
+        void resetsPasswordWithoutOldOne() {
+            baseAccount.setPasswordHash("hash-old");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.encode("NuevaClave123")).thenReturn("hash-new");
+
+            service.resetPassword(100L, "NuevaClave123");
+
+            assertEquals("hash-new", baseAccount.getPasswordHash());
+            verify(accessAccountRepository).save(baseAccount);
+            verify(passwordEncoder, never()).matches(any(), any());
+        }
+
+        @Test
+        @DisplayName("C-02: acepta una contraseña igual a la actual")
+        void acceptsSamePassword() {
+            baseAccount.setPasswordHash("hash-same");
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.encode("MismaClave123")).thenReturn("hash-same");
+
+            service.resetPassword(100L, "MismaClave123");
+
+            verify(accessAccountRepository).save(baseAccount);
+            verify(passwordEncoder, never()).matches(any(), any());
+        }
+
+        @Test
+        @DisplayName("C-02: acepta restablecer una cuenta inactiva y no cambia su estado")
+        void acceptsInactiveAccount() {
+            baseAccount.setStatus('I');
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+            when(passwordEncoder.encode("NuevaClave123")).thenReturn("hash-new");
+
+            service.resetPassword(100L, "NuevaClave123");
+
+            assertEquals("hash-new", baseAccount.getPasswordHash());
+            assertEquals('I', baseAccount.getStatus());
+            verify(accessAccountRepository).save(baseAccount);
+        }
+
+        @Test
+        @DisplayName("CA-23 / RN-05: una contraseña débil, nula o en blanco se rechaza y no se guarda")
+        void rejectsWeakPasswords() {
+            when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
+
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "corta1A"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "sinmayusculas123"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "SINMINUSCULAS123"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "SinNumeroAlguno"));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, null));
+            assertThrows(ValidationException.class, () -> service.resetPassword(100L, "        "));
+
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+            verify(passwordEncoder, never()).encode(any());
+        }
+
+        @Test
+        @DisplayName("CA-26: un id inexistente lanza EntityNotFoundException y no guarda")
+        void unknownAccount() {
+            when(accessAccountRepository.findById(999L)).thenReturn(Optional.empty());
+
+            assertThrows(EntityNotFoundException.class, () -> service.resetPassword(999L, "NuevaClave123"));
+
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
+        }
+
+        @Test
+        @DisplayName("CA-26: un id nulo lanza ValidationException")
+        void nullId() {
+            assertThrows(ValidationException.class, () -> service.resetPassword(null, "NuevaClave123"));
+
+            verifyNoInteractions(passwordEncoder);
+        }
+    }
 }
