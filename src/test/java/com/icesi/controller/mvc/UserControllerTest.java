@@ -27,6 +27,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -479,5 +481,168 @@ class UserControllerTest {
                 .andExpect(status().isForbidden());
 
         assertEquals(before, accountRepository.count());
+    }
+
+    // ---------- HU-03: editar nombre, correo y foto ----------
+
+    private MockHttpServletRequestBuilder updateRequest(Long id, String fullName, String email, String photo) {
+        return post(USERS + "/" + id).with(admin).with(csrf())
+                .header("Referer", "http://localhost" + USERS + "/" + id + "/edit")
+                .param("fullName", fullName).param("email", email).param("photo", photo);
+    }
+
+    private void assertUpdateRejected(Long id, MockHttpServletRequestBuilder request, String messagePart)
+            throws Exception {
+        mockMvc.perform(request)
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/" + id + "/edit"))
+                .andExpect(flash().attribute("errorMessage", containsString(messagePart)));
+    }
+
+    @Test
+    @DisplayName("CA-15: el formulario de edición trae los valores actuales y no marca el correo como solo lectura")
+    void editFormShowsCurrentValues() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        MvcResult result = mockMvc.perform(get(USERS + "/" + id + "/edit").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(view().name("usuarios/update"))
+                .andExpect(model().attribute("isSelf", false))
+                .andExpect(model().attribute("form", hasProperty("fullName", is("Laura Pérez"))))
+                .andExpect(content().string(containsString("value=\"laura.perez@icesi.edu.co\"")))
+                .andExpect(content().string(containsString("value=\"https://example.com/avatars/laura.png\"")))
+                .andReturn();
+
+        assertFalse(result.getResponse().getContentAsString().contains("readonly"));
+    }
+
+    @Test
+    @DisplayName("CA-37: en la propia cuenta el correo aparece de solo lectura")
+    void editFormOwnAccountEmailIsReadOnly() throws Exception {
+        mockMvc.perform(get(USERS + "/" + ADMIN_ID + "/edit").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("isSelf", true))
+                .andExpect(content().string(containsString("readonly")));
+    }
+
+    @Test
+    @DisplayName("CA-16: editar con datos válidos guarda nombre, correo y foto y vuelve al detalle")
+    void updateSavesFields() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(updateRequest(id, "  Laura P. Gómez ", "Laura.Gomez@u.icesi.edu.co", " https://example.com/nueva.png "))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/" + id))
+                .andExpect(flash().attribute("successMessage", "Cuenta actualizada"));
+
+        AccessAccount updated = accountRepository.findById(id).orElseThrow();
+        assertEquals("Laura P. Gómez", updated.getFullName());
+        assertEquals("laura.gomez@u.icesi.edu.co", updated.getEmail());
+        assertEquals("https://example.com/nueva.png", updated.getPhoto());
+    }
+
+    @Test
+    @DisplayName("CA-17 / RN-04: un correo fuera de dominio o ya usado por otra cuenta se rechaza y nada cambia")
+    void updateRejectsInvalidOrDuplicateEmail() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "laura@gmail.com", ""), "dominio");
+        assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "mateo.rios@icesi.edu.co", ""), "ya se encuentra en uso");
+
+        AccessAccount unchanged = accountRepository.findById(id).orElseThrow();
+        assertEquals("laura.perez@icesi.edu.co", unchanged.getEmail());
+        assertEquals("Laura Pérez", unchanged.getFullName());
+    }
+
+    @Test
+    @DisplayName("CA-18: el mismo correo con otras mayúsculas no cuenta como duplicado y se guarda")
+    void updateKeepsSameEmailIgnoringCase() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(updateRequest(id, "Laura Renombrada", "LAURA.PEREZ@icesi.edu.co", ""))
+                .andExpect(redirectedUrl(USERS + "/" + id))
+                .andExpect(flash().attribute("successMessage", "Cuenta actualizada"));
+
+        AccessAccount updated = accountRepository.findById(id).orElseThrow();
+        assertEquals("Laura Renombrada", updated.getFullName());
+        assertEquals("laura.perez@icesi.edu.co", updated.getEmail());
+    }
+
+    @Test
+    @DisplayName("CA-19: un nombre vacío o de más de 150 caracteres se rechaza y los datos no cambian")
+    void updateRejectsInvalidName() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        assertUpdateRejected(id, updateRequest(id, "   ", "laura.perez@icesi.edu.co", ""), "nombre completo es obligatorio");
+        assertUpdateRejected(id, updateRequest(id, "x".repeat(151), "laura.perez@icesi.edu.co", ""), "150 caracteres");
+
+        assertEquals("Laura Pérez", accountRepository.findById(id).orElseThrow().getFullName());
+    }
+
+    @Test
+    @DisplayName("CA-38: una foto vacía no cambia la foto actual; una de más de 1024 caracteres se rechaza")
+    void updatePhotoRules() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(updateRequest(id, "Laura Pérez", "laura.perez@icesi.edu.co", "   "))
+                .andExpect(redirectedUrl(USERS + "/" + id));
+        assertEquals("https://example.com/avatars/laura.png", accountRepository.findById(id).orElseThrow().getPhoto());
+
+        assertUpdateRejected(id, updateRequest(id, "Laura Pérez", "laura.perez@icesi.edu.co", "h".repeat(1025)), "1024 caracteres");
+        assertEquals("https://example.com/avatars/laura.png", accountRepository.findById(id).orElseThrow().getPhoto());
+    }
+
+    @Test
+    @DisplayName("CA-20: un id inexistente vuelve a la página anterior con «Recurso no encontrado»")
+    void updateUnknownAccount() throws Exception {
+        mockMvc.perform(updateRequest(999999L, "Alguien", "alguien@icesi.edu.co", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/999999/edit"))
+                .andExpect(flash().attribute("errorMessage", "Recurso no encontrado"));
+
+        mockMvc.perform(get(USERS + "/999999/edit").with(admin))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS))
+                .andExpect(flash().attribute("errorMessage", "Recurso no encontrado"));
+    }
+
+    @Test
+    @DisplayName("CA-37 / C-03: en la propia cuenta cambian nombre y foto, pero un correo enviado se ignora")
+    void updateOwnAccountIgnoresEmail() throws Exception {
+        mockMvc.perform(updateRequest(ADMIN_ID, "Carlos G. Gómez", "otro.correo@icesi.edu.co", "https://example.com/yo.png"))
+                .andExpect(redirectedUrl(USERS + "/" + ADMIN_ID))
+                .andExpect(flash().attribute("successMessage", "Cuenta actualizada"));
+
+        AccessAccount updated = accountRepository.findById(ADMIN_ID).orElseThrow();
+        assertEquals("Carlos G. Gómez", updated.getFullName());
+        assertEquals("https://example.com/yo.png", updated.getPhoto());
+        assertEquals("admin.sistema@icesi.edu.co", updated.getEmail());
+    }
+
+    @Test
+    @DisplayName("CA-21 / RN-01: sin USER_WRITE no se abre ni se envía la edición; sin CSRF tampoco")
+    void updateRequiresUserWriteAndCsrf() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
+
+        mockMvc.perform(get(USERS + "/" + id + "/edit").with(readOnly)).andExpect(status().isForbidden());
+        mockMvc.perform(updateRequest(id, "Intruso", "laura.perez@icesi.edu.co", "").with(readOnly))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(USERS + "/" + id).with(admin)
+                        .param("fullName", "Sin Csrf").param("email", "laura.perez@icesi.edu.co"))
+                .andExpect(status().isForbidden());
+
+        assertEquals("Laura Pérez", accountRepository.findById(id).orElseThrow().getFullName());
+    }
+
+    @Test
+    @DisplayName("HU-03: el detalle sigue respondiendo y ofrece el botón «Editar datos»")
+    void detailOffersEditButton() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(get(USERS + "/" + id).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(view().name("usuarios/edit"))
+                .andExpect(content().string(containsString(USERS + "/" + id + "/edit")));
     }
 }

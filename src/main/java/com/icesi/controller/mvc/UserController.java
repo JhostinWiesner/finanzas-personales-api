@@ -1,6 +1,7 @@
 package com.icesi.controller.mvc;
 
 import com.icesi.dto.AccountCreateForm;
+import com.icesi.dto.AccountEditForm;
 import com.icesi.dto.UserListFilter;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
@@ -37,6 +38,7 @@ public class UserController {
     private static final String USER_ROLE = "USER";
     private static final int MAX_NAME_LENGTH = 150;
     private static final int MAX_EMAIL_LENGTH = 150;
+    private static final int MAX_PHOTO_LENGTH = 1024;
 
     private final IAccessAccountService accessAccountService;
     private final IRoleService roleService;
@@ -106,6 +108,45 @@ public class UserController {
         model.addAttribute("usuario", account);
         model.addAttribute("availableRoles", availableRoles);
         return "usuarios/edit";
+    }
+
+    @GetMapping("/{id}/edit")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
+    public String editForm(@PathVariable Long id, @AuthenticationPrincipal SecurityUser currentUser, Model model) {
+        AccessAccount account = accessAccountService.findById(id);
+        AccountEditForm form = new AccountEditForm();
+        form.setFullName(account.getFullName());
+        form.setEmail(account.getEmail());
+        form.setPhoto(account.getPhoto());
+        model.addAttribute("form", form);
+        model.addAttribute("usuario", account);
+        model.addAttribute("isSelf", isCurrentUser(id, currentUser));
+        return "usuarios/update";
+    }
+
+    @PostMapping("/{id}")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
+    public String update(@PathVariable Long id, @ModelAttribute("form") AccountEditForm form,
+                         @AuthenticationPrincipal SecurityUser currentUser, RedirectAttributes redirectAttributes) {
+        if (form.getFullName() == null || form.getFullName().trim().isEmpty()) {
+            throw new ValidationException("El nombre completo es obligatorio.");
+        }
+        requireNameAndEmailLength(form.getFullName(), form.getEmail());
+        String photo = form.getPhoto() == null ? "" : form.getPhoto().trim();
+        if (photo.length() > MAX_PHOTO_LENGTH) {
+            throw new ValidationException("La foto no puede superar " + MAX_PHOTO_LENGTH + " caracteres.");
+        }
+
+        AccessAccount details = AccessAccount.builder()
+                .fullName(form.getFullName())
+                // En la propia cuenta el correo no cambia (es el que usa la sesion): updateAccount ignora el nulo.
+                .email(isCurrentUser(id, currentUser) ? null : form.getEmail())
+                // Foto vacia = no cambiar (updateAccount ignora el nulo).
+                .photo(photo.isEmpty() ? null : photo)
+                .build();
+        accessAccountService.updateAccount(id, details);
+        redirectAttributes.addFlashAttribute("successMessage", "Cuenta actualizada");
+        return "redirect:/mvc/admin/users/" + id;
     }
 
     @PostMapping("/{id}/roles")
