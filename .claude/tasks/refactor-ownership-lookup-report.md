@@ -1,0 +1,61 @@
+# Informe de implementación: Búsqueda de «propio / visible» e «id positivo» en un solo lugar
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `refactor-ownership-lookup` |
+| Rama | `feature/refactor-ownership-lookup` |
+| Fecha de inicio | 2026-11-24 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `EntityNotFoundException`, `ValidationException` | `exception/` | 404 y 400 con los mensajes actuales |
+| `IFinancialAccountRepository.findByIdAndAccessAccount_Id`, `ICategoryRepository.findVisibleById` | `repository/` | Las dos consultas que hoy repiten las copias; sin consultas nuevas |
+| Patrón de utilidad estática con constructor que lanza `UnsupportedOperationException` | `util/PasswordPolicy`, `TextPolicy` | Forma de `IdPolicy` |
+| Patrón de `@Component` de apoyo con dependencias por constructor | `util/BusinessClock` | Referencia para `OwnershipLookup` |
+| Construcción del servicio a mano en las pruebas | `TransactionServiceImplTest` (fábrica ~línea 771), `BudgetServiceImplTest` (`atMonthEnd`) | Preparación de las pruebas con `OwnershipLookup` |
+| Inventario de copias de la spec (§3) | `.claude/specs/refactor-ownership-lookup.md` | Dónde reemplazar |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `BalanceServiceImpl`, `FinancialAccountServiceImpl`, `CategoryServiceImpl` | `service/impl/` | Usar `OwnershipLookup` (T06) |
+| `TransactionServiceImpl`, `RecurringTransactionServiceImpl` | `service/impl/` | Ídem; salen `financialAccountRepository` y `categoryRepository` del constructor (T07) |
+| `BudgetServiceImpl` | `service/impl/` | Ídem; sale `categoryRepository` del constructor (T08) |
+| `DebtServiceImpl`, `DebtPaymentServiceImpl` | `service/impl/` | `IdPolicy` (T04) |
+| `SavingsPlanServiceImpl`, `PlanParticipantServiceImpl`, `PlanContributionServiceImpl` | `service/impl/` | `IdPolicy` con el texto unificado (T05) |
+| Pruebas de esos servicios y los `@Import` de `TransactionFindAllFiltersTest` y `BudgetFindAllFiltersTest` | `src/test/` | Solo preparación |
+| `architecture.md`, `conventions.md` | `.claude/memory/` | T09 |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| `IdPolicy` y `IdPolicyTest` | Cinco `validateId` privados con dos mensajes distintos; ninguna utilidad compartida |
+| `OwnershipLookup` y `OwnershipLookupTest` | Ocho copias (4 de cuenta propia y 4 de categoría visible) repartidas en 7 servicios |
+
+### Contradicciones entre el código y la memoria
+
+- Ninguna. El inventario de la spec coincide con el código (se volvió a comprobar con `grep` al empezar).
+- La skill nombra la rama `feature/rest-<feature>`; el plan fija `feature/refactor-ownership-lookup` por no ser una feature REST.
+
+### Impacto en el plan
+
+- Ninguno.
+
+## 2. Línea base (antes del primer cambio, `develop` + documentos sin commitear)
+
+| Verificación | Resultado |
+|--------------|-----------|
+| `./mvnw clean verify` | OK: 1990 pruebas (casos en los XML de Surefire), 0 fallos |
+| Newman completo (`npx newman@6`, `dev`, base recién iniciada) | 371 requests, 371 scripts de prueba, 267 scripts previos, 944 aserciones, 0 fallos |
+
+## 3. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
+| T01 | _(pendiente de hash)_ | `.claude/tasks/refactor-ownership-lookup-report.md`, spec, plan, tareas y `AGENTS.md` | — | Ninguna |

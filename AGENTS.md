@@ -95,7 +95,7 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
 | `refactor-business-clock` | [spec](.claude/specs/refactor-business-clock.md) | [plan](.claude/plan/refactor-business-clock.md) | [tareas](.claude/tasks/refactor-business-clock.md) | Implementado: T01–T09 verificados (1873 pruebas en verde con `clean verify`; Newman completo: 371 requests, 944 aserciones, 0 fallos). Cierre de entrega pendiente (`BusinessClock` + bean `Clock`; 8 servicios migran). |
-| `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify` (coordinar con `review-transactions-budgets` y `review-debts-savings`). |
+| `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | [plan](.claude/plan/refactor-ownership-lookup.md) | [tareas](.claude/tasks/refactor-ownership-lookup.md) | Spec `Clarificada` (4 decisiones, 17 CA; único cambio de texto: el mensaje de «id positivo» en M6); plan `Aprobado`; tareas en `Pendiente` (10 tareas). |
 | `refactor-test-contexts` | [spec](.claude/specs/refactor-test-contexts.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify`. |
 
 ### MVC — Jhostin
