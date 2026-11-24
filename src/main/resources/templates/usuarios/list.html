@@ -10,11 +10,43 @@
 
     <div class="page-header">
         <h1>Gestión de usuarios</h1>
+        <a sec:authorize="hasAuthority('USER_WRITE')" class="btn btn-primary btn-sm"
+           th:href="@{/mvc/admin/users/new}"><i class="bi bi-plus-lg me-1"></i>Nueva cuenta</a>
     </div>
+
+    <form th:action="@{/mvc/admin/users}" method="get" class="card app-card mb-3">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="q" class="form-label small mb-1">Buscar por nombre o correo</label>
+                <input type="search" id="q" name="q" class="form-control" maxlength="100"
+                       th:value="${filter.q}" placeholder="Nombre o correo">
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <label for="roleName" class="form-label small mb-1">Rol</label>
+                <select id="roleName" name="roleName" class="form-select">
+                    <option value="">Todos</option>
+                    <option th:each="role : ${roles}" th:value="${role.name}" th:text="${role.name}"
+                            th:selected="${role.name == filter.roleName}"></option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label for="status" class="form-label small mb-1">Estado</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="A" th:selected="${filter.status == 'A'}">Activo</option>
+                    <option value="I" th:selected="${filter.status == 'I'}">Inactivo</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+                <a class="btn btn-outline-secondary" th:href="@{/mvc/admin/users}">Limpiar</a>
+            </div>
+        </div>
+    </form>
 
     <div class="card app-card">
         <div class="card-body">
-            <p class="text-body-secondary mb-0" th:if="${usuarios.empty}">Sin usuarios</p>
+            <p class="text-body-secondary mb-0" th:if="${usuarios.empty}">Sin usuarios que coincidan</p>
 
             <div class="table-responsive" th:unless="${usuarios.empty}">
                 <table class="table table-hover align-middle mb-0">
@@ -72,12 +104,12 @@
 
     <nav class="d-flex justify-content-between align-items-center mt-3" th:unless="${usuarios.empty}">
         <a class="btn btn-outline-secondary btn-sm" th:if="${usuarios.hasPrevious()}"
-           th:href="@{/mvc/admin/users(page=${usuarios.number - 1})}">Anterior</a>
+           th:href="@{/mvc/admin/users(page=${usuarios.number - 1}, q=${filter.q ?: ''}, roleName=${filter.roleName ?: ''}, status=${filter.status ?: ''})}">Anterior</a>
         <span th:unless="${usuarios.hasPrevious()}"></span>
         <span class="small text-body-secondary"
               th:text="'Página ' + ${usuarios.number + 1} + ' de ' + ${usuarios.totalPages}"></span>
         <a class="btn btn-outline-secondary btn-sm" th:if="${usuarios.hasNext()}"
-           th:href="@{/mvc/admin/users(page=${usuarios.number + 1})}">Siguiente</a>
+           th:href="@{/mvc/admin/users(page=${usuarios.number + 1}, q=${filter.q ?: ''}, roleName=${filter.roleName ?: ''}, status=${filter.status ?: ''})}">Siguiente</a>
         <span th:unless="${usuarios.hasNext()}"></span>
     </nav>
 </main>

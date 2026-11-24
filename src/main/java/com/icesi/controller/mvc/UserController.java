@@ -1,16 +1,19 @@
 package com.icesi.controller.mvc;
 
+import com.icesi.dto.UserListFilter;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IAccessAccountService;
 import com.icesi.service.IRoleService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,9 +35,20 @@ public class UserController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('USER_READ')")
-    public String list(@RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("usuarios", accessAccountService.findAll(PageRequest.of(page, PAGE_SIZE)));
+    public String list(@ModelAttribute("filter") UserListFilter filter, Model model) {
+        Page<AccessAccount> result = search(filter, Math.max(0, filter.getPage()));
+        if (result.getTotalPages() > 0 && result.getNumber() >= result.getTotalPages()) {
+            result = search(filter, result.getTotalPages() - 1);
+        }
+        filter.setPage(result.getNumber());
+        model.addAttribute("usuarios", result);
+        model.addAttribute("roles", roleService.getAll());
         return "usuarios/list";
+    }
+
+    private Page<AccessAccount> search(UserListFilter filter, int page) {
+        return accessAccountService.search(filter.getQ(), filter.getRoleName(), filter.getStatus(),
+                PageRequest.of(page, PAGE_SIZE));
     }
 
     @GetMapping("/{id}")
