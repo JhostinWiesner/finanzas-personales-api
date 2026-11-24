@@ -15,7 +15,7 @@ Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferen
 
 - [x] T01 — `CorsConfig`, propiedad `app.cors.allowed-origins` y su prueba unitaria
 - [x] T02 — Activar CORS en la cadena `@Order(1)` y prueba de integración
-- [ ] T03 — Prueba de la propiedad con orígenes configurados
+- [x] T03 — Prueba de la propiedad con orígenes configurados
 - [ ] T04 — Documentación: `architecture.md` y README [P]
 - [ ] T05 — Verificación final
 
