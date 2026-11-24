@@ -20,7 +20,7 @@ Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferen
 - [x] T05 — Activar, desactivar y eliminar vuelven con los filtros (M8–M11)
 - [x] T06 — Crear cuenta USER o ADMIN (M2, M3)
 - [x] T07 — Editar nombre, correo y foto (M4, M5)
-- [ ] T08 — Restablecer la contraseña de otra cuenta (M6, M7)
+- [x] T08 — Restablecer la contraseña de otra cuenta (M6, M7)
 - [ ] T09 — Verificación final
 
 Orden: T01, T02 y T03 son independientes entre sí (tocan archivos distintos). T04 necesita T02 y T05 necesita T04 (comparten `UserController`, `list.html` y `UserControllerTest`). T06, T07 y T08 se hacen en orden porque modifican los mismos archivos del controlador y de la prueba; T08 necesita T03. T01 debe estar antes de T09, y conviene antes de T05 para probar el regreso con filtros de punta a punta.
@@ -241,7 +241,7 @@ Orden: T01, T02 y T03 son independientes entre sí (tocan archivos distintos). T
 
 - `PasswordResetForm` (`@Data`: `newPassword`, `confirmPassword`).
 - `GET /{id}/password` (`USER_WRITE`): si `{id}` es la cuenta propia → flash `errorMessage` ("Para cambiar tu propia contraseña usa el cambio de contraseña propio.") y `redirect:/mvc/admin/users/{id}`; si no, `findById` y vista `usuarios/reset-password`.
-- `POST /{id}/password` (`USER_WRITE`): propia cuenta → mismo error y redirect; contraseñas distintas → `ValidationException("Las contraseñas no coinciden.")`; si todo está bien, `resetPassword(id, newPassword)`. Éxito: `successMessage` sin la contraseña y `redirect:/mvc/admin/users/{id}`. Los errores los atiende el manejador (vuelve a `/{id}/password`). Nunca se registra ni se devuelve la contraseña.
+- `POST /{id}/password/reset` (`USER_WRITE`): propia cuenta → mismo error y redirect; contraseñas distintas → `ValidationException("Las contraseñas no coinciden.")`; si todo está bien, `resetPassword(id, newPassword)`. Éxito: `successMessage` sin la contraseña y `redirect:/mvc/admin/users/{id}`. Los errores los atiende el manejador (vuelve a `/{id}/password`). Nunca se registra ni se devuelve la contraseña.
 - `reset-password.html`: layout común, `th:action`, dos campos `type="password"` (nueva y confirmación), texto de ayuda de la política, enlace "Cancelar".
 - `edit.html` (detalle): botón "Restablecer contraseña" (`sec:authorize="hasAuthority('USER_WRITE')"`) visible solo si `isSelf` es falso (agregar `isSelf` al modelo de `detail`).
 - Pruebas (casos del plan): `GET` de otra cuenta (200) y de la propia (302 con `errorMessage`); `POST` válido (flash de éxito sin la contraseña; `passwordEncoder.matches(nueva, hash)` verdadero y falso con la anterior; también en cuenta inactiva); contraseña débil, confirmación distinta, propia cuenta e id inexistente (error y hash intacto); sin `USER_WRITE` y sin CSRF.

@@ -2,6 +2,7 @@ package com.icesi.controller.mvc;
 
 import com.icesi.dto.AccountCreateForm;
 import com.icesi.dto.AccountEditForm;
+import com.icesi.dto.PasswordResetForm;
 import com.icesi.dto.UserListFilter;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
@@ -39,6 +40,8 @@ public class UserController {
     private static final int MAX_NAME_LENGTH = 150;
     private static final int MAX_EMAIL_LENGTH = 150;
     private static final int MAX_PHOTO_LENGTH = 1024;
+    private static final String OWN_PASSWORD_MESSAGE =
+            "Para cambiar tu propia contraseña usa el cambio de contraseña propio.";
 
     private final IAccessAccountService accessAccountService;
     private final IRoleService roleService;
@@ -100,12 +103,13 @@ public class UserController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('USER_READ')")
-    public String detail(@PathVariable Long id, Model model) {
+    public String detail(@PathVariable Long id, @AuthenticationPrincipal SecurityUser currentUser, Model model) {
         AccessAccount account = accessAccountService.findById(id);
         List<Role> availableRoles = roleService.getAll().stream()
                 .filter(role -> !account.getRoles().contains(role))
                 .toList();
         model.addAttribute("usuario", account);
+        model.addAttribute("isSelf", isCurrentUser(id, currentUser));
         model.addAttribute("availableRoles", availableRoles);
         return "usuarios/edit";
     }
@@ -146,6 +150,38 @@ public class UserController {
                 .build();
         accessAccountService.updateAccount(id, details);
         redirectAttributes.addFlashAttribute("successMessage", "Cuenta actualizada");
+        return "redirect:/mvc/admin/users/" + id;
+    }
+
+    @GetMapping("/{id}/password")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
+    public String resetPasswordForm(@PathVariable Long id, @AuthenticationPrincipal SecurityUser currentUser,
+                                    Model model, RedirectAttributes redirectAttributes) {
+        if (isCurrentUser(id, currentUser)) {
+            redirectAttributes.addFlashAttribute("errorMessage", OWN_PASSWORD_MESSAGE);
+            return "redirect:/mvc/admin/users/" + id;
+        }
+        model.addAttribute("usuario", accessAccountService.findById(id));
+        model.addAttribute("form", new PasswordResetForm());
+        return "usuarios/reset-password";
+    }
+
+    @PostMapping("/{id}/password/reset")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
+    public String resetPassword(@PathVariable Long id, @ModelAttribute("form") PasswordResetForm form,
+                                @AuthenticationPrincipal SecurityUser currentUser,
+                                RedirectAttributes redirectAttributes) {
+        if (isCurrentUser(id, currentUser)) {
+            redirectAttributes.addFlashAttribute("errorMessage", OWN_PASSWORD_MESSAGE);
+            return "redirect:/mvc/admin/users/" + id;
+        }
+        AccessAccount account = accessAccountService.findById(id);
+        if (!Objects.equals(form.getNewPassword(), form.getConfirmPassword())) {
+            throw new ValidationException("Las contraseñas no coinciden.");
+        }
+        accessAccountService.resetPassword(id, form.getNewPassword());
+        redirectAttributes.addFlashAttribute("successMessage",
+                "Contraseña restablecida para " + account.getEmail() + ".");
         return "redirect:/mvc/admin/users/" + id;
     }
 

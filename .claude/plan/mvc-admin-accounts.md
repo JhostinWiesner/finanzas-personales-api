@@ -18,11 +18,11 @@ Se amplía `UserController` (MVC, `/mvc/admin/users`) con crear, editar y restab
 | HU-01 Crear | `GET /new`, `POST /` | `registerStudentOrStaff`, `createAdminAccount`; `AccountCreateForm` |
 | HU-02 Buscar y filtrar | `GET /` (ya existe, se amplía) | `search` (nuevo); `UserListFilter` |
 | HU-03 Editar | `GET /{id}/edit`, `POST /{id}` | `findById`, `updateAccount`; `AccountEditForm` |
-| HU-04 Restablecer | `GET /{id}/password`, `POST /{id}/password` | `findById`, `resetPassword` (nuevo); `PasswordResetForm` |
+| HU-04 Restablecer | `GET /{id}/password`, `POST /{id}/password/reset` | `findById`, `resetPassword` (nuevo); `PasswordResetForm` |
 | HU-05 Autoprotecciones | `POST /{id}/deactivate`, `/{id}/delete`, `/{id}/roles/{roleName}/remove` (existentes) | sin cambios de lógica |
 | HU-06 Query string del Referer | — (todos los handlers) | `MvcExceptionHandler.redirectToPreviousPage` |
 
-Rutas relativas a `/mvc/admin/users`. Siguen la convención de `RoleController` (`GET /new` + `POST /`, `GET /{id}/edit` + `POST /{id}`): el GET del formulario y su POST son URLs distintas por la ruta de cada uno.
+Rutas relativas a `/mvc/admin/users`. Siguen la convención de `RoleController` (`GET /new` + `POST /`, `GET /{id}/edit` + `POST /{id}`): el GET del formulario y su POST son URLs distintas. El restablecimiento usa `GET /{id}/password` + `POST /{id}/password/reset` (no la misma ruta): con la misma URL el manejador tomaría el Referer como la petición que falló y no volvería al formulario (ver RN-11 y §7).
 
 ## 2. Contrato MVC
 
@@ -36,7 +36,7 @@ Base: `/finanzas-personales/mvc/admin/users`. La cadena `@Order(2)` ya exige rol
 | M4 | `GET /{id}/edit` | `USER_WRITE` | — | vista `usuarios/update` con `form`, `usuario`, `isSelf` | 200 | id inexistente → handler: "Recurso no encontrado" |
 | M5 | `POST /{id}` | `USER_WRITE` | `AccountEditForm` | `redirect:/mvc/admin/users/{id}` + `successMessage` | 302 | error → handler → Referer (`/{id}/edit`) |
 | M6 | `GET /{id}/password` | `USER_WRITE` | — | vista `usuarios/reset-password` con `usuario`; si `{id}` es la cuenta propia: `redirect:/mvc/admin/users/{id}` + `errorMessage` | 200 / 302 | id inexistente → handler |
-| M7 | `POST /{id}/password` | `USER_WRITE` | `PasswordResetForm` | `redirect:/mvc/admin/users/{id}` + `successMessage` | 302 | propia cuenta, contraseñas distintas, política → error → handler → Referer (`/{id}/password`) |
+| M7 | `POST /{id}/password/reset` | `USER_WRITE` | `PasswordResetForm` | `redirect:/mvc/admin/users/{id}` + `successMessage` | 302 | propia cuenta, contraseñas distintas, política → error → handler → Referer (`/{id}/password`) |
 | M8–M11 | `GET /{id}`, `POST /{id}/activate`, `/{id}/deactivate`, `/{id}/delete`, `/{id}/roles...` | los actuales | los actuales + (en activate/deactivate/delete) los campos ocultos del filtro | los actuales; activate/deactivate/delete redirigen a `/mvc/admin/users` con `q`, `roleName`, `status`, `page` | 302 | sin cambios |
 
 Decisiones de contrato:
@@ -170,8 +170,8 @@ La regla "no restablecer la propia" y la confirmación viven en el controlador p
 | `POST /{id}` sobre la propia cuenta con otro correo | CA-37 | nombre/foto cambian, el correo no |
 | `POST /{id}` con foto vacía | CA-38 | la foto no cambia |
 | `GET /{id}/password` de otra cuenta; de la propia | CA-25 | 200 vista; 302 con `errorMessage` |
-| `POST /{id}/password` válido | CA-22 | 302, flash éxito sin la contraseña; `passwordEncoder.matches(nueva, hash)` verdadero y falso con la anterior; también en cuenta inactiva |
-| `POST /{id}/password` débil, confirmación distinta, propia cuenta, id inexistente | CA-23, CA-24, CA-25, CA-26 | error; hash intacto |
+| `POST /{id}/password/reset` válido | CA-22 | 302, flash éxito sin la contraseña; `passwordEncoder.matches(nueva, hash)` verdadero y falso con la anterior; también en cuenta inactiva |
+| `POST /{id}/password/reset` débil, confirmación distinta, propia cuenta, id inexistente | CA-23, CA-24, CA-25, CA-26 | error; hash intacto |
 | `POST /{id}/deactivate`, `/delete`, `/roles/ADMIN/remove` sobre la propia cuenta | CA-28, RN-09 | error; la cuenta sigue activa, existente y con ADMIN |
 | las mismas sobre otra cuenta | CA-29 | se ejecutan; redirigen al listado con `q`, `roleName`, `status`, `page` recibidos |
 | autorregistro `POST /mvc/auth/register` | CA-07 | la cuenta tiene solo USER (`AuthControllerRegisterTest` existente cubre la regresión) |

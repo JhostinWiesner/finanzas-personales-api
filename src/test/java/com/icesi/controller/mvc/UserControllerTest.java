@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.Page;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -29,8 +30,10 @@ import java.util.stream.Collectors;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -62,6 +65,8 @@ class UserControllerTest {
     private IRoleRepository roleRepository;
     @Autowired
     private IAcademicProgramRepository academicProgramRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private Role userRole;
 
@@ -644,5 +649,160 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("usuarios/edit"))
                 .andExpect(content().string(containsString(USERS + "/" + id + "/edit")));
+    }
+
+    // ---------- HU-04: restablecer la contraseña de otra cuenta ----------
+
+    private static final String OWN_PASSWORD_ERROR =
+            "Para cambiar tu propia contraseña usa el cambio de contraseña propio.";
+
+    private MockHttpServletRequestBuilder resetRequest(Long id, String newPassword, String confirmPassword) {
+        return post(USERS + "/" + id + "/password/reset").with(admin).with(csrf())
+                .header("Referer", "http://localhost" + USERS + "/" + id + "/password")
+                .param("newPassword", newPassword).param("confirmPassword", confirmPassword);
+    }
+
+    private String hashOf(Long id) {
+        return accountRepository.findById(id).orElseThrow().getPasswordHash();
+    }
+
+    @Test
+    @DisplayName("HU-04: el formulario de restablecimiento de otra cuenta pide nueva contraseña y confirmación")
+    void resetFormShowsFields() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(get(USERS + "/" + id + "/password").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(view().name("usuarios/reset-password"))
+                .andExpect(model().attributeExists("usuario", "form"))
+                .andExpect(content().string(containsString("name=\"newPassword\"")))
+                .andExpect(content().string(containsString("name=\"confirmPassword\"")))
+                .andExpect(content().string(not(containsString("oldPassword"))));
+    }
+
+    @Test
+    @DisplayName("CA-25: el formulario de la propia cuenta redirige al detalle con el aviso")
+    void resetFormOwnAccountRedirects() throws Exception {
+        mockMvc.perform(get(USERS + "/" + ADMIN_ID + "/password").with(admin))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/" + ADMIN_ID))
+                .andExpect(flash().attribute("errorMessage", OWN_PASSWORD_ERROR));
+    }
+
+    @Test
+    @DisplayName("CA-22 / RN-06: restablecer cambia la contraseña sin pedir la anterior y no la revela")
+    void resetChangesPassword() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+        String before = hashOf(id);
+
+        mockMvc.perform(resetRequest(id, "NuevaClave123", "NuevaClave123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/" + id))
+                .andExpect(flash().attribute("successMessage",
+                        "Contraseña restablecida para laura.perez@icesi.edu.co."))
+                .andExpect(flash().attribute("successMessage", not(containsString("NuevaClave123"))));
+
+        String after = hashOf(id);
+        assertNotEquals(before, after);
+        assertTrue(passwordEncoder.matches("NuevaClave123", after));
+        assertFalse(passwordEncoder.matches("password123", after));
+    }
+
+    @Test
+    @DisplayName("C-02: se puede restablecer la contraseña de una cuenta inactiva y sigue inactiva")
+    void resetWorksOnInactiveAccount() throws Exception {
+        Long id = idOf("camilo.inactivo@icesi.edu.co");
+
+        mockMvc.perform(resetRequest(id, "NuevaClave123", "NuevaClave123"))
+                .andExpect(redirectedUrl(USERS + "/" + id))
+                .andExpect(flash().attributeExists("successMessage"));
+
+        AccessAccount account = accountRepository.findById(id).orElseThrow();
+        assertTrue(passwordEncoder.matches("NuevaClave123", account.getPasswordHash()));
+        assertEquals('I', account.getStatus());
+    }
+
+    @Test
+    @DisplayName("CA-23 / RN-05: una contraseña que incumple la política se rechaza y el hash no cambia")
+    void resetRejectsWeakPassword() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+        String before = hashOf(id);
+
+        mockMvc.perform(resetRequest(id, "corta", "corta"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/" + id + "/password"))
+                .andExpect(flash().attribute("errorMessage", containsString("contrasena")));
+
+        assertEquals(before, hashOf(id));
+    }
+
+    @Test
+    @DisplayName("CA-24: una confirmación distinta de la nueva contraseña se rechaza y el hash no cambia")
+    void resetRejectsMismatch() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+        String before = hashOf(id);
+
+        mockMvc.perform(resetRequest(id, "NuevaClave123", "OtraClave123"))
+                .andExpect(redirectedUrl(USERS + "/" + id + "/password"))
+                .andExpect(flash().attribute("errorMessage", "Las contraseñas no coinciden."));
+
+        assertEquals(before, hashOf(id));
+    }
+
+    @Test
+    @DisplayName("CA-25 / RN-06: un admin no restablece su propia contraseña por esta vía")
+    void resetRejectsOwnAccount() throws Exception {
+        String before = hashOf(ADMIN_ID);
+
+        mockMvc.perform(resetRequest(ADMIN_ID, "NuevaClave123", "NuevaClave123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/" + ADMIN_ID))
+                .andExpect(flash().attribute("errorMessage", OWN_PASSWORD_ERROR));
+
+        assertEquals(before, hashOf(ADMIN_ID));
+    }
+
+    @Test
+    @DisplayName("CA-26: un id inexistente vuelve a la página anterior con «Recurso no encontrado»")
+    void resetUnknownAccount() throws Exception {
+        mockMvc.perform(resetRequest(999999L, "NuevaClave123", "NuevaClave123"))
+                .andExpect(redirectedUrl(USERS + "/999999/password"))
+                .andExpect(flash().attribute("errorMessage", "Recurso no encontrado"));
+
+        mockMvc.perform(get(USERS + "/999999/password").with(admin))
+                .andExpect(redirectedUrl(USERS))
+                .andExpect(flash().attribute("errorMessage", "Recurso no encontrado"));
+    }
+
+    @Test
+    @DisplayName("CA-27 / RN-01: sin USER_WRITE no se abre ni se envía el restablecimiento; sin CSRF tampoco")
+    void resetRequiresUserWriteAndCsrf() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+        String before = hashOf(id);
+        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
+
+        mockMvc.perform(get(USERS + "/" + id + "/password").with(readOnly)).andExpect(status().isForbidden());
+        mockMvc.perform(resetRequest(id, "NuevaClave123", "NuevaClave123").with(readOnly))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(USERS + "/" + id + "/password/reset").with(admin)
+                        .param("newPassword", "NuevaClave123").param("confirmPassword", "NuevaClave123"))
+                .andExpect(status().isForbidden());
+
+        assertEquals(before, hashOf(id));
+    }
+
+    @Test
+    @DisplayName("HU-04: el detalle ofrece «Restablecer contraseña» en otra cuenta y no en la propia")
+    void detailOffersResetOnlyForOthers() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(get(USERS + "/" + id).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("isSelf", false))
+                .andExpect(content().string(containsString(USERS + "/" + id + "/password")));
+        mockMvc.perform(get(USERS + "/" + ADMIN_ID).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("isSelf", true))
+                .andExpect(content().string(not(containsString(USERS + "/" + ADMIN_ID + "/password"))));
     }
 }
