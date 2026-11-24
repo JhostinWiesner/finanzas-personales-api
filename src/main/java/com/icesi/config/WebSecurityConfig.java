@@ -3,6 +3,7 @@ package com.icesi.config;
 import com.icesi.security.CustomUserDetailsService;
 import com.icesi.security.IJwtService;
 import com.icesi.security.JwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration
 @EnableMethodSecurity
@@ -23,9 +25,11 @@ public class WebSecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain securityRestFilterChain(HttpSecurity http, IJwtService jwtService,
-            CustomUserDetailsService userDetailsService) throws Exception {
+            CustomUserDetailsService userDetailsService,
+            @Qualifier("restCorsConfigurationSource") CorsConfigurationSource corsSource) throws Exception {
         return http
                 .securityMatcher("/rest/**")
+                .cors(cors -> cors.configurationSource(corsSource))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
