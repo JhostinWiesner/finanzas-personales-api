@@ -1,0 +1,61 @@
+# Informe de implementación: Gestión de cuentas en el MVC (administración)
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `mvc-admin-accounts` |
+| Rama | `feature/mvc-admin-accounts` |
+| Fecha de inicio | 2026-11-24 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `ValidationException`, `ConflictException`, `EntityNotFoundException` | `exception/` | Errores de negocio que atiende `MvcExceptionHandler` (redirige al Referer con flash) |
+| `IAccessAccountService.registerStudentOrStaff`, `createAdminAccount`, `updateAccount`, `findById` | `service/` | Crear cuentas USER/ADMIN, editar nombre/correo/foto y cargar la cuenta |
+| `PasswordPolicy.validatePasswordStrength` | `util/` | Política de contraseña al restablecer |
+| `IRoleService.getAll`, `IAcademicProgramService.findAll`, `ICurrencyService.findAll` | `service/` | Opciones de los selectores de los formularios y del filtro de rol |
+| `IRoleRepository.findByName` | `repository/` | Resolver el rol del filtro en `search` |
+| `Specification` + `JpaSpecificationExecutor` (patrón de `IBudgetRepository`/`BudgetServiceImpl`) | `repository/`, `service/impl/` | Filtros dinámicos paginados |
+| `fragments/layout.html` (`head`, `navbar`, `flash`, `scripts`) | `templates/fragments/` | Todas las plantillas nuevas |
+| Rutas `GET /new` + `POST /`, `GET /{id}/edit` + `POST /{id}` | `RoleController` | Convención de URLs de formularios |
+| Validación de contraseñas iguales con `ValidationException` | `AuthController.register` | Mismo estilo en el controlador |
+| `TestSecurityUsers.asUser`, `csrf()`, patrón `@SpringBootTest @AutoConfigureMockMvc` | `src/test/.../security/`, `AuthControllerRegisterTest` | Pruebas de `UserController` |
+| `@Spy BusinessClock` y estructura `@Nested` | `AccessAccountServiceImplTest` | Nuevas pruebas del servicio |
+| Usuarios semilla `admin.sistema`, `laura.perez`, `mateo.rios`, `camilo.inactivo` | `data.sql` | Pruebas de integración y MVC |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `MvcExceptionHandler.redirectToPreviousPage` | `exception/` | Conservar `getRawQuery()` del Referer (T01) |
+| `IAccessAccountRepository` | `repository/` | Extender `JpaSpecificationExecutor<AccessAccount>` (T02) |
+| `IAccessAccountService` / `AccessAccountServiceImpl` | `service/` | Agregar `search` (T02) y `resetPassword` (T03) |
+| `UserController` | `controller/mvc/` | Listado con filtros, redirects con filtros, crear, editar y restablecer (T04–T08) |
+| `usuarios/list.html`, `usuarios/edit.html` | `templates/` | Filtros, campos ocultos y botones |
+| `MvcExceptionHandlerTest` | `src/test/.../exception/` | Reemplazar la prueba que documentaba la pérdida de la query |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| `UserListFilter`, `AccountCreateForm`, `AccountEditForm`, `PasswordResetForm` | No hay formularios MVC para estas pantallas (solo `RegisterForm`) |
+| `usuarios/create.html`, `update.html`, `reset-password.html` | Pantallas nuevas |
+| `search` | `findByStatus`/`findByRoleName` devuelven `List` sin paginar ni combinar con texto; no tienen otros consumidores en `src/main` pero se conservan (sus pruebas existentes) |
+| `resetPassword` | `changePassword` exige la contraseña anterior |
+| `AccessAccountSearchIntegrationTest`, `UserControllerTest` | No existen pruebas de la búsqueda real ni del `UserController` |
+
+### Contradicciones entre el código y la memoria
+
+- Ninguna. (`architecture.md` y `conventions.md` ya se actualizaron al aprobar el plan.) La skill nombra la rama `feature/rest-<feature>`, pero el plan y las tareas fijan `feature/mvc-admin-accounts` por ser MVC; se usa esta.
+
+### Impacto en el plan
+
+- Ninguno.
+
+## 2. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
+| T01 | pendiente (la persona commitea) | `MvcExceptionHandler.java`, `MvcExceptionHandlerTest.java` | 8 casos nuevos (query conservada, sin query, query codificada, otro host, `//`, misma URL, fuera de contexto, `{` sin codificar); `queryStringIsDropped` reemplazada por `queryStringIsKept`; `./mvnw clean test`: 1793 pruebas, 0 fallos | Ninguna |

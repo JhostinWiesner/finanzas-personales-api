@@ -38,8 +38,9 @@ public class MvcExceptionHandler {
     }
 
     /**
-     * Vuelve a la pagina desde la que se hizo la peticion (cabecera Referer). Usa /mvc/admin/users si no hay Referer,
-     * si apunta a otro host, si es la misma URL que fallo (evita un bucle) o si no es una ruta valida.
+     * Vuelve a la pagina desde la que se hizo la peticion (cabecera Referer), conservando su query string (pagina y
+     * filtros). Usa /mvc/admin/users, sin query string, si no hay Referer, si apunta a otro host, si es la misma URL
+     * que fallo (evita un bucle; se compara solo la ruta) o si no es una ruta valida.
      */
     private String redirectToPreviousPage(HttpServletRequest request) {
         String referer = request.getHeader("Referer");
@@ -59,7 +60,8 @@ public class MvcExceptionHandler {
             if (localPath.startsWith("//")) {
                 return "redirect:" + DEFAULT_PAGE;
             }
-            return "redirect:" + localPath;
+            String rawQuery = uri.getRawQuery();
+            return "redirect:" + localPath + (rawQuery == null ? "" : "?" + rawQuery);
         } catch (IllegalArgumentException e) {
             return "redirect:" + DEFAULT_PAGE;
         }
