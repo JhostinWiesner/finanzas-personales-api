@@ -15,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.Page;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,10 +26,15 @@ import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -185,5 +191,127 @@ class UserControllerTest {
         mockMvc.perform(get(USERS).with(TestSecurityUsers.asUser(2L, "USER", "FINANCE_READ")))
                 .andExpect(status().isForbidden())
                 .andExpect(forwardedUrl("/mvc/auth/access-denied"));
+    }
+
+    // ---------- HU-05 / HU-06: activar, desactivar, eliminar y autoprotecciones ----------
+
+    private static final String FILTERED_LIST = USERS + "?q=ana&roleName=USER&status=A&page=2";
+
+    private Long idOf(String email) {
+        return accountRepository.findByEmail(email).orElseThrow().getId();
+    }
+
+    private MockHttpServletRequestBuilder withFilter(MockHttpServletRequestBuilder request) {
+        return request.with(admin).with(csrf())
+                .param("q", "ana").param("roleName", "USER").param("status", "A").param("page", "2");
+    }
+
+    @Test
+    @DisplayName("CA-28 / RN-09: un admin no puede desactivarse a sí mismo y vuelve al listado con sus filtros")
+    void adminCannotDeactivateSelf() throws Exception {
+        mockMvc.perform(withFilter(post(USERS + "/" + ADMIN_ID + "/deactivate")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(FILTERED_LIST))
+                .andExpect(flash().attribute("errorMessage", "No puedes desactivarte a ti mismo."));
+
+        assertEquals('A', accountRepository.findById(ADMIN_ID).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("CA-28 / RN-09: un admin no puede eliminarse a sí mismo")
+    void adminCannotDeleteSelf() throws Exception {
+        mockMvc.perform(withFilter(post(USERS + "/" + ADMIN_ID + "/delete")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(FILTERED_LIST))
+                .andExpect(flash().attribute("errorMessage", "No puedes eliminarte a ti mismo."));
+
+        assertTrue(accountRepository.existsById(ADMIN_ID));
+    }
+
+    @Test
+    @DisplayName("CA-28 / RN-09: un admin no puede quitarse el rol ADMIN a sí mismo")
+    void adminCannotRemoveOwnAdminRole() throws Exception {
+        mockMvc.perform(post(USERS + "/" + ADMIN_ID + "/roles/ADMIN/remove").with(admin).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS + "/" + ADMIN_ID))
+                .andExpect(flash().attribute("errorMessage", "No puedes quitarte el rol ADMIN a ti mismo."));
+
+        assertTrue(accountRepository.findById(ADMIN_ID).orElseThrow().getRoles().stream()
+                .anyMatch(role -> "ADMIN".equals(role.getName())));
+    }
+
+    @Test
+    @DisplayName("CA-29 / CA-13: desactivar a otra cuenta la desactiva y vuelve al listado con los filtros")
+    void deactivateOtherAccountKeepsFilters() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(withFilter(post(USERS + "/" + id + "/deactivate")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(FILTERED_LIST))
+                .andExpect(flash().attribute("successMessage", "Usuario desactivado"));
+
+        assertEquals('I', accountRepository.findById(id).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("CA-13: activar una cuenta la activa y vuelve al listado con los filtros")
+    void activateKeepsFilters() throws Exception {
+        Long id = idOf("camilo.inactivo@icesi.edu.co");
+
+        mockMvc.perform(withFilter(post(USERS + "/" + id + "/activate")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(FILTERED_LIST))
+                .andExpect(flash().attribute("successMessage", "Usuario activado"));
+
+        assertEquals('A', accountRepository.findById(id).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("CA-29 / CA-13: eliminar a otra cuenta la elimina y vuelve al listado con los filtros")
+    void deleteOtherAccountKeepsFilters() throws Exception {
+        Long id = save("borrar.me@icesi.edu.co", "Borrar Me", 'A').getId();
+
+        mockMvc.perform(withFilter(post(USERS + "/" + id + "/delete")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(FILTERED_LIST))
+                .andExpect(flash().attribute("successMessage", "Usuario eliminado"));
+
+        assertFalse(accountRepository.existsById(id));
+    }
+
+    @Test
+    @DisplayName("CA-13: sin filtros ni página el redirect va al listado sin query string")
+    void redirectWithoutFiltersHasNoQuery() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(post(USERS + "/" + id + "/deactivate").with(admin).with(csrf())
+                        .param("q", "").param("roleName", "").param("status", "").param("page", "0"))
+                .andExpect(redirectedUrl(USERS));
+    }
+
+    @Test
+    @DisplayName("RN-01: sin USER_WRITE no se puede desactivar ni eliminar y nada cambia")
+    void writeActionsRequireUserWrite() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
+
+        mockMvc.perform(post(USERS + "/" + id + "/deactivate").with(readOnly).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(USERS + "/" + id + "/delete").with(readOnly).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        assertEquals('A', accountRepository.findById(id).orElseThrow().getStatus());
+        assertTrue(accountRepository.existsById(id));
+    }
+
+    @Test
+    @DisplayName("RN-10: un POST sin token CSRF es rechazado y nada cambia")
+    void postWithoutCsrfIsRejected() throws Exception {
+        Long id = idOf("laura.perez@icesi.edu.co");
+
+        mockMvc.perform(post(USERS + "/" + id + "/deactivate").with(admin))
+                .andExpect(status().isForbidden());
+
+        assertEquals('A', accountRepository.findById(id).orElseThrow().getStatus());
     }
 }

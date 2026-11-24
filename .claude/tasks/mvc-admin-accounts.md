@@ -17,7 +17,7 @@ Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferen
 - [x] T02 — `search` del servicio y `JpaSpecificationExecutor` en el repositorio [P]
 - [x] T03 — `resetPassword` del servicio [P]
 - [x] T04 — Listado con búsqueda y filtros (M1)
-- [ ] T05 — Activar, desactivar y eliminar vuelven con los filtros (M8–M11)
+- [x] T05 — Activar, desactivar y eliminar vuelven con los filtros (M8–M11)
 - [ ] T06 — Crear cuenta USER o ADMIN (M2, M3)
 - [ ] T07 — Editar nombre, correo y foto (M4, M5)
 - [ ] T08 — Restablecer la contraseña de otra cuenta (M6, M7)

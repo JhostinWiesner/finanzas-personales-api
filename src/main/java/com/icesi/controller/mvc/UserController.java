@@ -88,36 +88,54 @@ public class UserController {
 
     @PostMapping("/{id}/activate")
     @PreAuthorize("hasAuthority('USER_WRITE')")
-    public String activate(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String activate(@PathVariable Long id, @ModelAttribute UserListFilter filter,
+                           RedirectAttributes redirectAttributes) {
         accessAccountService.activateAccount(id);
         redirectAttributes.addFlashAttribute("successMessage", "Usuario activado");
-        return "redirect:/mvc/admin/users";
+        return redirectToList(filter, redirectAttributes);
     }
 
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasAuthority('USER_WRITE')")
     public String deactivate(@PathVariable Long id, @AuthenticationPrincipal SecurityUser currentUser,
-                             RedirectAttributes redirectAttributes) {
+                             @ModelAttribute UserListFilter filter, RedirectAttributes redirectAttributes) {
         if (isCurrentUser(id, currentUser)) {
             redirectAttributes.addFlashAttribute("errorMessage", "No puedes desactivarte a ti mismo.");
-            return "redirect:/mvc/admin/users";
+            return redirectToList(filter, redirectAttributes);
         }
         accessAccountService.deactivateAccount(id);
         redirectAttributes.addFlashAttribute("successMessage", "Usuario desactivado");
-        return "redirect:/mvc/admin/users";
+        return redirectToList(filter, redirectAttributes);
     }
 
     @PostMapping("/{id}/delete")
     @PreAuthorize("hasAuthority('USER_WRITE')")
     public String delete(@PathVariable Long id, @AuthenticationPrincipal SecurityUser currentUser,
-                         RedirectAttributes redirectAttributes) {
+                         @ModelAttribute UserListFilter filter, RedirectAttributes redirectAttributes) {
         if (isCurrentUser(id, currentUser)) {
             redirectAttributes.addFlashAttribute("errorMessage", "No puedes eliminarte a ti mismo.");
-            return "redirect:/mvc/admin/users";
+            return redirectToList(filter, redirectAttributes);
         }
         accessAccountService.deleteAccount(id);
         redirectAttributes.addFlashAttribute("successMessage", "Usuario eliminado");
+        return redirectToList(filter, redirectAttributes);
+    }
+
+    /** Vuelve al listado con la busqueda, los filtros y la pagina que tenia (solo los valores presentes). */
+    private String redirectToList(UserListFilter filter, RedirectAttributes redirectAttributes) {
+        addIfPresent(redirectAttributes, "q", filter.getQ());
+        addIfPresent(redirectAttributes, "roleName", filter.getRoleName());
+        addIfPresent(redirectAttributes, "status", filter.getStatus());
+        if (filter.getPage() > 0) {
+            redirectAttributes.addAttribute("page", filter.getPage());
+        }
         return "redirect:/mvc/admin/users";
+    }
+
+    private void addIfPresent(RedirectAttributes redirectAttributes, String name, String value) {
+        if (value != null && !value.isBlank()) {
+            redirectAttributes.addAttribute(name, value);
+        }
     }
 
     private boolean isCurrentUser(Long id, SecurityUser currentUser) {
