@@ -16,7 +16,7 @@ Cada tarea deja el build en verde por sí sola y lleva sus pruebas. Por preferen
 - [x] T01 — `CorsConfig`, propiedad `app.cors.allowed-origins` y su prueba unitaria
 - [x] T02 — Activar CORS en la cadena `@Order(1)` y prueba de integración
 - [x] T03 — Prueba de la propiedad con orígenes configurados
-- [ ] T04 — Documentación: `architecture.md` y README [P]
+- [x] T04 — Documentación: `architecture.md` y README [P]
 - [ ] T05 — Verificación final
 
 Orden: T01 primero. T02 necesita T01 (usa el bean) y T03 necesita T02 (comprueba la propiedad de punta a punta). T04 solo documenta y puede hacerse en cualquier momento después de T01 `[P]`. T05 al final.

@@ -187,6 +187,7 @@ Los módulos financieros (cuentas, categorías, movimientos, presupuestos, deuda
 ### Cómo funciona la seguridad de la API
 
 - **Cadena `@Order(1)` para `/rest/**`** en `WebSecurityConfig`. No usa sesión (stateless) ni CSRF. Todo lo que está bajo `/rest/public/**` es público; el resto exige un token válido.
+- **CORS:** solo en `/rest/**`, para que el frontend en React pueda llamar a la API desde el navegador. Los orígenes permitidos salen de la propiedad `app.cors.allowed-origins` (variable de entorno `CORS_ALLOWED_ORIGINS`): lista separada por comas, por defecto solo `http://localhost:5173` (Vite). Se permiten los métodos `GET`, `POST`, `PUT`, `PATCH`, `DELETE` y `OPTIONS` y los headers `Authorization` y `Content-Type`, sin credenciales (el token va en el header). El preflight (`OPTIONS`) de un origen permitido responde 200 sin token; un origen no permitido recibe 403 sin `Access-Control-Allow-Origin`. Postman, curl y Newman no envían `Origin`, así que no se ven afectados.
 - **Login:** `POST /rest/public/auth/login` con `email` y `password` devuelve `{ "accessToken": "..." }`. El token es un JWT firmado con HS256 que dura 24 horas y lleva el correo (`sub`), el id de la cuenta, el nombre, las autoridades (roles y permisos), la fecha de emisión (`iat`) y la de expiración (`exp`).
 - **Uso del token:** cada petición protegida lleva el header `Authorization: Bearer <accessToken>`. `JwtAuthenticationFilter` valida la firma y la vigencia, y recarga el usuario. Por eso una cuenta desactivada deja de funcionar aunque su token siga vigente.
 - **Autorización:** `@PreAuthorize` en cada método, con los mismos permisos del Taller 3. `FINANCE_READ` y `FINANCE_WRITE` cubren cuentas, categorías propias, movimientos, presupuestos, deudas y reportes. `SAVINGS_MANAGE` cubre los planes de ahorro. Los catálogos (tipos de cuenta, categorías globales, monedas y programas académicos) solo los modifica un `ADMIN`.
@@ -320,12 +321,17 @@ Genera `target/finanzas-personales.war`. Para desplegarlo:
    ```bash
    JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"
    export JWT_SECRET="<clave en Base64 de al menos 256 bits>"   # por ejemplo: openssl rand -base64 32
+   export CORS_ALLOWED_ORIGINS="https://<frontend>,http://localhost:5173"   # origenes del frontend, separados por comas
    ```
-   Si no se define `JWT_SECRET`, se usa la clave de desarrollo de `application.properties`. Para PostgreSQL, usar el perfil `prod` y definir también `DB_USER` y `DB_PASSWORD`.
+   Si no se define `JWT_SECRET`, se usa la clave de desarrollo de `application.properties`. `CORS_ALLOWED_ORIGINS` (propiedad `app.cors.allowed-origins`) es la lista de orígenes del frontend que pueden llamar a la API desde el navegador: **en el despliegue real hay que definir el origen del frontend**; si no se define, solo se permite `http://localhost:5173`. Los valores se separan por comas (se ignoran los espacios), no se admite `*` (la aplicación no arranca) y una variable vacía no permite ningún origen. Para PostgreSQL, usar el perfil `prod` y definir también `DB_USER` y `DB_PASSWORD`.
 3. Arrancar Tomcat (`bin/startup.sh`) y comprobar:
    - MVC: `http://<host>:<puerto>/finanzas-personales/`
    - API: `POST http://<host>:<puerto>/finanzas-personales/rest/public/auth/login`
    - Swagger: `http://<host>:<puerto>/finanzas-personales/swagger-ui.html`
+   - CORS (opcional): el preflight de un origen permitido debe responder `200` con `Access-Control-Allow-Origin`:
+     ```bash
+     curl -i -X OPTIONS "http://<host>:<puerto>/finanzas-personales/rest/accounts"        -H "Origin: http://localhost:5173"        -H "Access-Control-Request-Method: GET"        -H "Access-Control-Request-Headers: authorization"
+     ```
 
 Despliegue en el laboratorio (IAsLab): `computacion@192.168.131.26`, puerto **8082**. Con el perfil `dev`, H2 pierde los datos al reiniciar Tomcat.
 
