@@ -13,7 +13,9 @@ import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.ITransactionService;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.impl.RecurringTransactionServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,8 +61,13 @@ class RecurringTransactionServiceImplTest {
     @Mock
     private ITransactionService transactionService;
 
-    @InjectMocks
     private RecurringTransactionServiceImpl service;
+
+    @BeforeEach
+    void setUpService() {
+        service = new RecurringTransactionServiceImpl(recurringRepository, transactionRepository,
+                new OwnershipLookup(financialAccountRepository, categoryRepository), transactionService);
+    }
 
     @Test
     @DisplayName("CA-20 / CA-17: findAll sin estado retorna todos los recurrentes del usuario")

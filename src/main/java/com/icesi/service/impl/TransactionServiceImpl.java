@@ -6,10 +6,9 @@ import com.icesi.model.Category;
 import com.icesi.model.FinancialAccount;
 import com.icesi.model.RecurringTransaction;
 import com.icesi.model.Transaction;
-import com.icesi.repository.ICategoryRepository;
-import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.ITransactionService;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.util.BusinessClock;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -37,8 +36,7 @@ public class TransactionServiceImpl implements ITransactionService {
     private static final Set<String> SORTABLE_PROPERTIES = Set.of("date", "amount");
 
     private final ITransactionRepository transactionRepository;
-    private final IFinancialAccountRepository financialAccountRepository;
-    private final ICategoryRepository categoryRepository;
+    private final OwnershipLookup ownershipLookup;
     private final BusinessClock clock;
 
     private record Destination(FinancialAccount account, Category category) {
@@ -134,24 +132,12 @@ public class TransactionServiceImpl implements ITransactionService {
 
     private Destination resolveDestination(Long accessAccountId, Transaction data,
                                            Long financialAccountId, Long categoryId) {
-        FinancialAccount account = findOwnAccount(accessAccountId, financialAccountId);
+        FinancialAccount account = ownershipLookup.ownFinancialAccount(accessAccountId, financialAccountId);
         validateAccountIsActive(account);
-        Category category = findVisibleCategory(accessAccountId, categoryId);
+        Category category = ownershipLookup.visibleCategory(accessAccountId, categoryId);
         validateDate(data.getDate());
         validateReceipt(category, data.getReceiptImage());
         return new Destination(account, category);
-    }
-
-    private FinancialAccount findOwnAccount(Long accessAccountId, Long financialAccountId) {
-        return financialAccountRepository.findByIdAndAccessAccount_Id(financialAccountId, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Cuenta financiera con ID " + financialAccountId + " no encontrada."));
-    }
-
-    private Category findVisibleCategory(Long accessAccountId, Long categoryId) {
-        return categoryRepository.findVisibleById(categoryId, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Categoría con ID " + categoryId + " no encontrada."));
     }
 
     private void validateAccountIsActive(FinancialAccount account) {

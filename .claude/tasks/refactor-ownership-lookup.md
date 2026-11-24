@@ -19,7 +19,7 @@ Refactor sin cambio de contrato: ninguna ruta, DTO, permiso ni código HTTP camb
 - [x] T04 — Deudas y abonos (M5) usan `IdPolicy` [P]
 - [x] T05 — Planes, participantes y aportes (M6) usan `IdPolicy` (texto unificado) [P]
 - [x] T06 — Cuentas y categorías (M2) usan `OwnershipLookup` [P]
-- [ ] T07 — Movimientos y recurrentes (M3) usan `OwnershipLookup` [P]
+- [x] T07 — Movimientos y recurrentes (M3) usan `OwnershipLookup` [P]
 - [ ] T08 — Presupuestos (M4) usan `OwnershipLookup` [P]
 - [ ] T09 — Documentación: `architecture.md` y `conventions.md`
 - [ ] T10 — Verificación final
