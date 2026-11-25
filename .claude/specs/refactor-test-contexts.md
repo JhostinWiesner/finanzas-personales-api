@@ -163,5 +163,5 @@ Ninguna (resueltas en la ronda 1; ver §11).
 
 **Cambios pendientes fuera de la spec** (requieren confirmación)
 
-- `prd.md`: la fila del backlog dice «reutilizando contextos de Spring en las pruebas de controlador»; con C-04 también toca tres pruebas que no son de controlador. Se puede ajustar la redacción si lo confirmas; no cambia responsable ni dependencias.
+- `prd.md`: la fila del backlog se ajustó para incluir las tres `@SpringBootTest` sin MockMvc (confirmado por la persona después de implementar).
 - `conventions.md` («Pruebas»): al implementar, agregar la regla de usar la clase base de controladores con servicios simulados en vez de declarar `@MockitoBean` por clase.

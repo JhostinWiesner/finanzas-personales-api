@@ -71,7 +71,7 @@ Los 18 contextos son: las nueve clases de controlador con `@MockitoBean` (una ca
 | T02 | `ed32ffc` | `RestControllerMockTestBase.java` (nuevo) y las 9 clases `*RestControllerTest` con `@MockitoBean` (diff: `extends`, imports, `@SpringBootTest`/`@AutoConfigureMockMvc` y `@MockitoBean` → `@Autowired`) | Ninguna (mismas 2006). Comprobación desechable de aislamiento (2 clases con 2 pruebas ordenadas cada una: el mock llega reiniciado) pasó y se borró. `clean test`: 10 contextos (antes 18), 2006 pruebas, 0 fallos, 02:31 min (medición informal; la formal es la de T04) | Ninguna. Los campos conservan nombre y tipo; los cuerpos de las pruebas no cambian |
 | T03 | `8a37bd8` | `FinanzasPersonalesApplicationTests.java`, `BusinessClockTest.java`, `AccessAccountSearchIntegrationTest.java` (diff: import y `@AutoConfigureMockMvc`) | Ninguna (mismas 2006). `clean test`: 9 contextos (antes 10 tras T02 y 18 al inicio), 2006 pruebas, 0 fallos, 02:23 min (medición informal) | Ninguna |
 | T04 | `5321031` | informe | — (mediciones: 3 × `clean test` y 1 × `clean verify` posteriores) | Ninguna. Decisión: conservar el cambio (contextos 18 → 9, 2006 pruebas, cobertura idéntica, mediana 02:49 → 02:39) |
-| T05 | `e6feaa8` | `.claude/memory/conventions.md` | — (solo documentación; sin cambios de código desde la última ejecución en verde de T04) | `prd.md` **no** se modificó: el ajuste de la fila queda pendiente porque la persona no lo confirmó |
+| T05 | `e6feaa8` | `.claude/memory/conventions.md` | — (solo documentación; sin cambios de código desde la última ejecución en verde de T04) | `prd.md` no se modificó en T05; el ajuste de la fila se hizo después, por petición de la persona |
 | T06 | `45a4c41` | estados de spec, plan y tareas; `AGENTS.md` | — | Ninguna |
 
 ## 4. Medición posterior y decisión (T04)
@@ -117,10 +117,10 @@ Mediciones informales intermedias: 02:31 min con 10 contextos (tras T02) y 02:23
 
 - **Mejora de tiempo modesta:** −10 s en la mediana (−5,9 %), del orden de la variación entre ejecuciones; la señal firme es la reducción de contextos. Cada contexto de servicios simulados tardaba 2–6 s en arrancar. El grueso del tiempo de la suite está en otra parte (el primer contexto de servicios reales tarda ~20 s y los `@DataJpaTest` y las pruebas de concurrencia no se tocaron).
 - **Quedan 9 contextos:** servicios reales (1), servicios simulados (1), CORS con propiedades (1), concurrencia (2) y `@DataJpaTest` (4). Los 4 `@DataJpaTest` son una oportunidad futura (fuera de alcance).
-- **Pendiente de la persona:** confirmar el ajuste de la fila `refactor-test-contexts` de `prd.md` («pruebas de controlador y tres `@SpringBootTest` sin MockMvc»); revisar los commits y abrir el PR hacia `develop`.
+- **Pendiente de la persona:** revisar los commits y abrir el PR hacia `develop`.
 - **Medición:** el primer intento de automatizar `./mvnw` desde un subproceso falló por `JAVA_HOME`; se corrió Maven desde el shell y solo se resumió la salida.
 
 ## 7. Cambios en la memoria
 
 - `conventions.md` («Pruebas»): viñeta sobre `RestControllerMockTestBase`, contextos y mocks.
-- `prd.md`: sin cambios (pendiente de confirmación).
+- `prd.md`: la fila `refactor-test-contexts` ahora dice «en las pruebas de controlador y en tres `@SpringBootTest` sin MockMvc» (confirmado por la persona).
