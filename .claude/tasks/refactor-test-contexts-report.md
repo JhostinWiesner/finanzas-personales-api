@@ -1,0 +1,70 @@
+# Informe de implementación: Menos contextos de Spring en las pruebas de controladores REST
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `refactor-test-contexts` |
+| Rama | `feature/refactor-test-contexts` |
+| Fecha de inicio | 2026-11-24 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `@SpringBootTest`, `@AutoConfigureMockMvc` | las 9 clases y las 18 de servicios reales | Misma configuración de contexto que las 18 clases que ya comparten uno |
+| `@MockitoBean` (con `types`) | Spring Framework / Boot | Declaración de mocks a nivel de clase base, sin campos; se comprobó con una prueba desechable que las subclases reciben el mock con `@Autowired`, comparten contexto y el mock se reinicia tras cada prueba |
+| `TestSecurityUsers`, constantes y fábricas locales de cada clase | `src/test/...` | Sin cambios |
+| Conteo de pruebas con los XML de Surefire y de cobertura con `jacoco.csv` | `target/` | Medición |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| Nueve clases `*RestControllerTest` | `src/test/java/com/icesi/controller/rest/` | `extends` de la base, `@Autowired` en lugar de `@MockitoBean` (T02) |
+| `FinanzasPersonalesApplicationTests`, `BusinessClockTest`, `AccessAccountSearchIntegrationTest` | `src/test/java/com/icesi/` | `@AutoConfigureMockMvc` (T03) |
+| `conventions.md` («Pruebas»), `prd.md` | `.claude/memory/` | T05, solo si se conserva el cambio |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| `RestControllerMockTestBase` | Cada clase declaraba sus propios `@MockitoBean`; no existía ninguna base común |
+
+### Comprobaciones previas del plan (hechas en esta sesión, sobre el código sin tocar)
+
+- Las nueve clases no tienen `@BeforeAll`/`@AfterAll` ni campos estáticos no constantes; configuran sus mocks dentro de los métodos de prueba (CA-08).
+- Cada clase usa solo `MockMvc` y su(s) propio(s) mock(s); ninguna ejercita los otros nueve servicios (CA-09).
+- Las nueve clases suman 191 anotaciones `@Test`; los campos se llaman `service`, `budgetService`, `balanceService`, `recurringService`, `reportService` y `transactionService`.
+
+### Contradicciones entre el código y la memoria
+
+- Ninguna. La spec habla de «17 clases con servicios reales»; el conteo real es 18 (anotado en la spec).
+
+### Impacto en el plan
+
+- Ninguno.
+
+## 2. Línea base (antes de cambiar nada, `develop` + documentos sin commitear)
+
+Comando: `./mvnw clean test` (sin `-q`, salida completa a un archivo) y, aparte, `./mvnw clean verify`. Fecha: 2026-11-24. Sin otra carga en la máquina.
+
+| Ejecución | `Total time` de Maven | Contextos (`Started … in … seconds`) | Pruebas | Fallos / omitidas |
+|-----------|----------------------|--------------------------------------|---------|-------------------|
+| `clean test` 1 | 02:55 min | 18 | 2006 | 0 / 0 |
+| `clean test` 2 | 02:49 min | 18 | 2006 | 0 / 0 |
+| `clean test` 3 | 02:39 min | 18 | 2006 | 0 / 0 |
+| **Mediana** | **02:49 min** | **18** | **2006** | — |
+| `clean verify` | 02:51 min | 18 | 2006 | 0 / 0 |
+
+Cobertura de JaCoCo (totales de `jacoco.csv`, `clean verify`): **instrucciones 12886 cubiertas y 538 perdidas (95,992 %)**; **ramas 856 cubiertas y 133 perdidas (86,552 %)**.
+
+Los 18 contextos son: las nueve clases de controlador con `@MockitoBean` (una cada una), `OpenApiDocsIntegrationTest` (el contexto compartido de servicios reales, el primero en arrancar: 20,2 s), `FinanzasPersonalesApplicationTests` (compartido por las tres clases sin MockMvc), `RestCorsConfiguredOriginsTest`, las dos pruebas de concurrencia y cuatro `@DataJpaTest` (`TransactionFindAllFiltersTest`, `BudgetFindAllFiltersTest`, `DebtPaymentRepositoryTest`, `AccountCategoryUsageQueriesTest`). Se espera que el refactor lleve 18 a 9 (−8 de las clases con mocks y −1 de las tres sin MockMvc).
+
+**Observación para interpretar el tiempo:** los contextos de las nueve clases tardan entre 2 y 6 s cada uno en arrancar (solo el primero, el de servicios reales, tarda 20 s), así que ahorrar 9 arranques equivale a unos 15–25 s sobre una suite de unos 170 s. Las tres ejecuciones previas bajaron 02:55 → 02:49 → 02:39 (efecto de caché y calentamiento): una diferencia de ese tamaño entre ejecuciones es del orden del ahorro esperado, por eso la comparación final usa seis cifras y no una.
+
+## 3. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
+| T01 | `HASH_T01` | spec, plan, tareas, informe y `AGENTS.md` | — (medición previa: 3 × `clean test` y 1 × `clean verify`) | La primera medición automática falló por `JAVA_HOME` en el subproceso; se corrió Maven directamente desde el shell y solo se resumió la salida con un script. 3 de 4 mediciones previas se hicieron tras un `clean`, sin influencia de resultados antiguos |
