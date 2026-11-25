@@ -69,4 +69,19 @@ Los 18 contextos son: las nueve clases de controlador con `@MockitoBean` (una ca
 |-------|--------|----------|-------------------|--------------|
 | T01 | `3850ef1` | spec, plan, tareas, informe y `AGENTS.md` | — (medición previa: 3 × `clean test` y 1 × `clean verify`) | La primera medición automática falló por `JAVA_HOME` en el subproceso; se corrió Maven directamente desde el shell y solo se resumió la salida con un script. |
 | T02 | `ed32ffc` | `RestControllerMockTestBase.java` (nuevo) y las 9 clases `*RestControllerTest` con `@MockitoBean` (diff: `extends`, imports, `@SpringBootTest`/`@AutoConfigureMockMvc` y `@MockitoBean` → `@Autowired`) | Ninguna (mismas 2006). Comprobación desechable de aislamiento (2 clases con 2 pruebas ordenadas cada una: el mock llega reiniciado) pasó y se borró. `clean test`: 10 contextos (antes 18), 2006 pruebas, 0 fallos, 02:31 min (medición informal; la formal es la de T04) | Ninguna. Los campos conservan nombre y tipo; los cuerpos de las pruebas no cambian |
-| T03 | `HASH_T03` | `FinanzasPersonalesApplicationTests.java`, `BusinessClockTest.java`, `AccessAccountSearchIntegrationTest.java` (diff: import y `@AutoConfigureMockMvc`) | Ninguna (mismas 2006). `clean test`: 9 contextos (antes 10 tras T02 y 18 al inicio), 2006 pruebas, 0 fallos, 02:23 min (medición informal) | Ninguna |
+| T03 | `8a37bd8` | `FinanzasPersonalesApplicationTests.java`, `BusinessClockTest.java`, `AccessAccountSearchIntegrationTest.java` (diff: import y `@AutoConfigureMockMvc`) | Ninguna (mismas 2006). `clean test`: 9 contextos (antes 10 tras T02 y 18 al inicio), 2006 pruebas, 0 fallos, 02:23 min (medición informal) | Ninguna |
+
+## 4. Medición posterior (PARCIAL — T04 sin terminar)
+
+Mismo protocolo que la línea base (`./mvnw clean test` sin `-q`, salida completa a archivo). Código final de T02 y T03.
+
+| Ejecución | `Total time` | Contextos | Pruebas | Fallos / omitidas |
+|-----------|--------------|-----------|---------|-------------------|
+| `clean test` 1 | 02:39 min | 9 | 2006 | 0 / 0 |
+| `clean test` 2 | 02:27 min | 9 | 2006 | 0 / 0 |
+| `clean test` 3 | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
+| `clean verify` (cobertura) | _pendiente_ | | | |
+
+Medidas informales previas durante T02 y T03: 02:31 min (10 contextos) y 02:23 min (9 contextos). Línea base: mediana 02:49 min, 18 contextos, 2006 pruebas; cobertura 95,992 % de instrucciones y 86,552 % de ramas.
+
+Pendiente: tercera ejecución, mediana, `clean verify` y comparación de cobertura, decisión conservar/revertir (T04), documentación (T05) y verificación final (T06).
