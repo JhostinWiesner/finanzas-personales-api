@@ -5,7 +5,7 @@
 | Slug | `refactor-test-contexts` |
 | Módulo | Transversal (solo pruebas) |
 | Responsable | A — Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 | Fuentes | `.claude/memory/prd.md` (backlog), `.claude/memory/conventions.md` («Pruebas»), código de `src/test/java/com/icesi/`, petición de la persona |
 

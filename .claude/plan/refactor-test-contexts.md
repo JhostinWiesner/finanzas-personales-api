@@ -6,7 +6,7 @@
 | Spec | [`specs/refactor-test-contexts.md`](../specs/refactor-test-contexts.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/refactor-test-contexts` (desde `develop`) |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-11-24 |
 
 ## 1. Resumen y trazabilidad

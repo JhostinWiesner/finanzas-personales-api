@@ -6,7 +6,7 @@
 | Plan | [`plan/refactor-test-contexts.md`](../plan/refactor-test-contexts.md) |
 | Responsable | A — Jhostin |
 | Rama | `feature/refactor-test-contexts` (desde `develop`) |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`refactor-ownership-lookup` y `rest-cors` ya están en `develop`) |
 
 Refactor **solo de pruebas**: no se toca `src/main`, `pom.xml`, `data.sql`, la colección de Postman ni las clases fuera de alcance (las 18 con servicios reales, `RestCorsConfiguredOriginsTest`, las dos pruebas de concurrencia y las `@DataJpaTest`). No se borra ni deshabilita ninguna prueba y no cambia ninguna aserción: el número de pruebas ejecutadas es el mismo antes y después. Cada tarea deja el build en verde. Por preferencia de la persona (memoria `feedback_no-commits`), el agente no hace `git commit` ni `git push` salvo que se lo pida expresamente; al terminar una tarea la marca `[x]` y deja sugerido el mensaje de commit.
@@ -20,7 +20,7 @@ Refactor **solo de pruebas**: no se toca `src/main`, `pom.xml`, `data.sql`, la c
 - [x] T03 — `@AutoConfigureMockMvc` en las tres `@SpringBootTest` sin MockMvc [P]
 - [x] T04 — Medición posterior y decisión
 - [x] T05 — Documentación: `conventions.md` y `prd.md`
-- [ ] T06 — Verificación final
+- [x] T06 — Verificación final
 
 Orden: T01 primero (la medición previa debe hacerse antes de cambiar nada). T02 y T03 son independientes entre sí `[P]` (archivos distintos), pero ambas después de T01. T04 después de T02 y T03. T05 solo si T04 decide conservar el cambio. T06 al final.
 
@@ -166,11 +166,11 @@ Orden: T01 primero (la medición previa debe hacerse antes de cambiar nada). T02
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde (la misma ejecución de cobertura de T04 sirve si no hubo cambios de código después).
-- [ ] Comprobaciones de estructura del plan §8: `@MockitoBean` solo en la base (y en las dos pruebas de concurrencia, fuera de alcance), las nueve clases heredan de la base, ninguna repite `@SpringBootTest`/`@AutoConfigureMockMvc`, sin `@Disabled` nuevos.
-- [ ] `git diff --stat develop` solo muestra `src/test/**`, `.claude/**` y `AGENTS.md`; nada en `src/main`, `pom.xml`, `data.sql`, `src/test/postman` ni en las clases fuera de alcance.
-- [ ] Mismo número de pruebas ejecutadas que en la línea base, todas en verde, y cobertura sin bajar.
-- [ ] Contextos arrancados: baja de 9 (o al menos 8, explicado); tiempo: mediana menor, o decisión de revertir documentada.
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; informe `.claude/tasks/refactor-test-contexts-report.md` completo (análisis de reutilización, bitácora, resultado, trazabilidad y hallazgos).
+- [x] `./mvnw clean verify` en verde (la misma ejecución de cobertura de T04 sirve si no hubo cambios de código después).
+- [x] Comprobaciones de estructura del plan §8: `@MockitoBean` solo en la base (y en las dos pruebas de concurrencia, fuera de alcance), las nueve clases heredan de la base, ninguna repite `@SpringBootTest`/`@AutoConfigureMockMvc`, sin `@Disabled` nuevos.
+- [x] `git diff --stat develop` solo muestra `src/test/**`, `.claude/**` y `AGENTS.md`; nada en `src/main`, `pom.xml`, `data.sql`, `src/test/postman` ni en las clases fuera de alcance.
+- [x] Mismo número de pruebas ejecutadas que en la línea base, todas en verde, y cobertura sin bajar.
+- [x] Contextos arrancados: baja de 9 (o al menos 8, explicado); tiempo: mediana menor, o decisión de revertir documentada.
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día; informe `.claude/tasks/refactor-test-contexts-report.md` completo (análisis de reutilización, bitácora, resultado, trazabilidad y hallazgos).
 
 **Commit:** `chore(test-contexts): verify feature (refactor-test-contexts T06)` (solo si hubo cambios)
