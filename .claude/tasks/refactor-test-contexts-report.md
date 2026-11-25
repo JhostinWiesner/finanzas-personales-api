@@ -70,18 +70,30 @@ Los 18 contextos son: las nueve clases de controlador con `@MockitoBean` (una ca
 | T01 | `3850ef1` | spec, plan, tareas, informe y `AGENTS.md` | — (medición previa: 3 × `clean test` y 1 × `clean verify`) | La primera medición automática falló por `JAVA_HOME` en el subproceso; se corrió Maven directamente desde el shell y solo se resumió la salida con un script. |
 | T02 | `ed32ffc` | `RestControllerMockTestBase.java` (nuevo) y las 9 clases `*RestControllerTest` con `@MockitoBean` (diff: `extends`, imports, `@SpringBootTest`/`@AutoConfigureMockMvc` y `@MockitoBean` → `@Autowired`) | Ninguna (mismas 2006). Comprobación desechable de aislamiento (2 clases con 2 pruebas ordenadas cada una: el mock llega reiniciado) pasó y se borró. `clean test`: 10 contextos (antes 18), 2006 pruebas, 0 fallos, 02:31 min (medición informal; la formal es la de T04) | Ninguna. Los campos conservan nombre y tipo; los cuerpos de las pruebas no cambian |
 | T03 | `8a37bd8` | `FinanzasPersonalesApplicationTests.java`, `BusinessClockTest.java`, `AccessAccountSearchIntegrationTest.java` (diff: import y `@AutoConfigureMockMvc`) | Ninguna (mismas 2006). `clean test`: 9 contextos (antes 10 tras T02 y 18 al inicio), 2006 pruebas, 0 fallos, 02:23 min (medición informal) | Ninguna |
+| T04 | `HASH_T04` | informe | — (mediciones: 3 × `clean test` y 1 × `clean verify` posteriores) | Ninguna. Decisión: conservar el cambio (contextos 18 → 9, 2006 pruebas, cobertura idéntica, mediana 02:49 → 02:39) |
 
-## 4. Medición posterior (PARCIAL — T04 sin terminar)
+## 4. Medición posterior y decisión (T04)
 
-Mismo protocolo que la línea base (`./mvnw clean test` sin `-q`, salida completa a archivo). Código final de T02 y T03.
+Mismo protocolo que la línea base (`./mvnw clean test` sin `-q`, salida completa a archivo, misma máquina), con el código final de T02 y T03.
 
-| Ejecución | `Total time` | Contextos | Pruebas | Fallos / omitidas |
-|-----------|--------------|-----------|---------|-------------------|
-| `clean test` 1 | 02:39 min | 9 | 2006 | 0 / 0 |
-| `clean test` 2 | 02:27 min | 9 | 2006 | 0 / 0 |
-| `clean test` 3 | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
-| `clean verify` (cobertura) | _pendiente_ | | | |
+| Ejecución | Antes: `Total time` | Después: `Total time` |
+|-----------|--------------------|-----------------------|
+| `clean test` 1 | 02:55 min | 02:39 min |
+| `clean test` 2 | 02:49 min | 02:27 min |
+| `clean test` 3 | 02:39 min | 02:48 min |
+| **Mediana** | **02:49 min** | **02:39 min** |
+| `clean verify` | 02:51 min | 02:55 min |
 
-Medidas informales previas durante T02 y T03: 02:31 min (10 contextos) y 02:23 min (9 contextos). Línea base: mediana 02:49 min, 18 contextos, 2006 pruebas; cobertura 95,992 % de instrucciones y 86,552 % de ramas.
+| Medida | Antes | Después | Resultado |
+|--------|-------|---------|-----------|
+| Contextos arrancados (`Started … in … seconds`) | 18 | **9** | −9 (esperado −9; mínimo −8) |
+| Pruebas ejecutadas | 2006 | 2006 | igual, 0 fallos, 0 omitidas, sin `@Disabled` |
+| Cobertura, instrucciones | 12886 / 538 perdidas (95,992 %) | 12886 / 538 perdidas (95,992 %) | idéntica |
+| Cobertura, ramas | 856 / 133 perdidas (86,552 %) | 856 / 133 perdidas (86,552 %) | idéntica |
+| Mediana de `clean test` | 02:49 | 02:39 | −10 s (−5,9 %) |
 
-Pendiente: tercera ejecución, mediana, `clean verify` y comparación de cobertura, decisión conservar/revertir (T04), documentación (T05) y verificación final (T06).
+Mediciones informales intermedias: 02:31 min con 10 contextos (tras T02) y 02:23 min con 9 (tras T03).
+
+**Decisión: conservar el cambio.** Cumple los criterios de la spec: mismas pruebas y todas en verde (CA-13), cobertura sin bajar con tolerancia 0 (CA-15), contextos −9 (CA-04, CA-19) y la mediana de tiempo después es menor que la de antes (CA-12, criterio C-01 «cualquier reducción»).
+
+**Advertencia sobre la lectura del tiempo:** la mejora de 10 s en la mediana es del orden de la variación entre ejecuciones (las tres previas variaron 16 s y las tres posteriores 21 s; la tercera posterior, 02:48, quedó casi igual a la mediana previa). Con el criterio C-01 el cambio califica como mejora, pero el tiempo por sí solo no la demuestra con firmeza; la señal sólida es la reducción de 18 a 9 contextos, y cada contexto de servicios simulados tardaba 2–6 s en arrancar, lo que equivale a un ahorro esperado de unos 15–25 s.
