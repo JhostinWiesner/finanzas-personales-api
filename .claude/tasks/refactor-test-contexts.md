@@ -19,7 +19,7 @@ Refactor **solo de pruebas**: no se toca `src/main`, `pom.xml`, `data.sql`, la c
 - [x] T02 — Base común y las nueve clases de controlador
 - [x] T03 — `@AutoConfigureMockMvc` en las tres `@SpringBootTest` sin MockMvc [P]
 - [x] T04 — Medición posterior y decisión
-- [ ] T05 — Documentación: `conventions.md` y `prd.md`
+- [x] T05 — Documentación: `conventions.md` y `prd.md`
 - [ ] T06 — Verificación final
 
 Orden: T01 primero (la medición previa debe hacerse antes de cambiar nada). T02 y T03 son independientes entre sí `[P]` (archivos distintos), pero ambas después de T01. T04 después de T02 y T03. T05 solo si T04 decide conservar el cambio. T06 al final.
