@@ -13,10 +13,7 @@ import com.icesi.service.result.ConsolidatedBalance;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -39,10 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
 @DisplayName("Tests para FinancialAccountRestController")
-class FinancialAccountRestControllerTest {
+class FinancialAccountRestControllerTest extends RestControllerMockTestBase {
 
     private static final Long USER_ID = 2L;
     private static final String BASE = "/rest/accounts";
@@ -52,9 +47,9 @@ class FinancialAccountRestControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @Autowired
     private IFinancialAccountService service;
-    @MockitoBean
+    @Autowired
     private IBalanceService balanceService;
 
     private FinancialAccount account(Long id, char status) {

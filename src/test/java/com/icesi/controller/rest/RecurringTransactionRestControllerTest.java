@@ -12,10 +12,7 @@ import com.icesi.service.IRecurringTransactionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -37,10 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
 @DisplayName("Tests para RecurringTransactionRestController")
-class RecurringTransactionRestControllerTest {
+class RecurringTransactionRestControllerTest extends RestControllerMockTestBase {
 
     private static final Long USER_ID = 2L;
     private static final Long RECURRING_ID = 40L;
@@ -65,7 +60,7 @@ class RecurringTransactionRestControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @Autowired
     private IRecurringTransactionService recurringService;
 
     @Test

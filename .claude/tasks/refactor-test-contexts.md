@@ -16,7 +16,7 @@ Refactor **solo de pruebas**: no se toca `src/main`, `pom.xml`, `data.sql`, la c
 ## Progreso
 
 - [x] T01 — Rama y línea base (medición previa)
-- [ ] T02 — Base común y las nueve clases de controlador
+- [x] T02 — Base común y las nueve clases de controlador
 - [ ] T03 — `@AutoConfigureMockMvc` en las tres `@SpringBootTest` sin MockMvc [P]
 - [ ] T04 — Medición posterior y decisión
 - [ ] T05 — Documentación: `conventions.md` y `prd.md`
