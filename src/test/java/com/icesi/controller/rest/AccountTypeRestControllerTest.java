@@ -8,10 +8,7 @@ import com.icesi.service.IFinancialAccountTypeService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -32,10 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
 @DisplayName("Tests para AccountTypeRestController")
-class AccountTypeRestControllerTest {
+class AccountTypeRestControllerTest extends RestControllerMockTestBase {
 
     private static final String BASE = "/rest/account-types";
     private static final String BODY = "{\"name\": \"Cripto\"}";
@@ -43,7 +38,7 @@ class AccountTypeRestControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @Autowired
     private IFinancialAccountTypeService service;
 
     private FinancialAccountType type(Long id, String name) {
