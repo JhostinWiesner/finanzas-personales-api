@@ -52,9 +52,13 @@ public class CategoryServiceImpl implements ICategoryService {
 
     @Override
     @Transactional
-    public Category create(Long accessAccountId, boolean admin, boolean global, Category category) {
+    public Category create(Long accessAccountId, boolean admin, boolean financeWriter, boolean global,
+                           Category category) {
         if (global && !admin) {
             throw new AccessDeniedException("Solo un administrador puede crear categorías globales.");
+        }
+        if (!global && !financeWriter) {
+            throw new AccessDeniedException("Solo quien gestiona finanzas puede crear categorías propias.");
         }
         String name = category.getName().trim();
         if (global) {
@@ -77,8 +81,8 @@ public class CategoryServiceImpl implements ICategoryService {
 
     @Override
     @Transactional
-    public Category update(Long accessAccountId, boolean admin, Long id, Category changes) {
-        Category existing = findModifiable(accessAccountId, admin, id);
+    public Category update(Long accessAccountId, boolean admin, boolean financeWriter, Long id, Category changes) {
+        Category existing = findModifiable(accessAccountId, admin, financeWriter, id);
         String name = changes.getName().trim();
         if (!name.equals(existing.getName())) {
             assertNameAvailable(accessAccountId, existing, name);
@@ -90,15 +94,22 @@ public class CategoryServiceImpl implements ICategoryService {
 
     @Override
     @Transactional
-    public void delete(Long accessAccountId, boolean admin, Long id) {
-        categoryRepository.delete(findModifiable(accessAccountId, admin, id));
+    public void delete(Long accessAccountId, boolean admin, boolean financeWriter, Long id) {
+        categoryRepository.delete(findModifiable(accessAccountId, admin, financeWriter, id));
     }
 
-    /** Pasos comunes de update y delete: visibilidad (404), permiso sobre globales (403) y uso (409). */
-    private Category findModifiable(Long accessAccountId, boolean admin, Long id) {
+    /**
+     * Pasos comunes de update y delete: visibilidad (404), permiso sobre globales (403), permiso sobre propias (403)
+     * y uso (409). El 404 va primero para que una categoría ajena nunca revele su existencia con un 403.
+     */
+    private Category findModifiable(Long accessAccountId, boolean admin, boolean financeWriter, Long id) {
         Category existing = findById(accessAccountId, id);
-        if (existing.getAccessAccount() == null && !admin) {
+        boolean global = existing.getAccessAccount() == null;
+        if (global && !admin) {
             throw new AccessDeniedException("Solo un administrador puede modificar categorías globales.");
+        }
+        if (!global && !financeWriter) {
+            throw new AccessDeniedException("Solo quien gestiona finanzas puede modificar categorías propias.");
         }
         assertNotInUse(id);
         return existing;

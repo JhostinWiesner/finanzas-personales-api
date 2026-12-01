@@ -14,7 +14,7 @@ El contrato de la API no gana endpoints, DTOs ni códigos. **Cambios observables
 ## Progreso
 
 - [x] T01 — Rama y línea base (`clean verify` y Newman antes de cambiar nada)
-- [ ] T02 — Servicio de categorías: parámetro `financeWriter` y su cableado
+- [x] T02 — Servicio de categorías: parámetro `financeWriter` y su cableado
 - [ ] T03 — `CategoryRestController` acepta `CATALOG_ADMIN` (C1–C5)
 - [ ] T04 — `AccountTypeRestController` acepta `CATALOG_ADMIN` (C6–C7) [P]
 - [ ] T05 — `data.sql`: el ADMIN pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN`

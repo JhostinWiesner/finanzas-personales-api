@@ -112,7 +112,7 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-46: USER crea una propia → 201 con Location y global=false; admin=false, global=false")
     void userCreatesOwn() throws Exception {
-        when(service.create(eq(USER_ID), eq(false), eq(false), any(Category.class))).thenReturn(own(9L));
+        when(service.create(eq(USER_ID), eq(false), eq(true), eq(false), any(Category.class))).thenReturn(own(9L));
 
         mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(OWN_BODY)
                         .with(usuario("USER", "FINANCE_READ", "FINANCE_WRITE")))
@@ -124,7 +124,7 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-55: ADMIN crea una global → 201 con global=true; admin=true, global=true")
     void adminCreatesGlobal() throws Exception {
-        when(service.create(eq(USER_ID), eq(true), eq(true), any(Category.class))).thenReturn(global(6L));
+        when(service.create(eq(USER_ID), eq(true), eq(true), eq(true), any(Category.class))).thenReturn(global(6L));
 
         mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(GLOBAL_BODY)
                         .with(usuario("ADMIN", "FINANCE_READ", "FINANCE_WRITE")))
@@ -135,20 +135,20 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-66 / RN-19: ADMIN con global=false crea una propia (admin=true, global=false)")
     void adminWithoutGlobalFlagCreatesOwn() throws Exception {
-        when(service.create(eq(USER_ID), eq(true), eq(false), any(Category.class))).thenReturn(own(10L));
+        when(service.create(eq(USER_ID), eq(true), eq(true), eq(false), any(Category.class))).thenReturn(own(10L));
 
         mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(OWN_BODY)
                         .with(usuario("ADMIN", "FINANCE_READ", "FINANCE_WRITE")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.global").value(false));
 
-        verify(service).create(eq(USER_ID), eq(true), eq(false), any(Category.class));
+        verify(service).create(eq(USER_ID), eq(true), eq(true), eq(false), any(Category.class));
     }
 
     @Test
     @DisplayName("CA-65: USER con global=true recibe 403 (lanzado por el servicio)")
     void userCreatesGlobalReturns403() throws Exception {
-        when(service.create(eq(USER_ID), eq(false), eq(true), any(Category.class)))
+        when(service.create(eq(USER_ID), eq(false), eq(true), eq(true), any(Category.class)))
                 .thenThrow(new AccessDeniedException("Solo un administrador puede crear categorías globales."));
 
         mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(GLOBAL_BODY)
@@ -176,7 +176,7 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-48 / CA-56 / CA-63: POST con nombre repetido responde 409")
     void createDuplicateReturns409() throws Exception {
-        when(service.create(eq(USER_ID), eq(false), eq(false), any(Category.class)))
+        when(service.create(eq(USER_ID), eq(false), eq(true), eq(false), any(Category.class)))
                 .thenThrow(new ConflictException("Ya existe una categoría con el nombre 'Mascotas'."));
 
         mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(OWN_BODY)
@@ -197,7 +197,7 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-49: PUT de una propia sin usos responde 200")
     void updateOwn() throws Exception {
-        when(service.update(eq(USER_ID), eq(false), eq(4L), any(Category.class)))
+        when(service.update(eq(USER_ID), eq(false), eq(true), eq(4L), any(Category.class)))
                 .thenReturn(Category.builder().id(4L).name("Nueva").type('I')
                         .accessAccount(AccessAccount.builder().id(USER_ID).build()).build());
 
@@ -211,7 +211,7 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-51 / CA-58 / CA-48: PUT con usos o con nombre repetido responde 409")
     void updateConflict() throws Exception {
-        when(service.update(eq(USER_ID), eq(false), eq(4L), any(Category.class)))
+        when(service.update(eq(USER_ID), eq(false), eq(true), eq(4L), any(Category.class)))
                 .thenThrow(new ConflictException("No se puede modificar ni eliminar una categoría con movimientos, recurrentes o presupuestos."));
 
         mockMvc.perform(put(BASE + "/4").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY)
@@ -222,10 +222,10 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-53 / RN-13: PUT y DELETE de una global por USER responden 403")
     void userModifiesGlobalReturns403() throws Exception {
-        when(service.update(eq(USER_ID), eq(false), eq(1L), any(Category.class)))
+        when(service.update(eq(USER_ID), eq(false), eq(true), eq(1L), any(Category.class)))
                 .thenThrow(new AccessDeniedException("Solo un administrador puede modificar categorías globales."));
         doThrow(new AccessDeniedException("Solo un administrador puede modificar categorías globales."))
-                .when(service).delete(USER_ID, false, 1L);
+                .when(service).delete(USER_ID, false, true, 1L);
         RequestPostProcessor writer = usuario("USER", "FINANCE_WRITE");
 
         mockMvc.perform(put(BASE + "/1").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY).with(writer))
@@ -236,7 +236,7 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-57: ADMIN actualiza una global (admin=true)")
     void adminUpdatesGlobal() throws Exception {
-        when(service.update(eq(USER_ID), eq(true), eq(1L), any(Category.class))).thenReturn(global(1L));
+        when(service.update(eq(USER_ID), eq(true), eq(true), eq(1L), any(Category.class))).thenReturn(global(1L));
 
         mockMvc.perform(put(BASE + "/1").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY)
                         .with(usuario("ADMIN", "FINANCE_WRITE")))
@@ -247,10 +247,10 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
     @Test
     @DisplayName("CA-52 / CA-59 / RN-17: PUT y DELETE de una propia de otro usuario responden 404, también con ADMIN")
     void foreignOwnReturns404() throws Exception {
-        when(service.update(eq(USER_ID), eq(true), eq(5L), any(Category.class)))
+        when(service.update(eq(USER_ID), eq(true), eq(true), eq(5L), any(Category.class)))
                 .thenThrow(new EntityNotFoundException("Categoría con ID 5 no encontrada."));
         doThrow(new EntityNotFoundException("Categoría con ID 5 no encontrada."))
-                .when(service).delete(USER_ID, true, 5L);
+                .when(service).delete(USER_ID, true, true, 5L);
         RequestPostProcessor admin = usuario("ADMIN", "FINANCE_WRITE");
 
         mockMvc.perform(put(BASE + "/5").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY).with(admin))
@@ -264,14 +264,14 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
         mockMvc.perform(delete(BASE + "/4").with(usuario("USER", "FINANCE_WRITE")))
                 .andExpect(status().isNoContent());
 
-        verify(service).delete(USER_ID, false, 4L);
+        verify(service).delete(USER_ID, false, true, 4L);
     }
 
     @Test
     @DisplayName("CA-51: DELETE con usos responde 409")
     void deleteInUseReturns409() throws Exception {
         doThrow(new ConflictException("No se puede modificar ni eliminar una categoría con movimientos, recurrentes o presupuestos."))
-                .when(service).delete(USER_ID, false, 4L);
+                .when(service).delete(USER_ID, false, true, 4L);
 
         mockMvc.perform(delete(BASE + "/4").with(usuario("USER", "FINANCE_WRITE")))
                 .andExpect(status().isConflict());

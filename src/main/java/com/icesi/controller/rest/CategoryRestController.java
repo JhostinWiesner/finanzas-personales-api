@@ -39,6 +39,7 @@ import java.util.List;
 public class CategoryRestController {
 
     private static final String ADMIN_AUTHORITY = "ROLE_ADMIN";
+    private static final String FINANCE_WRITE_AUTHORITY = "FINANCE_WRITE";
 
     private final ICategoryService service;
     private final CategoryMapper mapper;
@@ -84,7 +85,8 @@ public class CategoryRestController {
     @PreAuthorize("hasAuthority('FINANCE_WRITE')")
     public ResponseEntity<CategoryResponse> create(@AuthenticationPrincipal SecurityUser user,
                                                    @Valid @RequestBody CategoryRequest request) {
-        CategoryResponse response = mapper.entityToDto(service.create(user.getId(), isAdmin(user),
+        CategoryResponse response = mapper.entityToDto(service.create(user.getId(),
+                hasAuthority(user, ADMIN_AUTHORITY), hasAuthority(user, FINANCE_WRITE_AUTHORITY),
                 Boolean.TRUE.equals(request.global()), mapper.dtoToEntity(request)));
         var location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(response.id()).toUri();
@@ -106,7 +108,8 @@ public class CategoryRestController {
                                                    @PathVariable Long id,
                                                    @Valid @RequestBody CategoryUpdateRequest request) {
         return ResponseEntity.ok(mapper.entityToDto(
-                service.update(user.getId(), isAdmin(user), id, mapper.dtoToEntity(request))));
+                service.update(user.getId(), hasAuthority(user, ADMIN_AUTHORITY),
+                hasAuthority(user, FINANCE_WRITE_AUTHORITY), id, mapper.dtoToEntity(request))));
     }
 
     @Operation(summary = "Eliminar una categoría sin usos")
@@ -121,11 +124,12 @@ public class CategoryRestController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('FINANCE_WRITE')")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal SecurityUser user, @PathVariable Long id) {
-        service.delete(user.getId(), isAdmin(user), id);
+        service.delete(user.getId(), hasAuthority(user, ADMIN_AUTHORITY),
+                hasAuthority(user, FINANCE_WRITE_AUTHORITY), id);
         return ResponseEntity.noContent().build();
     }
 
-    private boolean isAdmin(SecurityUser user) {
-        return user.getAuthorities().stream().anyMatch(a -> ADMIN_AUTHORITY.equals(a.getAuthority()));
+    private boolean hasAuthority(SecurityUser user, String authority) {
+        return user.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
     }
 }
