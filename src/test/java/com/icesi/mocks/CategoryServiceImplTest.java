@@ -8,9 +8,12 @@ import com.icesi.model.Category;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IBudgetRepository;
 import com.icesi.repository.ICategoryRepository;
+import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.impl.CategoryServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,8 +52,16 @@ class CategoryServiceImplTest {
     @Mock
     private IBudgetRepository budgetRepository;
 
-    @InjectMocks
+    @Mock
+    private IFinancialAccountRepository financialAccountRepository;
+
     private CategoryServiceImpl service;
+
+    @BeforeEach
+    void setUpService() {
+        service = new CategoryServiceImpl(categoryRepository, accessAccountRepository, transactionRepository, recurringRepository,
+                budgetRepository, new OwnershipLookup(financialAccountRepository, categoryRepository));
+    }
 
     private final AccessAccount user = AccessAccount.builder().id(USER_ID).build();
 
@@ -125,7 +136,7 @@ class CategoryServiceImplTest {
         givenOwnerLookup();
         givenSaveReturnsArgument();
 
-        Category result = service.create(USER_ID, false, false, input("  Mascotas  ", 'G'));
+        Category result = service.create(USER_ID, false, true, false, input("  Mascotas  ", 'G'));
 
         assertEquals("Mascotas", result.getName());
         assertSame(user, result.getAccessAccount());
@@ -136,7 +147,7 @@ class CategoryServiceImplTest {
     void createOwnDuplicateAmongOwn() {
         when(categoryRepository.existsByAccessAccount_IdAndNameIgnoreCase(USER_ID, "mascotas")).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.create(USER_ID, false, false, input("mascotas", 'G')));
+        assertThrows(ConflictException.class, () -> service.create(USER_ID, false, true, false, input("mascotas", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -146,7 +157,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.existsByAccessAccount_IdAndNameIgnoreCase(USER_ID, "transporte")).thenReturn(false);
         when(categoryRepository.existsByAccessAccountIsNullAndNameIgnoreCase("transporte")).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.create(USER_ID, false, false, input("transporte", 'G')));
+        assertThrows(ConflictException.class, () -> service.create(USER_ID, false, true, false, input("transporte", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -155,7 +166,7 @@ class CategoryServiceImplTest {
     void createGlobalByAdmin() {
         givenSaveReturnsArgument();
 
-        Category result = service.create(USER_ID, true, true, input("Salud", 'G'));
+        Category result = service.create(USER_ID, true, true, true, input("Salud", 'G'));
 
         assertNull(result.getAccessAccount());
         assertEquals("Salud", result.getName());
@@ -164,7 +175,7 @@ class CategoryServiceImplTest {
     @Test
     @DisplayName("CA-65: create global sin ADMIN → AccessDeniedException y no guarda")
     void createGlobalWithoutAdmin() {
-        assertThrows(AccessDeniedException.class, () -> service.create(USER_ID, false, true, input("Salud", 'G')));
+        assertThrows(AccessDeniedException.class, () -> service.create(USER_ID, false, true, true, input("Salud", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -173,7 +184,7 @@ class CategoryServiceImplTest {
     void createGlobalDuplicate() {
         when(categoryRepository.existsByAccessAccountIsNullAndNameIgnoreCase("salud")).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.create(USER_ID, true, true, input("salud", 'G')));
+        assertThrows(ConflictException.class, () -> service.create(USER_ID, true, true, true, input("salud", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -183,7 +194,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.existsByAccessAccountIsNullAndNameIgnoreCase("Becas")).thenReturn(false);
         givenSaveReturnsArgument();
 
-        Category result = service.create(USER_ID, true, true, input("Becas", 'I'));
+        Category result = service.create(USER_ID, true, true, true, input("Becas", 'I'));
 
         assertNull(result.getAccessAccount());
         verify(categoryRepository, never()).existsByAccessAccount_IdAndNameIgnoreCase(any(), any());
@@ -195,8 +206,8 @@ class CategoryServiceImplTest {
         givenOwnerLookup();
         givenSaveReturnsArgument();
 
-        Category own = service.create(USER_ID, true, false, input("Mi categoría", 'G'));
-        Category global = service.create(USER_ID, true, true, input("Categoría global", 'G'));
+        Category own = service.create(USER_ID, true, true, false, input("Mi categoría", 'G'));
+        Category global = service.create(USER_ID, true, true, true, input("Categoría global", 'G'));
 
         assertSame(user, own.getAccessAccount());
         assertNull(global.getAccessAccount());
@@ -214,7 +225,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.existsByAccessAccountIsNullAndNameIgnoreCase("Nueva")).thenReturn(false);
         when(categoryRepository.save(own)).thenReturn(own);
 
-        Category result = service.update(USER_ID, false, CATEGORY_ID, input(" Nueva ", 'I'));
+        Category result = service.update(USER_ID, false, true, CATEGORY_ID, input(" Nueva ", 'I'));
 
         assertEquals("Nueva", result.getName());
         assertEquals('I', result.getType());
@@ -226,7 +237,7 @@ class CategoryServiceImplTest {
         givenVisible(category(CATEGORY_ID, user, "Vieja", 'G'));
         when(transactionRepository.existsByCategory_Id(CATEGORY_ID)).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, CATEGORY_ID, input("Nueva", 'G')));
+        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, true, CATEGORY_ID, input("Nueva", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -236,7 +247,7 @@ class CategoryServiceImplTest {
         givenVisible(category(CATEGORY_ID, user, "Vieja", 'G'));
         when(recurringRepository.existsByCategory_Id(CATEGORY_ID)).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, CATEGORY_ID, input("Nueva", 'G')));
+        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, true, CATEGORY_ID, input("Nueva", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -246,7 +257,7 @@ class CategoryServiceImplTest {
         givenVisible(category(CATEGORY_ID, user, "Vieja", 'G'));
         when(budgetRepository.existsByCategory_Id(CATEGORY_ID)).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, CATEGORY_ID, input("Nueva", 'G')));
+        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, true, CATEGORY_ID, input("Nueva", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -257,7 +268,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.existsByAccessAccount_IdAndNameIgnoreCaseAndIdNot(USER_ID, "Otra", CATEGORY_ID))
                 .thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, CATEGORY_ID, input("Otra", 'G')));
+        assertThrows(ConflictException.class, () -> service.update(USER_ID, false, true, CATEGORY_ID, input("Otra", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -270,7 +281,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.existsByAccessAccountIsNullAndNameIgnoreCase("Transporte")).thenReturn(true);
 
         assertThrows(ConflictException.class,
-                () -> service.update(USER_ID, false, CATEGORY_ID, input("Transporte", 'G')));
+                () -> service.update(USER_ID, false, true, CATEGORY_ID, input("Transporte", 'G')));
     }
 
     @Test
@@ -280,7 +291,7 @@ class CategoryServiceImplTest {
         givenVisible(own);
         when(categoryRepository.save(own)).thenReturn(own);
 
-        Category result = service.update(USER_ID, false, CATEGORY_ID, input("Transporte", 'I'));
+        Category result = service.update(USER_ID, false, true, CATEGORY_ID, input("Transporte", 'I'));
 
         assertEquals("Transporte", result.getName());
         assertEquals('I', result.getType());
@@ -296,7 +307,7 @@ class CategoryServiceImplTest {
                 .thenReturn(false);
         when(categoryRepository.save(own)).thenReturn(own);
 
-        Category result = service.update(USER_ID, false, CATEGORY_ID, input("Transporte", 'G'));
+        Category result = service.update(USER_ID, false, true, CATEGORY_ID, input("Transporte", 'G'));
 
         assertEquals("Transporte", result.getName());
         verify(categoryRepository, never()).existsByAccessAccountIsNullAndNameIgnoreCase(any());
@@ -308,7 +319,7 @@ class CategoryServiceImplTest {
         givenVisible(category(CATEGORY_ID, null, "Global", 'G'));
 
         assertThrows(AccessDeniedException.class,
-                () -> service.update(USER_ID, false, CATEGORY_ID, input("Nueva", 'G')));
+                () -> service.update(USER_ID, false, true, CATEGORY_ID, input("Nueva", 'G')));
         verify(categoryRepository, never()).save(any());
     }
 
@@ -321,7 +332,7 @@ class CategoryServiceImplTest {
                 .thenReturn(false);
         when(categoryRepository.save(global)).thenReturn(global);
 
-        assertEquals("Nueva global", service.update(USER_ID, true, CATEGORY_ID, input("Nueva global", 'G')).getName());
+        assertEquals("Nueva global", service.update(USER_ID, true, true, CATEGORY_ID, input("Nueva global", 'G')).getName());
     }
 
     @Test
@@ -330,7 +341,7 @@ class CategoryServiceImplTest {
         givenVisible(category(CATEGORY_ID, null, "Global", 'G'));
         when(transactionRepository.existsByCategory_Id(CATEGORY_ID)).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.update(USER_ID, true, CATEGORY_ID, input("Nueva", 'G')));
+        assertThrows(ConflictException.class, () -> service.update(USER_ID, true, true, CATEGORY_ID, input("Nueva", 'G')));
     }
 
     @Test
@@ -340,7 +351,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.existsByAccessAccountIsNullAndNameIgnoreCaseAndIdNot("Otra", CATEGORY_ID))
                 .thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.update(USER_ID, true, CATEGORY_ID, input("Otra", 'G')));
+        assertThrows(ConflictException.class, () -> service.update(USER_ID, true, true, CATEGORY_ID, input("Otra", 'G')));
     }
 
     @Test
@@ -349,9 +360,9 @@ class CategoryServiceImplTest {
         when(categoryRepository.findVisibleById(CATEGORY_ID, USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class,
-                () -> service.update(USER_ID, false, CATEGORY_ID, input("X", 'G')));
+                () -> service.update(USER_ID, false, true, CATEGORY_ID, input("X", 'G')));
         assertThrows(EntityNotFoundException.class,
-                () -> service.update(USER_ID, true, CATEGORY_ID, input("X", 'G')));
+                () -> service.update(USER_ID, true, true, CATEGORY_ID, input("X", 'G')));
     }
 
     // ---- delete ----
@@ -362,7 +373,7 @@ class CategoryServiceImplTest {
         Category own = category(CATEGORY_ID, user, "Propia", 'G');
         givenVisible(own);
 
-        service.delete(USER_ID, false, CATEGORY_ID);
+        service.delete(USER_ID, false, true, CATEGORY_ID);
 
         verify(categoryRepository).delete(own);
     }
@@ -375,7 +386,7 @@ class CategoryServiceImplTest {
         when(recurringRepository.existsByCategory_Id(CATEGORY_ID)).thenReturn(false);
         when(budgetRepository.existsByCategory_Id(CATEGORY_ID)).thenReturn(true);
 
-        assertThrows(ConflictException.class, () -> service.delete(USER_ID, false, CATEGORY_ID));
+        assertThrows(ConflictException.class, () -> service.delete(USER_ID, false, true, CATEGORY_ID));
         verify(categoryRepository, never()).delete(any());
     }
 
@@ -384,7 +395,7 @@ class CategoryServiceImplTest {
     void deleteGlobalByUser() {
         givenVisible(category(CATEGORY_ID, null, "Global", 'G'));
 
-        assertThrows(AccessDeniedException.class, () -> service.delete(USER_ID, false, CATEGORY_ID));
+        assertThrows(AccessDeniedException.class, () -> service.delete(USER_ID, false, true, CATEGORY_ID));
         verify(categoryRepository, never()).delete(any());
     }
 
@@ -394,7 +405,7 @@ class CategoryServiceImplTest {
         Category global = category(CATEGORY_ID, null, "Global", 'G');
         givenVisible(global);
 
-        service.delete(USER_ID, true, CATEGORY_ID);
+        service.delete(USER_ID, true, true, CATEGORY_ID);
 
         verify(categoryRepository).delete(global);
     }
@@ -404,8 +415,112 @@ class CategoryServiceImplTest {
     void deleteForeignOwn() {
         when(categoryRepository.findVisibleById(CATEGORY_ID, USER_ID)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> service.delete(USER_ID, false, CATEGORY_ID));
-        assertThrows(EntityNotFoundException.class, () -> service.delete(USER_ID, true, CATEGORY_ID));
+        assertThrows(EntityNotFoundException.class, () -> service.delete(USER_ID, false, true, CATEGORY_ID));
+        assertThrows(EntityNotFoundException.class, () -> service.delete(USER_ID, true, true, CATEGORY_ID));
         verify(categoryRepository, never()).delete(any());
+    }
+
+    // ---- backend-admin-permissions: ADMIN sin FINANCE_WRITE (solo CATALOG_ADMIN) ----
+
+    @Test
+    @DisplayName("CA-06 / RN-05: create propia por quien no tiene FINANCE_WRITE (ADMIN sin rol USER) → AccessDeniedException sin guardar")
+    void createOwnWithoutFinanceWriter() {
+        assertThrows(AccessDeniedException.class,
+                () -> service.create(USER_ID, true, false, false, input("Mascotas", 'G')));
+
+        verify(categoryRepository, never()).save(any());
+        verify(categoryRepository, never()).existsByAccessAccount_IdAndNameIgnoreCase(any(), any());
+    }
+
+    @Test
+    @DisplayName("CA-06: create global por ADMIN sin FINANCE_WRITE guarda sin propietario")
+    void createGlobalByAdminWithoutFinanceWriter() {
+        givenSaveReturnsArgument();
+
+        Category result = service.create(USER_ID, true, false, true, input("Mascotas", 'G'));
+
+        assertNull(result.getAccessAccount());
+    }
+
+    @Test
+    @DisplayName("RN-02: create global sin rol ADMIN ni FINANCE_WRITE → AccessDeniedException")
+    void createGlobalWithoutAdminNorFinanceWriter() {
+        assertThrows(AccessDeniedException.class,
+                () -> service.create(USER_ID, false, false, true, input("Mascotas", 'G')));
+
+        verify(categoryRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-07: update de una global por ADMIN sin FINANCE_WRITE cambia el nombre")
+    void updateGlobalByAdminWithoutFinanceWriter() {
+        Category global = category(CATEGORY_ID, null, "Global", 'G');
+        givenVisible(global);
+        when(categoryRepository.existsByAccessAccountIsNullAndNameIgnoreCaseAndIdNot("Nueva global", CATEGORY_ID))
+                .thenReturn(false);
+        when(categoryRepository.save(global)).thenReturn(global);
+
+        assertEquals("Nueva global",
+                service.update(USER_ID, true, false, CATEGORY_ID, input("Nueva global", 'G')).getName());
+    }
+
+    @Test
+    @DisplayName("RN-03 / RN-05: update de una propia por quien no tiene FINANCE_WRITE → AccessDeniedException sin guardar")
+    void updateOwnWithoutFinanceWriter() {
+        givenVisible(category(CATEGORY_ID, user, "Propia", 'G'));
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.update(USER_ID, true, false, CATEGORY_ID, input("Nueva", 'G')));
+        verify(categoryRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-07: update de una propia de otro usuario por ADMIN sin FINANCE_WRITE → EntityNotFoundException (el 404 gana al 403)")
+    void updateForeignOwnByAdminWithoutFinanceWriter() {
+        when(categoryRepository.findVisibleById(CATEGORY_ID, USER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class,
+                () -> service.update(USER_ID, true, false, CATEGORY_ID, input("Nueva", 'G')));
+    }
+
+    @Test
+    @DisplayName("CA-07: delete de una global en uso por ADMIN sin FINANCE_WRITE → ConflictException")
+    void deleteGlobalInUseByAdminWithoutFinanceWriter() {
+        givenVisible(category(CATEGORY_ID, null, "Global", 'G'));
+        when(transactionRepository.existsByCategory_Id(CATEGORY_ID)).thenReturn(true);
+
+        assertThrows(ConflictException.class, () -> service.delete(USER_ID, true, false, CATEGORY_ID));
+        verify(categoryRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("CA-07: delete de una global sin usos por ADMIN sin FINANCE_WRITE borra")
+    void deleteGlobalByAdminWithoutFinanceWriter() {
+        Category global = category(CATEGORY_ID, null, "Global", 'G');
+        givenVisible(global);
+
+        service.delete(USER_ID, true, false, CATEGORY_ID);
+
+        verify(categoryRepository).delete(global);
+    }
+
+    @Test
+    @DisplayName("RN-03 / RN-05: delete de una propia por quien no tiene FINANCE_WRITE → AccessDeniedException sin borrar")
+    void deleteOwnWithoutFinanceWriter() {
+        givenVisible(category(CATEGORY_ID, user, "Propia", 'G'));
+
+        assertThrows(AccessDeniedException.class, () -> service.delete(USER_ID, true, false, CATEGORY_ID));
+        verify(categoryRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("CA-04: delete de una propia por ADMIN que conserva FINANCE_WRITE borra")
+    void deleteOwnByAdminWithFinanceWriter() {
+        Category own = category(CATEGORY_ID, user, "Propia", 'G');
+        givenVisible(own);
+
+        service.delete(USER_ID, true, true, CATEGORY_ID);
+
+        verify(categoryRepository).delete(own);
     }
 }

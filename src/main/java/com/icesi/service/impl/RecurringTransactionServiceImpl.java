@@ -7,12 +7,11 @@ import com.icesi.model.Category;
 import com.icesi.model.FinancialAccount;
 import com.icesi.model.RecurringTransaction;
 import com.icesi.model.Transaction;
-import com.icesi.repository.ICategoryRepository;
-import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.IRecurringTransactionService;
 import com.icesi.service.ITransactionService;
+import com.icesi.service.OwnershipLookup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,8 +31,7 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
 
     private final IRecurringTransactionRepository recurringRepository;
     private final ITransactionRepository transactionRepository;
-    private final IFinancialAccountRepository financialAccountRepository;
-    private final ICategoryRepository categoryRepository;
+    private final OwnershipLookup ownershipLookup;
     private final ITransactionService transactionService;
 
     @Override
@@ -59,11 +57,11 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
     @Transactional
     public RecurringTransaction create(Long accessAccountId, RecurringTransaction recurring,
                                        Long financialAccountId, Long categoryId) {
-        FinancialAccount account = findOwnAccount(accessAccountId, financialAccountId);
+        FinancialAccount account = ownershipLookup.ownFinancialAccount(accessAccountId, financialAccountId);
         if (ARCHIVED.equals(account.getStatus())) {
             throw new ValidationException("La cuenta financiera está archivada y no admite movimientos recurrentes.");
         }
-        Category category = findVisibleCategory(accessAccountId, categoryId);
+        Category category = ownershipLookup.visibleCategory(accessAccountId, categoryId);
 
         recurring.setFinancialAccount(account);
         recurring.setCategory(category);
@@ -76,8 +74,8 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
     public RecurringTransaction update(Long accessAccountId, Long id, RecurringTransaction changes,
                                        Long financialAccountId, Long categoryId) {
         RecurringTransaction existing = findById(accessAccountId, id);
-        FinancialAccount account = findOwnAccount(accessAccountId, financialAccountId);
-        Category category = findVisibleCategory(accessAccountId, categoryId);
+        FinancialAccount account = ownershipLookup.ownFinancialAccount(accessAccountId, financialAccountId);
+        Category category = ownershipLookup.visibleCategory(accessAccountId, categoryId);
 
         existing.setFinancialAccount(account);
         existing.setCategory(category);
@@ -137,17 +135,5 @@ public class RecurringTransactionServiceImpl implements IRecurringTransactionSer
             case "A" -> date.plusMonths(12);
             default -> throw new ValidationException("Frecuencia no válida: " + frequency + ".");
         };
-    }
-
-    private FinancialAccount findOwnAccount(Long accessAccountId, Long financialAccountId) {
-        return financialAccountRepository.findByIdAndAccessAccount_Id(financialAccountId, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Cuenta financiera con ID " + financialAccountId + " no encontrada."));
-    }
-
-    private Category findVisibleCategory(Long accessAccountId, Long categoryId) {
-        return categoryRepository.findVisibleById(categoryId, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Categoría con ID " + categoryId + " no encontrada."));
     }
 }

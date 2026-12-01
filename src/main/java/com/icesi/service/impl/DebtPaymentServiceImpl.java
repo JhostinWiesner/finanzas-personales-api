@@ -8,6 +8,7 @@ import com.icesi.repository.IDebtPaymentRepository;
 import com.icesi.repository.IDebtRepository;
 import com.icesi.service.IDebtPaymentService;
 import com.icesi.util.BusinessClock;
+import com.icesi.util.IdPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,7 @@ public class DebtPaymentServiceImpl implements IDebtPaymentService {
 
     @Override
     public DebtPayment findById(Long accessAccountId, Long debtId, Long id) {
-        validateId(id);
+        IdPolicy.requirePositive(id);
         findOwnedDebt(accessAccountId, debtId, false);
         return findOwnedPayment(accessAccountId, debtId, id);
     }
@@ -56,7 +57,7 @@ public class DebtPaymentServiceImpl implements IDebtPaymentService {
     @Override
     @Transactional
     public DebtPayment update(Long accessAccountId, Long debtId, Long id, DebtPayment changes) {
-        validateId(id);
+        IdPolicy.requirePositive(id);
         Debt debt = findOwnedDebt(accessAccountId, debtId, true);
         DebtPayment payment = findOwnedPayment(accessAccountId, debtId, id);
         validatePayment(changes, debt);
@@ -74,7 +75,7 @@ public class DebtPaymentServiceImpl implements IDebtPaymentService {
     @Override
     @Transactional
     public void delete(Long accessAccountId, Long debtId, Long id) {
-        validateId(id);
+        IdPolicy.requirePositive(id);
         Debt debt = findOwnedDebt(accessAccountId, debtId, true);
         DebtPayment payment = findOwnedPayment(accessAccountId, debtId, id);
         paymentRepository.delete(payment);
@@ -83,8 +84,8 @@ public class DebtPaymentServiceImpl implements IDebtPaymentService {
     }
 
     private Debt findOwnedDebt(Long accessAccountId, Long debtId, boolean lock) {
-        validateId(accessAccountId);
-        validateId(debtId);
+        IdPolicy.requirePositive(accessAccountId);
+        IdPolicy.requirePositive(debtId);
         return (lock ? debtRepository.findOwnedByIdForUpdate(debtId, accessAccountId)
                 : debtRepository.findByIdAndAccessAccountId(debtId, accessAccountId))
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró la deuda."));
@@ -106,11 +107,6 @@ public class DebtPaymentServiceImpl implements IDebtPaymentService {
         }
     }
 
-    private void validateId(Long id) {
-        if (id == null || id <= 0) {
-            throw new ValidationException("El identificador debe ser un número positivo.");
-        }
-    }
 
     private void validatePayment(DebtPayment payment, Debt debt) {
         if (payment == null) {

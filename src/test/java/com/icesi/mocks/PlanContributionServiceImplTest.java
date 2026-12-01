@@ -168,4 +168,39 @@ class PlanContributionServiceImplTest {
         member.setStatus("withdrawn");
         assertThrows(ValidationException.class, () -> service.update(3L, 1L, 8L, contribution, 10L));
     }
+
+    @Test
+    @DisplayName("CA-17 / RN-10: un id de actor, de plan o de aporte nulo, cero o negativo es un 400 con el mensaje unificado")
+    void rejectsNonPositiveIdsWithUnifiedMessage() {
+        String message = "El identificador debe ser un número positivo.";
+        for (Long invalid : new Long[]{null, 0L, -1L}) {
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(invalid, 1L, false)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(3L, invalid, false)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findById(3L, 1L, invalid)).getMessage());
+        }
+        verifyNoInteractions(plans, members, contributions, accounts);
+    }
+    @Test
+    @DisplayName("CA-04 / C-02: la cuenta financiera de un aporte conserva su orden y sus mensajes propios")
+    void accountLookupKeepsItsOwnMessagesAndOrder() {
+        lock();
+        when(members.findByPlanIdAndAccessAccountId(1L, 3L)).thenReturn(Optional.of(member));
+        // 1) id no positivo: 400 con el mensaje unificado, sin consultar la cuenta
+        for (Long invalid : new Long[]{null, 0L, -1L}) {
+            var error = assertThrows(ValidationException.class, () -> service.create(3L, 1L, contribution, invalid));
+            assertEquals("El identificador debe ser un número positivo.", error.getMessage());
+        }
+        verifyNoInteractions(accounts);
+        // 2) cuenta ajena o inexistente: 404 con su mensaje propio
+        account.setAccessAccount(AccessAccount.builder().id(99L).build());
+        when(accounts.findById(10L)).thenReturn(Optional.of(account));
+        var foreign = assertThrows(EntityNotFoundException.class, () -> service.create(3L, 1L, contribution, 10L));
+        assertEquals("No se encontró la cuenta financiera.", foreign.getMessage());
+        // 3) cuenta propia inactiva: 400 con su mensaje propio, después de encontrarla
+        account.setAccessAccount(actor);
+        account.setStatus('I');
+        var inactive = assertThrows(ValidationException.class, () -> service.create(3L, 1L, contribution, 10L));
+        assertEquals("La cuenta financiera debe estar activa.", inactive.getMessage());
+        verify(contributions, never()).save(any());
+    }
 }

@@ -6,6 +6,7 @@ import com.icesi.repository.*;
 import com.icesi.service.ISavingsPlanService;
 import com.icesi.service.result.*;
 import com.icesi.util.BusinessClock;
+import com.icesi.util.IdPolicy;
 import java.math.*;
 import java.time.*;
 import java.util.*;
@@ -26,18 +27,18 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
     private final BusinessClock clock;
 
     public List<SavingsPlan> findAll(Long actor) {
-        validateId(actor);
+        IdPolicy.requirePositive(actor);
         return plans.findVisibleByAccountId(actor);
     }
     public SavingsPlan findById(Long actor, Long id) {
-        validateId(actor);
-        validateId(id);
+        IdPolicy.requirePositive(actor);
+        IdPolicy.requirePositive(id);
         return plans.findVisibleById(id, actor).orElseThrow(
             () -> new EntityNotFoundException("No se encontró el plan."));
     }
     @Transactional
     public SavingsPlan create(Long actor, SavingsPlan input) {
-        validateId(actor);
+        IdPolicy.requirePositive(actor);
         validatePlan(input, null);
         var owner = accounts.findById(actor).orElseThrow(
             () -> new EntityNotFoundException("No se encontró la cuenta de acceso."));
@@ -133,8 +134,8 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
         return plans.save(plan);
     }
     private SavingsPlan lockOwned(Long actor, Long id) {
-        validateId(actor);
-        validateId(id);
+        IdPolicy.requirePositive(actor);
+        IdPolicy.requirePositive(id);
         var p = plans.findByIdForUpdate(id).orElseThrow(
             () -> new EntityNotFoundException("No se encontró el plan."));
         if (!Objects.equals(p.getOwner().getId(), actor)) {
@@ -149,10 +150,6 @@ public class SavingsPlanServiceImpl implements ISavingsPlanService {
     private void requireActive(SavingsPlan p) {
         if (!Objects.equals(p.getStatus(), 'A'))
             throw new ValidationException("El plan debe estar activo.");
-    }
-    private void validateId(Long id) {
-        if (id == null || id <= 0)
-            throw new ValidationException("El identificador debe ser positivo.");
     }
     private BigDecimal percentage(BigDecimal total, BigDecimal target) {
         return total.multiply(new BigDecimal("100")).divide(target, 2, RoundingMode.HALF_UP);

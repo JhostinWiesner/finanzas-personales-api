@@ -7,12 +7,15 @@ import com.icesi.model.AccessAccount;
 import com.icesi.model.FinancialAccount;
 import com.icesi.model.FinancialAccountType;
 import com.icesi.repository.IAccessAccountRepository;
+import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IFinancialAccountTypeRepository;
 import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.IRecurringTransactionRepository;
 import com.icesi.repository.ITransactionRepository;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.impl.FinancialAccountServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,8 +56,17 @@ class FinancialAccountServiceImplTest {
     @Mock
     private IPlanContributionRepository contributionRepository;
 
-    @InjectMocks
+    @Mock
+    private ICategoryRepository categoryRepository;
+
     private FinancialAccountServiceImpl service;
+
+    @BeforeEach
+    void setUpService() {
+        service = new FinancialAccountServiceImpl(accountRepository, typeRepository, accessAccountRepository, transactionRepository,
+                recurringRepository, contributionRepository,
+                new OwnershipLookup(accountRepository, categoryRepository));
+    }
 
     private FinancialAccountType type() {
         return FinancialAccountType.builder().id(TYPE_ID).name("Cuenta Bancaria").build();

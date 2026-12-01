@@ -27,7 +27,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 
-@Tag(name = "Tipos de cuenta", description = "Catálogo de tipos de cuenta financiera; lectura con FINANCE_READ y escritura solo ADMIN")
+@Tag(name = "Tipos de cuenta", description = "Catálogo de tipos de cuenta financiera; lectura con FINANCE_READ o CATALOG_ADMIN y escritura solo ADMIN")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/rest/account-types")
@@ -41,10 +41,10 @@ public class AccountTypeRestController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Tipos de cuenta del catálogo"),
             @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
-            @ApiResponse(responseCode = "403", description = "No tiene el permiso requerido")
+            @ApiResponse(responseCode = "403", description = "Sin FINANCE_READ ni CATALOG_ADMIN")
     })
     @GetMapping
-    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    @PreAuthorize("hasAnyAuthority('FINANCE_READ', 'CATALOG_ADMIN')")
     public ResponseEntity<List<AccountTypeResponse>> findAll() {
         return ResponseEntity.ok(service.findAll().stream().map(mapper::entityToDto).toList());
     }
@@ -54,11 +54,11 @@ public class AccountTypeRestController {
             @ApiResponse(responseCode = "200", description = "Tipo de cuenta encontrado"),
             @ApiResponse(responseCode = "400", description = "El id no es un número"),
             @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
-            @ApiResponse(responseCode = "403", description = "No tiene el permiso requerido"),
+            @ApiResponse(responseCode = "403", description = "Sin FINANCE_READ ni CATALOG_ADMIN"),
             @ApiResponse(responseCode = "404", description = "No existe el tipo de cuenta")
     })
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('FINANCE_READ')")
+    @PreAuthorize("hasAnyAuthority('FINANCE_READ', 'CATALOG_ADMIN')")
     public ResponseEntity<AccountTypeResponse> findById(@PathVariable Long id) {
         return ResponseEntity.ok(mapper.entityToDto(service.findById(id)));
     }

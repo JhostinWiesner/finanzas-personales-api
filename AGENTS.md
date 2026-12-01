@@ -84,13 +84,31 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 |---------|------|------|--------|----------------|
 | `rest-docs` | [spec](.claude/specs/rest-docs.md) | [plan](.claude/plan/rest-docs.md) | [tareas](.claude/tasks/rest-docs.md) | Implementado: T01–T11 verificados (1273 pruebas en verde; colección completa en Newman: 240 requests, 0 fallos); documentación base y 8 controladores de A (33 operaciones). Daniel ya anotó los suyos en `review-transactions-budgets`; Juan José anota los suyos en `review-debts-savings`. Cierre de entrega pendiente. |
 
+### CORS — transversal
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `rest-cors` | [spec](.claude/specs/rest-cors.md) | [plan](.claude/plan/rest-cors.md) | [tareas](.claude/tasks/rest-cors.md) | Implementado: T01–T05 verificados (1905 pruebas en verde con `clean verify`; comprobación real con curl); CORS solo en la cadena `@Order(1)`, orígenes por `app.cors.allowed-origins` / `CORS_ALLOWED_ORIGINS`. Cierre de entrega pendiente. Informe: [rest-cors-report](.claude/tasks/rest-cors-report.md). |
+
 ### Refactors transversales — Jhostin
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
 | `refactor-business-clock` | [spec](.claude/specs/refactor-business-clock.md) | [plan](.claude/plan/refactor-business-clock.md) | [tareas](.claude/tasks/refactor-business-clock.md) | Implementado: T01–T09 verificados (1873 pruebas en verde con `clean verify`; Newman completo: 371 requests, 944 aserciones, 0 fallos). Cierre de entrega pendiente (`BusinessClock` + bean `Clock`; 8 servicios migran). |
-| `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify` (coordinar con `review-transactions-budgets` y `review-debts-savings`). |
-| `refactor-test-contexts` | [spec](.claude/specs/refactor-test-contexts.md) | — | — | Spec en `Borrador`; pendiente de `sdd-clarify`. |
+| `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | [plan](.claude/plan/refactor-ownership-lookup.md) | [tareas](.claude/tasks/refactor-ownership-lookup.md) | Spec `Clarificada` (4 decisiones, 17 CA; único cambio de texto: el mensaje de «id positivo» en M6); Implementado: T01–T10 verificados (2006 pruebas en verde con `clean verify`; Newman completo: 371 requests, 944 aserciones, 0 fallos, igual que la línea base). `OwnershipLookup` e `IdPolicy` reemplazan las copias; único cambio de texto: el 400 por id no positivo en M6. Cierre de entrega pendiente. Informe: [refactor-ownership-lookup-report](.claude/tasks/refactor-ownership-lookup-report.md). |
+| `refactor-test-contexts` | [spec](.claude/specs/refactor-test-contexts.md) | [plan](.claude/plan/refactor-test-contexts.md) | [tareas](.claude/tasks/refactor-test-contexts.md) | Spec `Clarificada` (4 decisiones, 19 CA; incluye las 3 `@SpringBootTest` sin MockMvc); Implementado: T01–T06 verificados (contextos de Spring 18 → 9, 2006 pruebas en verde, cobertura idéntica, mediana de `clean test` 02:49 → 02:39). Base `RestControllerMockTestBase` para las pruebas de controlador con servicios simulados. Cierre de entrega pendiente. Informe: [refactor-test-contexts-report](.claude/tasks/refactor-test-contexts-report.md). |
+
+### Permisos — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `backend-admin-permissions` | [spec](.claude/specs/backend-admin-permissions.md) | [plan](.claude/plan/backend-admin-permissions.md) | [tareas](.claude/tasks/backend-admin-permissions.md) | Implementado: T01–T11 verificados (2075 pruebas en verde con `clean verify`; colección completa en Newman: 385 requests, 973 aserciones, 0 fallos). El rol `ADMIN` pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN` (categorías globales y lectura de tipos de cuenta); `docs/migracion_permisos_admin.sql` aplica el cambio en bases `prod`. Cierre de entrega pendiente. Informe: [backend-admin-permissions-report](.claude/tasks/backend-admin-permissions-report.md). |
+
+### MVC — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `mvc-admin-accounts` | [spec](.claude/specs/mvc-admin-accounts.md) | [plan](.claude/plan/mvc-admin-accounts.md) | [tareas](.claude/tasks/mvc-admin-accounts.md) | Implementado: T01–T09 verificados (1958 pruebas en verde con `clean verify`); crear, listar con filtros, editar y restablecer contraseña en `/mvc/admin/users`, y `MvcExceptionHandler` conserva la query string. Revisión visual manual y cierre de entrega pendientes. Informe: [mvc-admin-accounts-report](.claude/tasks/mvc-admin-accounts-report.md). |
 
 Los seis documentos base se prepararon juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 

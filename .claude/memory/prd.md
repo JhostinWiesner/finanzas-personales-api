@@ -9,9 +9,9 @@ Plataforma web para que la comunidad Icesi (estudiantes y colaboradores) registr
 | Rol | Quién es | Qué hace |
 |-----|----------|----------|
 | `USER` | Estudiante o colaborador con correo `@u.icesi.edu.co` o `@icesi.edu.co`. | Gestiona **solo sus propios** datos financieros y los planes de ahorro en los que participa. |
-| `ADMIN` | Administrador del sistema. | Gestiona usuarios, roles y permisos (MVC) y los catálogos globales (tipos de cuenta financiera, categorías predefinidas). |
+| `ADMIN` | Administrador del sistema. | Gestiona usuarios, roles y permisos (MVC) y los catálogos globales (tipos de cuenta financiera, categorías predefinidas). No usa las funciones de finanzas personales. |
 
-Permisos existentes (`data.sql`): `USER_READ`, `USER_WRITE`, `FINANCE_READ`, `FINANCE_WRITE`, `SAVINGS_MANAGE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE`. `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`; `ADMIN` los tiene todos.
+Permisos existentes (`data.sql`): `USER_READ`, `USER_WRITE`, `FINANCE_READ`, `FINANCE_WRITE`, `SAVINGS_MANAGE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE`. `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`. `ADMIN` tiene `USER_READ`, `USER_WRITE`, `ROLES_READ`, `ROLES_WRITE` y `PERMISSIONS_WRITE`. `CATALOG_ADMIN` lo agrega `backend-admin-permissions` (en `prod`, con `docs/migracion_permisos_admin.sql`).
 
 Usuarios semilla en `dev` (contraseña `password123`): `admin.sistema@icesi.edu.co` (ADMIN), `laura.perez@icesi.edu.co` y `mateo.rios@icesi.edu.co` (USER). Además, una cuenta `USER` inactiva (estado 'I') para probar el rechazo de login; es `camilo.inactivo@icesi.edu.co` (se agrega en `auth-jwt`).
 
@@ -21,7 +21,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 | Módulo | Entidades | Idea central |
 |--------|-----------|--------------|
-| 1. Cuentas de acceso | `AccessAccount`, `UserSettings`, `Role`, `Permission`, `AcademicProgram`, `Currency` | Login, perfil, roles y catálogos. **Ya resuelto en MVC.** |
+| 1. Cuentas de acceso | `AccessAccount`, `UserSettings`, `Role`, `Permission`, `AcademicProgram`, `Currency` | Login, perfil, roles y catálogos. **Base resuelta en MVC;** la gestión de cuentas se completa en `mvc-admin-accounts`. |
 | 2. Cuentas y categorías | `FinancialAccountType`, `FinancialAccount`, `Category` | Dónde está el dinero y cómo se clasifica. Categorías globales (`access_account_id` NULL) + propias. |
 | 3. Movimientos | `Transaction`, `RecurringTransaction` | Ingresos ('I') y gastos ('G'); el signo lo da la categoría, el monto siempre es positivo. Los recurrentes son plantillas que se confirman. |
 | 4. Presupuestos | `Budget` | Tope mensual por categoría de gasto; consumido y disponible se calculan. |
@@ -46,7 +46,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 **Fuera del alcance**
 
 - La administración de usuarios, roles y permisos (`/mvc/admin/**`): se queda en el MVC y **no** se expone por la API. El perfil propio, las preferencias y el autorregistro sí van en la API (feature `user-profile`); el MVC conserva su propio login y registro.
-- El frontend en React (otro taller); CORS queda diferido por ahora.
+- El frontend en React (otro taller). CORS habilitado en `rest-cors`.
 - Cambios al modelo de datos que no pida una spec aprobada.
 
 **Decidido** (clarificación de `auth-jwt`, 2026-11-05): el autorregistro (`POST /rest/public/auth/register`), el perfil propio (`/rest/me`: nombre, contraseña, moneda, programa académico) y las preferencias (`/rest/me/settings`) van en la API, en el feature `user-profile`. Habrá dos logins y dos registros: el del MVC y el de la API.
@@ -55,7 +55,6 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 - **RF9:** se aceptan los dominios `@u.icesi.edu.co` (estudiantes) y `@icesi.edu.co` (colaboradores), aunque el enunciado nombra solo el primero.
 - **RF12:** una categoría global solo se elimina si no tiene usos; si los tiene, el `DELETE` responde 409. No se agrega un estado de "retirada" al modelo.
-- **MVC (RF1, RF6 y la parte de restablecer contraseña de RF7):** queda en espera; el foco es la API.
 
 ## Backlog de features (slugs SDD)
 
@@ -75,7 +74,10 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `review-debts-savings` | Arreglos de la revisión: resumen de deudas (RF22); lo que falta y el aporte mensual necesario en el avance del plan (RF25); nombre del participante en el avance (RF28); retiro voluntario del participante (RF30); anotación con Swagger de `DebtRestController`, `DebtPaymentRestController`, `SavingsPlanRestController`, `PlanParticipantRestController` y `PlanContributionRestController` (ver `rest-docs`). | C — Juan José | `debts`, `savings-plans` |
 | `refactor-business-clock` | Refactor sin cambio de contrato: una única fuente de «hoy» y «mes en curso» en la zona `America/Bogota` para todas las reglas con fecha (hoy repetida en cuatro sitios y ausente en tres) y pruebas con hora fija. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets` (comparte la validación de fecha futura de movimientos) |
 | `refactor-ownership-lookup` | Refactor sin cambio de contrato: una sola implementación de «cuenta propia», «categoría visible» e «id positivo», hoy copiadas en 10 servicios. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets`, `review-debts-savings` (editan los mismos servicios) |
-| `refactor-test-contexts` | Refactor solo de pruebas: reducir el tiempo de la suite reutilizando contextos de Spring en las pruebas de controlador, sin perder casos ni cobertura. | A — Jhostin | — |
+| `refactor-test-contexts` | Refactor solo de pruebas: reducir el tiempo de la suite reutilizando contextos de Spring en las pruebas de controlador y en tres `@SpringBootTest` sin MockMvc, sin perder casos ni cobertura. | A — Jhostin | — |
+| `mvc-admin-accounts` | MVC (Thymeleaf, no API): crear cuentas con rol inicial USER o ADMIN (RF1, RF6); listado con búsqueda y filtros por rol y estado; editar nombre, correo y foto; restablecer la contraseña de otra cuenta (RF7); corrección de `MvcExceptionHandler` para conservar la query string del Referer. | A — Jhostin | `user-profile` |
+| `backend-admin-permissions` | El rol `ADMIN` deja de tener `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE` y recibe el permiso nuevo `CATALOG_ADMIN` (leer categorías y tipos de cuenta, y administrar categorías globales); un ADMIN sin rol `USER` recibe 403 en cuentas, movimientos, presupuestos, deudas, ahorro y reportes. Incluye el script SQL para bases `prod`. | A — Jhostin | `accounts-categories`, `user-profile` |
+| `rest-cors` | CORS solo en la cadena `@Order(1)` (`/rest/**`) para que el frontend en React consuma la API: orígenes desde `app.cors.allowed-origins` (lista separada por comas, `http://localhost:5173` por defecto), métodos GET/POST/PUT/PATCH/DELETE/OPTIONS, headers `Authorization` y `Content-Type`, sin credenciales; el preflight de un origen permitido responde 200 sin token. No cambia el MVC ni la `@Order(3)`. | A — Jhostin | `rest-foundation`, `auth-jwt` |
 | `rest-docs` | Swagger: dependencia springdoc 3.2.0, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)`, anotaciones en los controladores de A (Auth, PublicCatalog, Profile, AccountType, FinancialAccount, Category, Currency y AcademicProgram) y la guía de anotación en `conventions.md`. Los controladores de B y C los anotan ellos en `review-transactions-budgets` y `review-debts-savings`. | A — Jhostin | `review-accounts` |
 | `review-debts-savings` | Pendientes de la revisión de Jhostin: resumen de deudas RF22; restante y cuota mensual RF25; nombre de participante RF28; retiro voluntario RF30; Postman M5/M6 pendiente. | C — Juan José | `debts`, `savings-plans`, `accounts-categories`, `auth-jwt` |
 

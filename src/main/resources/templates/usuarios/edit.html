@@ -10,7 +10,13 @@
 
     <div class="page-header">
         <h1>Detalle de usuario</h1>
-        <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/users}">Volver a la lista</a>
+        <div class="d-flex gap-2">
+            <a sec:authorize="hasAuthority('USER_WRITE')" class="btn btn-outline-primary btn-sm"
+               th:href="@{/mvc/admin/users/{id}/edit(id=${usuario.id})}">Editar datos</a>
+            <a sec:authorize="hasAuthority('USER_WRITE')" th:unless="${isSelf}" class="btn btn-outline-warning btn-sm"
+               th:href="@{/mvc/admin/users/{id}/password(id=${usuario.id})}">Restablecer contraseña</a>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/mvc/admin/users}">Volver a la lista</a>
+        </div>
     </div>
 
     <div class="card app-card mb-3">

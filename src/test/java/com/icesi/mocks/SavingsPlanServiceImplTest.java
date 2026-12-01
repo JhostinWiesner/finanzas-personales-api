@@ -232,4 +232,16 @@ class SavingsPlanServiceImplTest {
         when(plans.save(p)).thenReturn(p);
         assertEquals('N', service.update(2L, 1L, changes).getShared());
     }
+
+    @Test
+    @DisplayName("CA-17 / RN-10: un id de actor o de plan nulo, cero o negativo es un 400 con el mensaje unificado")
+    void rejectsNonPositiveIdsWithUnifiedMessage() {
+        String message = "El identificador debe ser un número positivo.";
+        for (Long invalid : new Long[]{null, 0L, -1L}) {
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findAll(invalid)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findById(invalid, 1L)).getMessage());
+            assertEquals(message, assertThrows(ValidationException.class, () -> service.findById(3L, invalid)).getMessage());
+        }
+        verifyNoInteractions(plans);
+    }
 }

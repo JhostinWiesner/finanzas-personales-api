@@ -10,9 +10,9 @@ public interface ICategoryService {
 
     Category findById(Long accessAccountId, Long id);
 
-    Category create(Long accessAccountId, boolean admin, boolean global, Category category);
+    Category create(Long accessAccountId, boolean admin, boolean financeWriter, boolean global, Category category);
 
-    Category update(Long accessAccountId, boolean admin, Long id, Category changes);
+    Category update(Long accessAccountId, boolean admin, boolean financeWriter, Long id, Category changes);
 
-    void delete(Long accessAccountId, boolean admin, Long id);
+    void delete(Long accessAccountId, boolean admin, boolean financeWriter, Long id);
 }

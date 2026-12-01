@@ -15,6 +15,7 @@ INSERT INTO permissions (name, description) VALUES ('SAVINGS_MANAGE', 'Permiso p
 INSERT INTO permissions (name, description) VALUES ('ROLES_READ', 'Permiso para consultar roles y permisos');
 INSERT INTO permissions (name, description) VALUES ('ROLES_WRITE', 'Permiso para crear, editar y eliminar roles y asignarlos a usuarios');
 INSERT INTO permissions (name, description) VALUES ('PERMISSIONS_WRITE', 'Permiso para crear, editar y eliminar permisos');
+INSERT INTO permissions (name, description) VALUES ('CATALOG_ADMIN', 'Permiso para administrar categorías globales y consultar los tipos de cuenta');
 
 -- =============================================
 -- ROLE_PERMISSIONS
@@ -23,12 +24,6 @@ INSERT INTO role_permissions (role_id, permission_id)
 VALUES (1, 1);
 INSERT INTO role_permissions (role_id, permission_id)
 VALUES (1, 2);
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (1, 3);
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (1, 4);
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (1, 5);
 
 INSERT INTO role_permissions (role_id, permission_id)
 VALUES (2, 3);
@@ -39,7 +34,7 @@ VALUES (2, 5);
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
-WHERE r.name = 'ADMIN' AND p.name IN ('ROLES_READ', 'ROLES_WRITE', 'PERMISSIONS_WRITE');
+WHERE r.name = 'ADMIN' AND p.name IN ('ROLES_READ', 'ROLES_WRITE', 'PERMISSIONS_WRITE', 'CATALOG_ADMIN');
 
 -- =============================================
 -- CUENTAS DE ACCESO

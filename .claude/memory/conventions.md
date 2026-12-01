@@ -11,6 +11,7 @@
 - Servicios: interfaz `I<Entidad>Service` en `service` e implementación `<Entidad>ServiceImpl` en `service/impl`, anotada con `@Service`, `@RequiredArgsConstructor` y `@Transactional(readOnly = true)` a nivel de clase; los métodos que escriben llevan `@Transactional`. Patrón de referencia: `CurrencyServiceImpl`.
 - Repositorios: `I<Entidad>Repository extends JpaRepository<Entidad, Id>`. Consultas derivadas cuando sean legibles; `@Query` JPQL para agregados y joins.
 - Los servicios trabajan con entidades, no con DTOs. Las relaciones llegan como ids y el servicio las resuelve y valida su pertenencia.
+- Cuenta propia, categoría visible e id positivo: no se copian en cada servicio. Se usan `OwnershipLookup.ownFinancialAccount(accessAccountId, id)` y `OwnershipLookup.visibleCategory(accessAccountId, id)` (404 con los mensajes de siempre) y `IdPolicy.requirePositive(id)` (400). Excepción documentada: `PlanContributionServiceImpl.account`. En las pruebas unitarias el servicio se construye a mano con `new OwnershipLookup(<repositorio de cuentas>, <repositorio de categorías>)`: `@InjectMocks` no inyecta el componente.
 - Firma típica de un servicio con pertenencia: el primer parámetro es el `accessAccountId` del usuario autenticado.
   ```java
   FinancialAccount findById(Long accessAccountId, Long id);
@@ -117,13 +118,16 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 ### Autorización
 
-`@PreAuthorize` en **cada** método de controlador, con los permisos existentes. No se crean permisos nuevos.
+`@PreAuthorize` en **cada** método de controlador, con los permisos de `data.sql`. No se crean permisos nuevos sin una spec; el único agregado después del M1 es `CATALOG_ADMIN` (`backend-admin-permissions`).
+
+El rol `ADMIN` **no** tiene `FINANCE_READ`, `FINANCE_WRITE` ni `SAVINGS_MANAGE` (`backend-admin-permissions`): solo `USER` los tiene, y un ADMIN que conserva el rol `USER` los hereda. `CATALOG_ADMIN` habilita únicamente leer categorías y tipos de cuenta y escribir categorías globales.
 
 | Recurso | Lectura | Escritura |
 |---------|---------|-----------|
-| `account-types` (catálogo) | `FINANCE_READ` | `hasRole('ADMIN')` |
-| `categories` globales | `FINANCE_READ` | `hasRole('ADMIN')` |
-| `categories` propias, `accounts`, `transactions`, `recurring-transactions`, `budgets`, `debts` | `FINANCE_READ` | `FINANCE_WRITE` |
+| `account-types` (catálogo) | `FINANCE_READ` o `CATALOG_ADMIN` | `hasRole('ADMIN')` |
+| `categories` globales | `FINANCE_READ` o `CATALOG_ADMIN` | `FINANCE_WRITE` o `CATALOG_ADMIN` en el controlador, y rol ADMIN en el servicio |
+| `categories` propias | `FINANCE_READ` o `CATALOG_ADMIN` | `FINANCE_WRITE` (el servicio responde 403 a quien solo tiene `CATALOG_ADMIN`) |
+| `accounts`, `transactions`, `recurring-transactions`, `budgets`, `debts` | `FINANCE_READ` | `FINANCE_WRITE` |
 | `savings-plans` y sub-recursos | `SAVINGS_MANAGE` | `SAVINGS_MANAGE` |
 | `reports` | `FINANCE_READ` | — |
 | `accounts/balance` (saldo consolidado) | `FINANCE_READ` | — |
@@ -134,7 +138,7 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) van en el servicio, no en `@PreAuthorize`.
 
-**Categorías globales (M2).** `categories` entra por `FINANCE_WRITE` y la distinción global/propia se aplica en el servicio, porque una cuenta puede tener los roles ADMIN y USER a la vez (el filtro JWT carga los roles de la base en cada petición). `POST /rest/categories` recibe `global` (por defecto `false`); `global: true` exige ADMIN y, si no lo es, el servicio lanza `AccessDeniedException` (403). El controlador calcula `admin` buscando `ROLE_ADMIN` en las autoridades y lo pasa al servicio. Un USER sobre una global recibe 403; una categoría propia de otro usuario es siempre 404, también para un ADMIN. Como la restricción única no cubre `NULL`, el nombre único entre globales se valida en el servicio (sin distinguir mayúsculas).
+**Categorías globales (M2).** `categories` entra por `FINANCE_WRITE` o `CATALOG_ADMIN` y la distinción global/propia se aplica en el servicio, porque una cuenta puede tener los roles ADMIN y USER a la vez (el filtro JWT carga los roles de la base en cada petición). `POST /rest/categories` recibe `global` (por defecto `false`); `global: true` exige ADMIN y, si no lo es, el servicio lanza `AccessDeniedException` (403); una categoría propia (crear, editar o borrar) exige la autoridad `FINANCE_WRITE`, y si falta responde 403. El controlador calcula `admin` buscando `ROLE_ADMIN` y `financeWriter` buscando `FINANCE_WRITE` en las autoridades y los pasa al servicio. Un USER sobre una global recibe 403; una categoría propia de otro usuario es siempre 404, también para un ADMIN. Como la restricción única no cubre `NULL`, el nombre único entre globales se valida en el servicio (sin distinguir mayúsculas).
 
 ## DTOs
 
@@ -201,6 +205,13 @@ public class CurrencyRestController {
 }
 ```
 
+## MVC (Thymeleaf)
+
+- GET devuelve la plantilla; todo POST redirige (PRG) con flash `successMessage` o `errorMessage`. El GET de un formulario y su POST tienen URLs distintas: `GET /new` + `POST /` y `GET /{id}/edit` + `POST /{id}`.
+- Formularios con `th:action` (token CSRF), `th:object`/`th:field` y las plantillas con `fragments/layout`. `@PreAuthorize` con el permiso del recurso (`USER_READ` para leer, `USER_WRITE` para escribir) bajo `/mvc/admin/**`.
+- Los errores de negocio los atiende `MvcExceptionHandler`, que vuelve al Referer **con su query string**; un listado con filtros los reenvía como parámetros (solo los no vacíos) para conservarlos.
+- Las pruebas de controlador MVC usan MockMvc con `.with(user(new SecurityUser(...)))` (helper `TestSecurityUsers`) y `csrf()` en los POST.
+
 ## Pruebas
 
 - Unitarias con JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`) en `src/test/java/com/icesi/mocks/<Entidad>ServiceImplTest.java`. Patrón de referencia: `CurrencyServiceImplTest`.
@@ -208,6 +219,7 @@ public class CurrencyRestController {
 - Cada regla de negocio de la spec tiene como mínimo una prueba del caso válido y una del inválido, y cada método público del servicio tiene pruebas de su camino feliz y de sus excepciones (incluido el 404 por recurso ajeno).
 - Pruebas de repositorio para consultas propias (agregados, filtros, bloqueos) en `src/test/java/com/icesi/repository/`, sobre H2; y de mappers en `src/test/java/com/icesi/mapper/`.
 - Pruebas de controlador en `src/test/java/com/icesi/controller/rest/`; usar los helpers `TestAccounts` y `TestTokens` de `src/test/java/com/icesi/security/`. Opcionales: `@SpringBootTest @AutoConfigureMockMvc` con MockMvc, autenticando con un JWT real generado por `JwtService` (como `ExerciseRestControllerTest` del proyecto de ejemplo) o con `.with(user(new SecurityUser(...)))`; **no** `@WithMockUser`.
+- Contextos de Spring en las pruebas de controlador REST: Spring crea un contexto por configuración distinta. Las pruebas con servicios simulados extienden `RestControllerMockTestBase` (`@SpringBootTest` + `@AutoConfigureMockMvc` + un único `@MockitoBean(types = {...})`) y piden el mock con `@Autowired`; no declaran `@MockitoBean` propios ni propiedades, perfiles o `@Import` (cada diferencia arranca otro contexto). Un servicio nuevo a simular se agrega a `types` de la base. Las pruebas con servicios reales usan solo `@SpringBootTest` + `@AutoConfigureMockMvc` para compartir el contexto. Los mocks se configuran dentro de cada prueba o de un `@BeforeEach`, nunca en `@BeforeAll` ni en campos estáticos (se reinician tras cada prueba).
 - Hora en las pruebas: en las unitarias de servicio se declara `@Spy private BusinessClock clock = new BusinessClock(Clock.fixed(Instant.parse("2026-03-15T03:00:00Z"), ZoneOffset.UTC));` (22:00 del 14 de marzo en Bogotá, con UTC ya en el día siguiente) y `@InjectMocks` la inyecta; para otro instante se construye el servicio a mano con otro `BusinessClock`. Los `@DataJpaTest` que importan un servicio añaden `BusinessClock` y `ClockConfig` al `@Import`. Las pruebas de integración usan `BusinessClock.ZONE`, nunca la zona del servidor.
 - Prohibido `@Disabled` o borrar pruebas para pasar el build.
 
@@ -223,7 +235,7 @@ Igual que `exercise-rest.postman_collection.json` del proyecto de ejemplo:
 - Los pasos que no son el caso probado se rotulan: `Preparar: ...` (crea datos para un caso), `Verificar: ...` (comprueba un efecto) y `Limpieza: ...` (borra lo creado).
 - Variables: los ids que crea una carpeta llevan el prefijo de su módulo si el nombre podría repetirse en otra (`accTransactionId` en cuentas, `transactionId` en movimientos). Los ids de `data.sql` son variables con prefijo `seed` (`seedUserAccountId`, `seedGlobalCategoryId`, `seedExpenseCategoryId`, `seedIncomeCategoryId`, `seedAccountTypeId`) o sufijo `OtroUsuario` (`accountIdOtroUsuario`, `recurringIdOtroUsuario`); no se escriben ids a mano en URLs ni bodies.
 - Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.collectionVariables.set`. Los recursos creados se eliminan al final de su carpeta. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
-- Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario).
+- Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario). Para «de otro usuario» se usa `tokenMateo` (usuario semilla `mateo.rios@icesi.edu.co`): el ADMIN no sirve, porque no tiene permisos de finanzas.
 - Trabajo en equipo: workspace compartido de Postman, una carpeta por responsable; nadie edita a mano el JSON exportado.
 - Excepción autorizada por Juan José el2026-11-09 para M5/M6: generar carpetas4/5 y su login auxiliar con `src/test/postman/generate-debts-savings.cjs`, preservando objetos de carpetas ajenas, y validar la colección completa con Newman. No equivale a exportación desde un workspace; registrar resultados y comandos en el informe.
 

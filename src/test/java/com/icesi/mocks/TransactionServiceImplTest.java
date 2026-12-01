@@ -10,9 +10,11 @@ import com.icesi.model.Transaction;
 import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.ITransactionRepository;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.impl.TransactionServiceImpl;
 import com.icesi.util.BusinessClock;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -72,10 +74,15 @@ class TransactionServiceImplTest {
     @Spy
     private BusinessClock clock = clockAt("2026-03-15T03:00:00Z");
 
-    @InjectMocks
     private TransactionServiceImpl service;
 
     private final TimeZone originalTimeZone = TimeZone.getDefault();
+
+    @BeforeEach
+    void setUpService() {
+        service = new TransactionServiceImpl(transactionRepository,
+                new OwnershipLookup(financialAccountRepository, categoryRepository), clock);
+    }
 
     @AfterEach
     void restoreTimeZone() {
@@ -768,7 +775,7 @@ class TransactionServiceImplTest {
     }
 
     private TransactionServiceImpl serviceAt(String utcInstant) {
-        return new TransactionServiceImpl(transactionRepository, financialAccountRepository, categoryRepository,
-                clockAt(utcInstant));
+        return new TransactionServiceImpl(transactionRepository,
+                new OwnershipLookup(financialAccountRepository, categoryRepository), clockAt(utcInstant));
     }
 }

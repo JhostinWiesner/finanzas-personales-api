@@ -2,12 +2,15 @@ package com.icesi.mocks;
 
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.model.FinancialAccount;
+import com.icesi.repository.ICategoryRepository;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.impl.BalanceServiceImpl;
 import com.icesi.service.result.AccountBalance;
 import com.icesi.service.result.ConsolidatedBalance;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,8 +43,16 @@ class BalanceServiceImplTest {
     @Mock
     private IPlanContributionRepository contributionRepository;
 
-    @InjectMocks
+    @Mock
+    private ICategoryRepository categoryRepository;
+
     private BalanceServiceImpl service;
+
+    @BeforeEach
+    void setUpService() {
+        service = new BalanceServiceImpl(accountRepository, transactionRepository, contributionRepository,
+                new OwnershipLookup(accountRepository, categoryRepository));
+    }
 
     private void givenAccount(String initial, Character status) {
         when(accountRepository.findByIdAndAccessAccount_Id(ACCOUNT_ID, USER_ID)).thenReturn(Optional.of(

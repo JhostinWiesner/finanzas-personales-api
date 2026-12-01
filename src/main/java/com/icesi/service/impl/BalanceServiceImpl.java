@@ -1,11 +1,11 @@
 package com.icesi.service.impl;
 
-import com.icesi.exception.EntityNotFoundException;
 import com.icesi.model.FinancialAccount;
 import com.icesi.repository.IFinancialAccountRepository;
 import com.icesi.repository.IPlanContributionRepository;
 import com.icesi.repository.ITransactionRepository;
 import com.icesi.service.IBalanceService;
+import com.icesi.service.OwnershipLookup;
 import com.icesi.service.result.AccountBalance;
 import com.icesi.service.result.ConsolidatedBalance;
 import lombok.RequiredArgsConstructor;
@@ -26,13 +26,12 @@ public class BalanceServiceImpl implements IBalanceService {
     private final IFinancialAccountRepository accountRepository;
     private final ITransactionRepository transactionRepository;
     private final IPlanContributionRepository contributionRepository;
+    private final OwnershipLookup ownershipLookup;
 
     /** Único lugar de la fórmula: saldo = inicial + neto de movimientos − aportes activos. */
     @Override
     public AccountBalance getBalance(Long accessAccountId, Long accountId) {
-        FinancialAccount account = accountRepository.findByIdAndAccessAccount_Id(accountId, accessAccountId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Cuenta financiera con ID " + accountId + " no encontrada."));
+        FinancialAccount account = ownershipLookup.ownFinancialAccount(accessAccountId, accountId);
         return calculate(account);
     }
 
