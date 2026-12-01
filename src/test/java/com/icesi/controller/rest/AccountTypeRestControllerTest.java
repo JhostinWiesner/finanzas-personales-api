@@ -197,6 +197,64 @@ class AccountTypeRestControllerTest extends RestControllerMockTestBase {
         mockMvc.perform(delete(BASE + "/99").with(admin)).andExpect(status().isNotFound());
     }
 
+    // ---- backend-admin-permissions: ADMIN con solo CATALOG_ADMIN ----
+
+    @Test
+    @DisplayName("CA-09: ADMIN con CATALOG_ADMIN lista y consulta los tipos de cuenta (200)")
+    void catalogAdminReads() throws Exception {
+        when(service.findAll()).thenReturn(List.of(type(1L, "Efectivo")));
+        when(service.findById(1L)).thenReturn(type(1L, "Efectivo"));
+        RequestPostProcessor catalogAdmin = usuario("ADMIN", "CATALOG_ADMIN");
+
+        mockMvc.perform(get(BASE).with(catalogAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Efectivo"));
+        mockMvc.perform(get(BASE + "/1").with(catalogAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @DisplayName("CA-10: USER con FINANCE_READ sigue listando y consultando los tipos de cuenta (200)")
+    void financeReaderStillReads() throws Exception {
+        when(service.findAll()).thenReturn(List.of(type(1L, "Efectivo")));
+        when(service.findById(1L)).thenReturn(type(1L, "Efectivo"));
+        RequestPostProcessor reader = usuario("USER", "FINANCE_READ");
+
+        mockMvc.perform(get(BASE).with(reader)).andExpect(status().isOk());
+        mockMvc.perform(get(BASE + "/1").with(reader)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("RN-02: CATALOG_ADMIN sin rol ADMIN no escribe tipos de cuenta (403, la escritura sigue en hasRole('ADMIN'))")
+    void catalogAdminWithoutAdminRoleCannotWrite() throws Exception {
+        RequestPostProcessor notAdmin = usuario("USER", "CATALOG_ADMIN");
+
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(BODY).with(notAdmin))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put(BASE + "/1").contentType(MediaType.APPLICATION_JSON).content(BODY).with(notAdmin))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete(BASE + "/1").with(notAdmin)).andExpect(status().isForbidden());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @DisplayName("RN-02: el rol ADMIN con CATALOG_ADMIN crea (201), actualiza (200) y elimina (204) tipos de cuenta")
+    void catalogAdminWrites() throws Exception {
+        when(service.create(any(FinancialAccountType.class))).thenReturn(type(5L, "Cripto"));
+        when(service.update(eq(1L), any(FinancialAccountType.class))).thenReturn(type(1L, "Cripto"));
+        RequestPostProcessor catalogAdmin = usuario("ADMIN", "CATALOG_ADMIN");
+
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(BODY).with(catalogAdmin))
+                .andExpect(status().isCreated());
+        mockMvc.perform(put(BASE + "/1").contentType(MediaType.APPLICATION_JSON).content(BODY).with(catalogAdmin))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete(BASE + "/1").with(catalogAdmin)).andExpect(status().isNoContent());
+
+        verify(service).delete(1L);
+    }
+
     /** Primer argumento: nombre del rol; el resto, permisos. */
     private RequestPostProcessor usuario(String roleName, String... permisos) {
         return TestSecurityUsers.asUser(2L, roleName, permisos);
