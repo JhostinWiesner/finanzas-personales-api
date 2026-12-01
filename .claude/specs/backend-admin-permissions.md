@@ -1,6 +1,6 @@
 # Propuesta para el SDD del backend: permisos propios del ADMIN
 
-> Slug: `backend-admin-permissions`. Escrita desde el frontend; el contrato final lo decide el backend. Estado: **Clarificada** (ronda 1, 2026-12-01). Responsable: A — Jhostin.
+> Slug: `backend-admin-permissions`. Escrita desde el frontend; el contrato final lo decide el backend. Estado: **Implementado** (clarificada en la ronda 1, 2026-12-01). Responsable: A — Jhostin.
 
 ## 1. Contexto y problema
 

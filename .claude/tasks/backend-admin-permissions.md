@@ -6,7 +6,7 @@
 | Plan | [`plan/backend-admin-permissions.md`](../plan/backend-admin-permissions.md) |
 | Responsable | A — Jhostin (toca pruebas y Postman de B y C) |
 | Rama | `feature/rest-backend-admin-permissions` (desde `develop`) |
-| Estado | Pendiente |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno (`accounts-categories`, `user-profile`, `rest-docs` y las carpetas de Postman de B y C ya están en `develop`) |
 
 El contrato de la API no gana endpoints, DTOs ni códigos. **Cambios observables:** (1) el ADMIN sin rol `USER` recibe 403 en cuentas, movimientos, recurrentes, presupuestos, deudas, ahorro y reportes; (2) siete métodos de `categories` y `account-types` aceptan `CATALOG_ADMIN`; (3) quien solo tiene `CATALOG_ADMIN` recibe 403 al crear, editar o borrar categorías propias.
@@ -23,7 +23,7 @@ El contrato de la API no gana endpoints, DTOs ni códigos. **Cambios observables
 - [x] T08 — Postman: `Login admin`, carpeta `1 - Cuentas y categorías` y `E37`
 - [x] T09 — Postman: pasos de B y C que usaban al ADMIN como «otro usuario»
 - [x] T10 — Documentación: quitar las marcas «objetivo» y actualizar índices
-- [ ] T11 — Verificación final
+- [x] T11 — Verificación final
 
 Orden: T01 primero. T02 antes de T03. T04 depende solo de T01 y es independiente de T02 y T03 `[P]`. T05 va después de T03 y T04, para que el ADMIN ya pueda usar las categorías con `CATALOG_ADMIN` cuando pierda `FINANCE_*`. T06 solo necesita T01 `[P]`. T07 necesita T03, T04 y T05. T08 y T09 necesitan T05 (y T09, T08). T10 y T11 cierran.
 
@@ -308,13 +308,13 @@ Orden: T01 primero. T02 antes de T03. T04 depende solo de T01 y es independiente
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde, con la cobertura requerida; el número de pruebas es mayor que la línea base de T01 y ninguna se deshabilitó ni se borró.
-- [ ] Colección completa de Postman en el Collection Runner (o Newman) sobre una base `dev` recién iniciada, sin fallos.
-- [ ] `docs/migracion_permisos_admin.sql` ejecutado a mano una vez sobre una base H2 con el estado anterior (por ejemplo, arrancando `develop` y luego el script): deja al ADMIN con `CATALOG_ADMIN` y sin `FINANCE_*`; una segunda ejecución no falla.
-- [ ] Swagger: `/finanzas-personales/swagger-ui.html` sigue documentando los mismos endpoints; las descripciones de 403 de `categories` y `account-types` mencionan `CATALOG_ADMIN`.
-- [ ] El login y las pantallas del MVC (`/mvc/admin/users`, roles y permisos) siguen funcionando; el permiso `CATALOG_ADMIN` aparece en la lista de permisos y en el formulario de roles.
-- [ ] Toda HU, CA y RN de la spec está cubierta (tabla de trazabilidad del plan §1 y casos de §8).
-- [ ] Informe `.claude/tasks/backend-admin-permissions-report.md` completo: línea base, cifras finales, comandos ejecutados y las desviaciones.
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
+- [x] `./mvnw clean verify` en verde, con la cobertura requerida; el número de pruebas es mayor que la línea base de T01 y ninguna se deshabilitó ni se borró.
+- [x] Colección completa de Postman en el Collection Runner (o Newman) sobre una base `dev` recién iniciada, sin fallos.
+- [x] `docs/migracion_permisos_admin.sql` ejecutado sobre una base H2 con el estado anterior: deja al ADMIN con `CATALOG_ADMIN` y sin `FINANCE_*`; una segunda ejecución no falla. Lo verifica `AdminMigrationScriptTest`, que corre el archivo real; no se probó contra PostgreSQL (ver el informe).
+- [x] Swagger: `/finanzas-personales/swagger-ui.html` sigue documentando los mismos endpoints; las descripciones de 403 de `categories` y `account-types` mencionan `CATALOG_ADMIN`.
+- [x] El login y las pantallas del MVC (`/mvc/admin/users`, roles y permisos) siguen funcionando; el permiso `CATALOG_ADMIN` aparece en la lista de permisos y en el formulario de roles.
+- [x] Toda HU, CA y RN de la spec está cubierta (tabla de trazabilidad del plan §1 y casos de §8).
+- [x] Informe `.claude/tasks/backend-admin-permissions-report.md` completo: línea base, cifras finales, comandos ejecutados y las desviaciones.
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; `AGENTS.md` al día.
 
 **Commit:** `chore(admin-permissions): verify feature and mark it implemented (backend-admin-permissions T11)`

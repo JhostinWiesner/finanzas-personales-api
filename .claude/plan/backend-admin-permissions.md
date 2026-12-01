@@ -6,7 +6,7 @@
 | Spec | [`specs/backend-admin-permissions.md`](../specs/backend-admin-permissions.md) |
 | Responsable | A — Jhostin (toca pruebas y Postman de B y C) |
 | Rama | `feature/rest-backend-admin-permissions` (desde `develop`) |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-12-01 |
 
 ## 1. Resumen y trazabilidad
