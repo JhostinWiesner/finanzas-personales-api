@@ -289,6 +289,97 @@ class CategoryRestControllerTest extends RestControllerMockTestBase {
         verifyNoInteractions(service);
     }
 
+    // ---- backend-admin-permissions: ADMIN con solo CATALOG_ADMIN ----
+
+    @Test
+    @DisplayName("CA-05: ADMIN con CATALOG_ADMIN lista y consulta categorías (200)")
+    void catalogAdminReadsCategories() throws Exception {
+        when(service.findAll(USER_ID, null)).thenReturn(List.of(global(1L)));
+        when(service.findById(USER_ID, 1L)).thenReturn(global(1L));
+        RequestPostProcessor catalogAdmin = usuario("ADMIN", "CATALOG_ADMIN");
+
+        mockMvc.perform(get(BASE).with(catalogAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].global").value(true));
+        mockMvc.perform(get(BASE + "/1").with(catalogAdmin)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("CA-06: ADMIN con CATALOG_ADMIN crea una global → 201; admin=true, financeWriter=false, global=true")
+    void catalogAdminCreatesGlobal() throws Exception {
+        when(service.create(eq(USER_ID), eq(true), eq(false), eq(true), any(Category.class))).thenReturn(global(6L));
+
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(GLOBAL_BODY)
+                        .with(usuario("ADMIN", "CATALOG_ADMIN")))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", endsWith("/rest/categories/6")))
+                .andExpect(jsonPath("$.global").value(true));
+    }
+
+    @Test
+    @DisplayName("CA-06 / RN-05: ADMIN con CATALOG_ADMIN crea una propia → 403 (lanzado por el servicio); financeWriter=false, global=false")
+    void catalogAdminCreatesOwnReturns403() throws Exception {
+        when(service.create(eq(USER_ID), eq(true), eq(false), eq(false), any(Category.class)))
+                .thenThrow(new AccessDeniedException("Solo quien gestiona finanzas puede crear categorías propias."));
+
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(OWN_BODY)
+                        .with(usuario("ADMIN", "CATALOG_ADMIN")))
+                .andExpect(status().isForbidden());
+
+        verify(service).create(eq(USER_ID), eq(true), eq(false), eq(false), any(Category.class));
+    }
+
+    @Test
+    @DisplayName("CA-07: ADMIN con CATALOG_ADMIN actualiza (200) y elimina (204) una global")
+    void catalogAdminUpdatesAndDeletesGlobal() throws Exception {
+        when(service.update(eq(USER_ID), eq(true), eq(false), eq(1L), any(Category.class))).thenReturn(global(1L));
+        RequestPostProcessor catalogAdmin = usuario("ADMIN", "CATALOG_ADMIN");
+
+        mockMvc.perform(put(BASE + "/1").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY).with(catalogAdmin))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete(BASE + "/1").with(catalogAdmin)).andExpect(status().isNoContent());
+
+        verify(service).delete(USER_ID, true, false, 1L);
+    }
+
+    @Test
+    @DisplayName("CA-07: ADMIN con CATALOG_ADMIN sobre una propia de otro usuario recibe 404 en PUT y DELETE")
+    void catalogAdminForeignOwnReturns404() throws Exception {
+        when(service.update(eq(USER_ID), eq(true), eq(false), eq(5L), any(Category.class)))
+                .thenThrow(new EntityNotFoundException("Categoría con ID 5 no encontrada."));
+        doThrow(new EntityNotFoundException("Categoría con ID 5 no encontrada."))
+                .when(service).delete(USER_ID, true, false, 5L);
+        RequestPostProcessor catalogAdmin = usuario("ADMIN", "CATALOG_ADMIN");
+
+        mockMvc.perform(put(BASE + "/5").contentType(MediaType.APPLICATION_JSON).content(UPDATE_BODY).with(catalogAdmin))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete(BASE + "/5").with(catalogAdmin)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("CA-04: ADMIN que conserva FINANCE_WRITE y tiene CATALOG_ADMIN crea una propia → 201; financeWriter=true")
+    void adminWithFinanceWriterAndCatalogAdminCreatesOwn() throws Exception {
+        when(service.create(eq(USER_ID), eq(true), eq(true), eq(false), any(Category.class))).thenReturn(own(10L));
+
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(OWN_BODY)
+                        .with(usuario("ADMIN", "FINANCE_READ", "FINANCE_WRITE", "CATALOG_ADMIN")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.global").value(false));
+    }
+
+    @Test
+    @DisplayName("RN-02: quien no tiene FINANCE_* ni CATALOG_ADMIN recibe 403 en GET y POST (con cuerpo válido)")
+    void withoutCatalogOrFinancePermissionsReturns403() throws Exception {
+        RequestPostProcessor other = usuario("USER", "SAVINGS_MANAGE");
+
+        mockMvc.perform(get(BASE).with(other)).andExpect(status().isForbidden());
+        mockMvc.perform(get(BASE + "/1").with(other)).andExpect(status().isForbidden());
+        mockMvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(OWN_BODY).with(other))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(service);
+    }
+
     /** Primer argumento: nombre del rol (ADMIN arma ROLE_ADMIN); el resto, permisos. */
     private RequestPostProcessor usuario(String roleName, String... permisos) {
         return TestSecurityUsers.asUser(USER_ID, roleName, permisos);
