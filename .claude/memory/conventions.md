@@ -118,13 +118,16 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 ### Autorización
 
-`@PreAuthorize` en **cada** método de controlador, con los permisos existentes. No se crean permisos nuevos.
+`@PreAuthorize` en **cada** método de controlador, con los permisos de `data.sql`. No se crean permisos nuevos sin una spec; el único agregado después del M1 es `CATALOG_ADMIN` (`backend-admin-permissions`, objetivo hasta que se implemente).
+
+El rol `ADMIN` **no** tiene `FINANCE_READ`, `FINANCE_WRITE` ni `SAVINGS_MANAGE` (objetivo de `backend-admin-permissions`): solo `USER` los tiene, y un ADMIN que conserva el rol `USER` los hereda. `CATALOG_ADMIN` habilita únicamente leer categorías y tipos de cuenta y escribir categorías globales.
 
 | Recurso | Lectura | Escritura |
 |---------|---------|-----------|
-| `account-types` (catálogo) | `FINANCE_READ` | `hasRole('ADMIN')` |
-| `categories` globales | `FINANCE_READ` | `hasRole('ADMIN')` |
-| `categories` propias, `accounts`, `transactions`, `recurring-transactions`, `budgets`, `debts` | `FINANCE_READ` | `FINANCE_WRITE` |
+| `account-types` (catálogo) | `FINANCE_READ` o `CATALOG_ADMIN` | `hasRole('ADMIN')` |
+| `categories` globales | `FINANCE_READ` o `CATALOG_ADMIN` | `FINANCE_WRITE` o `CATALOG_ADMIN` en el controlador, y rol ADMIN en el servicio |
+| `categories` propias | `FINANCE_READ` o `CATALOG_ADMIN` | `FINANCE_WRITE` (el servicio responde 403 a quien solo tiene `CATALOG_ADMIN`) |
+| `accounts`, `transactions`, `recurring-transactions`, `budgets`, `debts` | `FINANCE_READ` | `FINANCE_WRITE` |
 | `savings-plans` y sub-recursos | `SAVINGS_MANAGE` | `SAVINGS_MANAGE` |
 | `reports` | `FINANCE_READ` | — |
 | `accounts/balance` (saldo consolidado) | `FINANCE_READ` | — |
@@ -135,7 +138,7 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) van en el servicio, no en `@PreAuthorize`.
 
-**Categorías globales (M2).** `categories` entra por `FINANCE_WRITE` y la distinción global/propia se aplica en el servicio, porque una cuenta puede tener los roles ADMIN y USER a la vez (el filtro JWT carga los roles de la base en cada petición). `POST /rest/categories` recibe `global` (por defecto `false`); `global: true` exige ADMIN y, si no lo es, el servicio lanza `AccessDeniedException` (403). El controlador calcula `admin` buscando `ROLE_ADMIN` en las autoridades y lo pasa al servicio. Un USER sobre una global recibe 403; una categoría propia de otro usuario es siempre 404, también para un ADMIN. Como la restricción única no cubre `NULL`, el nombre único entre globales se valida en el servicio (sin distinguir mayúsculas).
+**Categorías globales (M2).** `categories` entra por `FINANCE_WRITE` o `CATALOG_ADMIN` y la distinción global/propia se aplica en el servicio, porque una cuenta puede tener los roles ADMIN y USER a la vez (el filtro JWT carga los roles de la base en cada petición). `POST /rest/categories` recibe `global` (por defecto `false`); `global: true` exige ADMIN y, si no lo es, el servicio lanza `AccessDeniedException` (403); una categoría propia (crear, editar o borrar) exige la autoridad `FINANCE_WRITE`, y si falta responde 403. El controlador calcula `admin` buscando `ROLE_ADMIN` y `financeWriter` buscando `FINANCE_WRITE` en las autoridades y los pasa al servicio. Un USER sobre una global recibe 403; una categoría propia de otro usuario es siempre 404, también para un ADMIN. Como la restricción única no cubre `NULL`, el nombre único entre globales se valida en el servicio (sin distinguir mayúsculas).
 
 ## DTOs
 

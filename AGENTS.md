@@ -98,6 +98,12 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 | `refactor-ownership-lookup` | [spec](.claude/specs/refactor-ownership-lookup.md) | [plan](.claude/plan/refactor-ownership-lookup.md) | [tareas](.claude/tasks/refactor-ownership-lookup.md) | Spec `Clarificada` (4 decisiones, 17 CA; único cambio de texto: el mensaje de «id positivo» en M6); Implementado: T01–T10 verificados (2006 pruebas en verde con `clean verify`; Newman completo: 371 requests, 944 aserciones, 0 fallos, igual que la línea base). `OwnershipLookup` e `IdPolicy` reemplazan las copias; único cambio de texto: el 400 por id no positivo en M6. Cierre de entrega pendiente. Informe: [refactor-ownership-lookup-report](.claude/tasks/refactor-ownership-lookup-report.md). |
 | `refactor-test-contexts` | [spec](.claude/specs/refactor-test-contexts.md) | [plan](.claude/plan/refactor-test-contexts.md) | [tareas](.claude/tasks/refactor-test-contexts.md) | Spec `Clarificada` (4 decisiones, 19 CA; incluye las 3 `@SpringBootTest` sin MockMvc); Implementado: T01–T06 verificados (contextos de Spring 18 → 9, 2006 pruebas en verde, cobertura idéntica, mediana de `clean test` 02:49 → 02:39). Base `RestControllerMockTestBase` para las pruebas de controlador con servicios simulados. Cierre de entrega pendiente. Informe: [refactor-test-contexts-report](.claude/tasks/refactor-test-contexts-report.md). |
 
+### Permisos — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `backend-admin-permissions` | [spec](.claude/specs/backend-admin-permissions.md) | [plan](.claude/plan/backend-admin-permissions.md) | [tareas](.claude/tasks/backend-admin-permissions.md) | Spec `Clarificada` (4 decisiones, 16 CA); plan `Aprobado`; 11 tareas (T01–T11) pendientes. El rol `ADMIN` pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN` (categorías globales y lectura de tipos de cuenta); incluye script SQL para `prod`. Toca pasos de Postman de B y C. |
+
 ### MVC — Jhostin
 
 | Feature | Spec | Plan | Tareas | Estado actual |

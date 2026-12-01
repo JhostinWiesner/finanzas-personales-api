@@ -78,7 +78,7 @@ Responsabilidades:
 
 ### Autorización
 
-`SecurityUser` copia como autoridades `ROLE_<rol>` y los nombres de los permisos. `@EnableMethodSecurity` ya está activo. La matriz de permisos por endpoint está en [`conventions.md`](conventions.md#autorización). `/rest/me/**` (perfil propio) usa `isAuthenticated()` en vez de permisos: opera solo sobre la cuenta del token.
+`SecurityUser` copia como autoridades `ROLE_<rol>` y los nombres de los permisos. `@EnableMethodSecurity` ya está activo. El rol `ADMIN` no tiene los permisos de finanzas ni de ahorro, solo `CATALOG_ADMIN` para categorías globales y tipos de cuenta (objetivo de `backend-admin-permissions`; en `prod`, donde `data.sql` no corre, lo aplica el script `docs/migracion_permisos_admin.sql`). La matriz de permisos por endpoint está en [`conventions.md`](conventions.md#autorización). `/rest/me/**` (perfil propio) usa `isAuthenticated()` en vez de permisos: opera solo sobre la cuenta del token.
 
 ### Perfil propio y registro (`user-profile`)
 

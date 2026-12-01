@@ -40,6 +40,7 @@ Este documento explica las decisiones de diseño detrás del modelo, además de 
 - `currencies` es un **catálogo con llave natural**: la PK es el código ISO 4217 (`code`, p. ej. `COP`, `USD`, `EUR`), más `name` y `symbol`. Se usa el código como llave en lugar de un id autogenerado porque ya es corto (3 caracteres), único, estable e inmutable por estándar internacional, y hace legibles las filas de `user_settings` (`currency_code = 'COP'`) sin necesidad de `JOIN`. `user_settings.currency_code` es una FK obligatoria; por defecto `COP`.
 - `roles` y `permissions` son catálogos administrables (no `ENUM` fijo), porque el enunciado permite crearlos/editarlos/eliminarlos dinámicamente (RF2–RF4).
 - `role_permissions` y `access_account_roles` son tablas de relación N:M.
+- Semilla de permisos por rol: `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`. `ADMIN` tiene `USER_READ`, `USER_WRITE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE` y `CATALOG_ADMIN` (categorías globales y lectura de tipos de cuenta); no tiene los de finanzas ni ahorro. Un ADMIN que conserva el rol `USER` los hereda. Decidido en `.claude/specs/backend-admin-permissions.md`; sin cambios de tablas ni columnas.
 
 **Validaciones que quedan para la aplicación:**
 - El dominio del correo debe ser `u.icesi.edu.co` o `icesi.edu.co` (RF9) — no se puede forzar con `CHECK` de forma robusta (habría que validar formato de correo completo), se valida en el backend.
