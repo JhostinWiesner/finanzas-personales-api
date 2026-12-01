@@ -97,17 +97,21 @@ VALUES ('CATALOG_ADMIN', 'Permiso para administrar categorías globales y consul
 WHERE r.name = 'ADMIN' AND p.name IN ('ROLES_READ', 'ROLES_WRITE', 'PERMISSIONS_WRITE', 'CATALOG_ADMIN');
 ```
 
-- **Script para `prod`: `docs/migracion_permisos_admin.sql`** (decisión C-02). Idempotente y sin ids a mano; sirve para H2 y PostgreSQL. Encabezado con cuándo correrlo (una sola vez por base existente, antes o después de desplegar) y que el efecto es inmediato (el filtro JWT recarga los roles de la base en cada petición, así que no hay que invalidar tokens).
+- **Script para `prod`: `docs/migracion_permisos_admin.sql`** (decisión C-02). Idempotente y sin ids a mano; sirve para H2 y PostgreSQL. Las dos inserciones usan `LEFT JOIN ... IS NULL` y no `NOT EXISTS`: en H2 la segunda ejecución de esa sentencia en una misma sesión no veía la fila recién insertada y fallaba por clave duplicada (se comprobó al implementar T06). Encabezado con cuándo correrlo (una sola vez por base existente, antes o después de desplegar) y que el efecto es inmediato (el filtro JWT recarga los roles de la base en cada petición, así que no hay que invalidar tokens).
 
 ```sql
 INSERT INTO permissions (name, description)
 SELECT 'CATALOG_ADMIN', 'Permiso para administrar categorías globales y consultar los tipos de cuenta'
-WHERE NOT EXISTS (SELECT 1 FROM permissions WHERE name = 'CATALOG_ADMIN');
+FROM roles r
+LEFT JOIN permissions p ON p.name = 'CATALOG_ADMIN'
+WHERE r.name = 'ADMIN' AND p.id IS NULL;
 
 INSERT INTO role_permissions (role_id, permission_id)
-SELECT r.id, p.id FROM roles r, permissions p
-WHERE r.name = 'ADMIN' AND p.name = 'CATALOG_ADMIN'
-  AND NOT EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = r.id AND rp.permission_id = p.id);
+SELECT r.id, p.id
+FROM roles r
+JOIN permissions p ON p.name = 'CATALOG_ADMIN'
+LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission_id = p.id
+WHERE r.name = 'ADMIN' AND rp.role_id IS NULL;
 
 DELETE FROM role_permissions
 WHERE role_id = (SELECT id FROM roles WHERE name = 'ADMIN')
