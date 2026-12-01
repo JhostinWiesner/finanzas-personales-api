@@ -17,7 +17,7 @@ El contrato de la API no gana endpoints, DTOs ni códigos. **Cambios observables
 - [x] T02 — Servicio de categorías: parámetro `financeWriter` y su cableado
 - [x] T03 — `CategoryRestController` acepta `CATALOG_ADMIN` (C1–C5)
 - [x] T04 — `AccountTypeRestController` acepta `CATALOG_ADMIN` (C6–C7) [P]
-- [ ] T05 — `data.sql`: el ADMIN pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN`
+- [x] T05 — `data.sql`: el ADMIN pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN`
 - [ ] T06 — Script SQL para bases `prod` y su prueba [P]
 - [ ] T07 — Prueba de integración `AdminPermissionsIntegrationTest`
 - [ ] T08 — Postman: `Login admin`, carpeta `1 - Cuentas y categorías` y `E37`
