@@ -22,7 +22,7 @@ El contrato de la API no gana endpoints, DTOs ni códigos. **Cambios observables
 - [x] T07 — Prueba de integración `AdminPermissionsIntegrationTest`
 - [x] T08 — Postman: `Login admin`, carpeta `1 - Cuentas y categorías` y `E37`
 - [x] T09 — Postman: pasos de B y C que usaban al ADMIN como «otro usuario»
-- [ ] T10 — Documentación: quitar las marcas «objetivo» y actualizar índices
+- [x] T10 — Documentación: quitar las marcas «objetivo» y actualizar índices
 - [ ] T11 — Verificación final
 
 Orden: T01 primero. T02 antes de T03. T04 depende solo de T01 y es independiente de T02 y T03 `[P]`. T05 va después de T03 y T04, para que el ADMIN ya pueda usar las categorías con `CATALOG_ADMIN` cuando pierda `FINANCE_*`. T06 solo necesita T01 `[P]`. T07 necesita T03, T04 y T05. T08 y T09 necesitan T05 (y T09, T08). T10 y T11 cierran.

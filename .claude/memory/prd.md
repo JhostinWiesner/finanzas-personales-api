@@ -11,7 +11,7 @@ Plataforma web para que la comunidad Icesi (estudiantes y colaboradores) registr
 | `USER` | Estudiante o colaborador con correo `@u.icesi.edu.co` o `@icesi.edu.co`. | Gestiona **solo sus propios** datos financieros y los planes de ahorro en los que participa. |
 | `ADMIN` | Administrador del sistema. | Gestiona usuarios, roles y permisos (MVC) y los catálogos globales (tipos de cuenta financiera, categorías predefinidas). No usa las funciones de finanzas personales. |
 
-Permisos existentes (`data.sql`): `USER_READ`, `USER_WRITE`, `FINANCE_READ`, `FINANCE_WRITE`, `SAVINGS_MANAGE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE`. `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`. `ADMIN` tiene `USER_READ`, `USER_WRITE`, `ROLES_READ`, `ROLES_WRITE` y `PERMISSIONS_WRITE`. *(Objetivo, `backend-admin-permissions`: agrega `CATALOG_ADMIN` al rol `ADMIN` y le quita `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`; hoy el `ADMIN` los tiene todos.)*
+Permisos existentes (`data.sql`): `USER_READ`, `USER_WRITE`, `FINANCE_READ`, `FINANCE_WRITE`, `SAVINGS_MANAGE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE`. `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`. `ADMIN` tiene `USER_READ`, `USER_WRITE`, `ROLES_READ`, `ROLES_WRITE` y `PERMISSIONS_WRITE`. `CATALOG_ADMIN` lo agrega `backend-admin-permissions` (en `prod`, con `docs/migracion_permisos_admin.sql`).
 
 Usuarios semilla en `dev` (contraseña `password123`): `admin.sistema@icesi.edu.co` (ADMIN), `laura.perez@icesi.edu.co` y `mateo.rios@icesi.edu.co` (USER). Además, una cuenta `USER` inactiva (estado 'I') para probar el rechazo de login; es `camilo.inactivo@icesi.edu.co` (se agrega en `auth-jwt`).
 

@@ -118,9 +118,9 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 ### Autorización
 
-`@PreAuthorize` en **cada** método de controlador, con los permisos de `data.sql`. No se crean permisos nuevos sin una spec; el único agregado después del M1 es `CATALOG_ADMIN` (`backend-admin-permissions`, objetivo hasta que se implemente).
+`@PreAuthorize` en **cada** método de controlador, con los permisos de `data.sql`. No se crean permisos nuevos sin una spec; el único agregado después del M1 es `CATALOG_ADMIN` (`backend-admin-permissions`).
 
-El rol `ADMIN` **no** tiene `FINANCE_READ`, `FINANCE_WRITE` ni `SAVINGS_MANAGE` (objetivo de `backend-admin-permissions`): solo `USER` los tiene, y un ADMIN que conserva el rol `USER` los hereda. `CATALOG_ADMIN` habilita únicamente leer categorías y tipos de cuenta y escribir categorías globales.
+El rol `ADMIN` **no** tiene `FINANCE_READ`, `FINANCE_WRITE` ni `SAVINGS_MANAGE` (`backend-admin-permissions`): solo `USER` los tiene, y un ADMIN que conserva el rol `USER` los hereda. `CATALOG_ADMIN` habilita únicamente leer categorías y tipos de cuenta y escribir categorías globales.
 
 | Recurso | Lectura | Escritura |
 |---------|---------|-----------|
@@ -235,7 +235,7 @@ Igual que `exercise-rest.postman_collection.json` del proyecto de ejemplo:
 - Los pasos que no son el caso probado se rotulan: `Preparar: ...` (crea datos para un caso), `Verificar: ...` (comprueba un efecto) y `Limpieza: ...` (borra lo creado).
 - Variables: los ids que crea una carpeta llevan el prefijo de su módulo si el nombre podría repetirse en otra (`accTransactionId` en cuentas, `transactionId` en movimientos). Los ids de `data.sql` son variables con prefijo `seed` (`seedUserAccountId`, `seedGlobalCategoryId`, `seedExpenseCategoryId`, `seedIncomeCategoryId`, `seedAccountTypeId`) o sufijo `OtroUsuario` (`accountIdOtroUsuario`, `recurringIdOtroUsuario`); no se escriben ids a mano en URLs ni bodies.
 - Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.collectionVariables.set`. Los recursos creados se eliminan al final de su carpeta. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
-- Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario).
+- Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario). Para «de otro usuario» se usa `tokenMateo` (usuario semilla `mateo.rios@icesi.edu.co`): el ADMIN no sirve, porque no tiene permisos de finanzas.
 - Trabajo en equipo: workspace compartido de Postman, una carpeta por responsable; nadie edita a mano el JSON exportado.
 - Excepción autorizada por Juan José el2026-11-09 para M5/M6: generar carpetas4/5 y su login auxiliar con `src/test/postman/generate-debts-savings.cjs`, preservando objetos de carpetas ajenas, y validar la colección completa con Newman. No equivale a exportación desde un workspace; registrar resultados y comandos en el informe.
 

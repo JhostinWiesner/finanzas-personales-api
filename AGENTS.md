@@ -102,7 +102,7 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `backend-admin-permissions` | [spec](.claude/specs/backend-admin-permissions.md) | [plan](.claude/plan/backend-admin-permissions.md) | [tareas](.claude/tasks/backend-admin-permissions.md) | Spec `Clarificada` (4 decisiones, 16 CA); plan `Aprobado`; 11 tareas (T01–T11) pendientes. El rol `ADMIN` pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN` (categorías globales y lectura de tipos de cuenta); incluye script SQL para `prod`. Toca pasos de Postman de B y C. |
+| `backend-admin-permissions` | [spec](.claude/specs/backend-admin-permissions.md) | [plan](.claude/plan/backend-admin-permissions.md) | [tareas](.claude/tasks/backend-admin-permissions.md) | T01–T10 verificados (2075 pruebas en verde con `clean test`; colección completa en Newman: 385 requests, 973 aserciones, 0 fallos). El rol `ADMIN` pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN` (categorías globales y lectura de tipos de cuenta); `docs/migracion_permisos_admin.sql` aplica el cambio en bases `prod`. Cierre de entrega pendiente. Informe: [backend-admin-permissions-report](.claude/tasks/backend-admin-permissions-report.md). |
 
 ### MVC — Jhostin
 
