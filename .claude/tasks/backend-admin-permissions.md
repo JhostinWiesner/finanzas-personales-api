@@ -19,7 +19,7 @@ El contrato de la API no gana endpoints, DTOs ni códigos. **Cambios observables
 - [x] T04 — `AccountTypeRestController` acepta `CATALOG_ADMIN` (C6–C7) [P]
 - [x] T05 — `data.sql`: el ADMIN pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN`
 - [x] T06 — Script SQL para bases `prod` y su prueba [P]
-- [ ] T07 — Prueba de integración `AdminPermissionsIntegrationTest`
+- [x] T07 — Prueba de integración `AdminPermissionsIntegrationTest`
 - [ ] T08 — Postman: `Login admin`, carpeta `1 - Cuentas y categorías` y `E37`
 - [ ] T09 — Postman: pasos de B y C que usaban al ADMIN como «otro usuario»
 - [ ] T10 — Documentación: quitar las marcas «objetivo» y actualizar índices
