@@ -6586,7 +6586,7 @@
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{tokenAdmin}}"
+                    "value": "Bearer {{tokenMateo}}"
                   }
                 ],
                 "url": {
@@ -6620,7 +6620,7 @@
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{tokenAdmin}}"
+                    "value": "Bearer {{tokenMateo}}"
                   }
                 ],
                 "url": {
@@ -6655,7 +6655,7 @@
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{tokenAdmin}}"
+                    "value": "Bearer {{tokenMateo}}"
                   },
                   {
                     "key": "Content-Type",
@@ -11438,7 +11438,7 @@
               }
             },
             {
-              "name": "Plan ajeno aun ADMIN",
+              "name": "Plan ajeno",
               "event": [
                 {
                   "listen": "test",
@@ -11463,7 +11463,7 @@
                   },
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{tokenAdmin}}"
+                    "value": "Bearer {{tokenMateo}}"
                   }
                 ],
                 "url": {
@@ -13463,7 +13463,7 @@
               }
             },
             {
-              "name": "16 - Distribución de octubre con otro usuario (admin)",
+              "name": "16 - Distribución de octubre con otro usuario",
               "event": [
                 {
                   "listen": "test",
@@ -13485,7 +13485,7 @@
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{tokenAdmin}}"
+                    "value": "Bearer {{tokenMateo}}"
                   }
                 ],
                 "url": {
@@ -13512,7 +13512,7 @@
               }
             },
             {
-              "name": "17 - Comparación de 2026 con otro usuario (admin)",
+              "name": "17 - Comparación de 2026 con otro usuario",
               "event": [
                 {
                   "listen": "test",
@@ -13538,7 +13538,7 @@
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{tokenAdmin}}"
+                    "value": "Bearer {{tokenMateo}}"
                   }
                 ],
                 "url": {
