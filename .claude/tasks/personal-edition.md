@@ -23,7 +23,7 @@
 - [x] T10 — Textos visibles del MVC
 - [x] T11 — Datos de demo relativos a hoy
 - [x] T12 — Colección de Postman
-- [ ] T13 — README y memoria
+- [x] T13 — README y memoria
 - [ ] T14 — Verificación final
 
 ## Notas para todas las tareas
