@@ -18,6 +18,8 @@ public class SecurityUser implements UserDetails {
     private final String password;
     private final String fullName;
     private final boolean enabled;
+    /** Moneda base; {@code null} mientras la cuenta no la haya elegido. */
+    private final String currencyCode;
     private final Set<GrantedAuthority> authorities = new HashSet<>();
 
     public SecurityUser(AccessAccount account) {
@@ -26,6 +28,7 @@ public class SecurityUser implements UserDetails {
         this.password = account.getPasswordHash();
         this.fullName = account.getFullName();
         this.enabled = Character.valueOf('A').equals(account.getStatus());
+        this.currencyCode = account.getUserSettings() == null ? null : account.getUserSettings().getCurrencyCode();
 
         account.getRoles().forEach(role -> {
             authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName()));

@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.TestAccounts;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.security.SecurityUser;
@@ -42,15 +43,15 @@ class DebtRestControllerTest {
         owner=account(); principal=principal(owner,"FINANCE_READ","FINANCE_WRITE"); debt=debt(owner);
     }
     AccessAccount account() {
-        return accounts.save(AccessAccount.builder().email(UUID.randomUUID()+"@test.co").passwordHash("private-hash")
-                .fullName("Usuario REST").status('A').registrationDate(LocalDate.now(BusinessClock.ZONE)).build());
+        return accounts.save(TestAccounts.withCurrency(AccessAccount.builder().email(UUID.randomUUID()+"@test.co").passwordHash("private-hash")
+                .fullName("Usuario REST").status('A').registrationDate(LocalDate.now(BusinessClock.ZONE)).build(), "COP"));
     }
     SecurityUser principal(AccessAccount account,String... permissions) {
         var role=Role.builder().id(1L).name("USER").build();
         long permissionId=1;
         for(var permission:permissions) role.getPermissions().add(Permission.builder().id(permissionId++).name(permission).build());
         return new SecurityUser(AccessAccount.builder().id(account.getId()).email(account.getEmail())
-                .passwordHash(account.getPasswordHash()).fullName(account.getFullName()).status('A').roles(java.util.Set.of(role)).build());
+                .passwordHash(account.getPasswordHash()).fullName(account.getFullName()).status('A').userSettings(account.getUserSettings()).roles(java.util.Set.of(role)).build());
     }
     Debt debt(AccessAccount account) {
         return debts.save(Debt.builder().accessAccount(account).counterparty("Librería").type('D').totalAmount(new BigDecimal("100000.00"))

@@ -41,7 +41,7 @@ class CustomUserDetailsServiceTest {
         Role role = Role.builder().id(1L).name("ADMIN").permissions(Set.of(permission)).build();
         return AccessAccount.builder()
                 .id(1L)
-                .email("admin.sistema@icesi.edu.co")
+                .email("admin@example.com")
                 .passwordHash("$2a$10$hash")
                 .fullName("Carlos Gomez")
                 .status('A')
@@ -52,24 +52,24 @@ class CustomUserDetailsServiceTest {
     @Test
     @DisplayName("Devuelve un SecurityUser buscando el email sin espacios y en minusculas")
     void loadsSecurityUserWithNormalizedEmail() {
-        when(accessAccountRepository.findByEmail("admin.sistema@icesi.edu.co")).thenReturn(Optional.of(account()));
+        when(accessAccountRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(account()));
 
-        UserDetails details = customUserDetailsService.loadUserByUsername("  Admin.Sistema@ICESI.edu.co ");
+        UserDetails details = customUserDetailsService.loadUserByUsername("  Admin@EXAMPLE.com ");
 
         SecurityUser securityUser = assertInstanceOf(SecurityUser.class, details);
-        assertEquals("admin.sistema@icesi.edu.co", securityUser.getUsername());
+        assertEquals("admin@example.com", securityUser.getUsername());
         assertEquals("$2a$10$hash", securityUser.getPassword());
         assertEquals(1L, securityUser.getId());
         assertTrue(securityUser.isEnabled());
-        verify(accessAccountRepository).findByEmail("admin.sistema@icesi.edu.co");
+        verify(accessAccountRepository).findByEmail("admin@example.com");
     }
 
     @Test
     @DisplayName("Lanza UsernameNotFoundException si el email no existe")
     void throwsWhenEmailDoesNotExist() {
-        when(accessAccountRepository.findByEmail("nadie@icesi.edu.co")).thenReturn(Optional.empty());
+        when(accessAccountRepository.findByEmail("nadie@example.com")).thenReturn(Optional.empty());
 
         assertThrows(UsernameNotFoundException.class,
-                () -> customUserDetailsService.loadUserByUsername("nadie@icesi.edu.co"));
+                () -> customUserDetailsService.loadUserByUsername("nadie@example.com"));
     }
 }

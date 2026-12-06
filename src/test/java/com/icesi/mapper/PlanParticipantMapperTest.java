@@ -22,7 +22,7 @@ class PlanParticipantMapperTest {
     @DisplayName("CA-10: solo recibe meta y no inventa relaciones desde el correo")
     void input() {
         var entity =
-            mapper.dtoToEntity(new PlanParticipantRequest("laura@icesi.edu.co", new BigDecimal("50000.00")));
+            mapper.dtoToEntity(new PlanParticipantRequest("laura@example.com", new BigDecimal("50000.00")));
         assertEquals(new BigDecimal("50000.00"), entity.getIndividualGoal());
         assertNull(entity.getId());
         assertNull(entity.getPlan());
@@ -55,7 +55,7 @@ class PlanParticipantMapperTest {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
             assertTrue(validator.validate(new ParticipantGoalRequest(null)).isEmpty());
-            assertTrue(validator.validate(new PlanParticipantRequest("laura@icesi.edu.co", null)).isEmpty());
+            assertTrue(validator.validate(new PlanParticipantRequest("laura@example.com", null)).isEmpty());
             assertFalse(validator.validate(new PlanParticipantRequest("correo-inválido", null)).isEmpty());
             assertFalse(validator.validate(new PlanParticipantRequest(" ", null)).isEmpty());
             assertFalse(validator.validate(new PlanParticipantRequest(null, null)).isEmpty());
@@ -69,7 +69,7 @@ class PlanParticipantMapperTest {
             var validator = factory.getValidator();
             assertFalse(validator.validate(new ParticipantGoalRequest(new BigDecimal(amount))).isEmpty());
             assertFalse(
-                validator.validate(new PlanParticipantRequest("laura@icesi.edu.co", new BigDecimal(amount)))
+                validator.validate(new PlanParticipantRequest("laura@example.com", new BigDecimal(amount)))
                     .isEmpty());
         }
     }

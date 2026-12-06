@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 /**
- * Subclass of AccessAccount: only exists for the "Usuario" (student/staff)
- * role. Its PK is also its FK to AccessAccount (1:1 identifying relationship).
+ * Subclass of AccessAccount: the preferences of the accounts that use the
+ * finances. Its PK is also its FK to AccessAccount (1:1 identifying relationship).
  */
 @Entity
 @Table(name = "user_settings")
@@ -26,12 +26,7 @@ public class UserSettings {
     @JoinColumn(name = "access_account_id")
     private AccessAccount accessAccount;
 
-    /** Nullable: not every user is a student. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "academic_program_id")
-    private AcademicProgram academicProgram;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "currency_code", nullable = false)
-    private Currency currency;
+    /** Moneda base: código ISO 4217 en mayúsculas ({@code CurrencyCatalog}). Se elige una vez y no cambia. */
+    @Column(name = "currency_code", nullable = false, length = 3)
+    private String currencyCode;
 }

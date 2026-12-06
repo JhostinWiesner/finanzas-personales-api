@@ -9,9 +9,7 @@ public class AccountCreateForm {
     private String email;
     private String password;
     private String confirmPassword;
-    /** Solo se usa con el rol USER; con ADMIN se ignora. */
-    private Long academicProgramId;
-    /** Solo se usa con el rol USER; con ADMIN se ignora. Vacio = moneda por defecto. */
-    private String currencyCode;
+    /** Obligatoria con el rol USER; con ADMIN se ignora. */
+    private String currencyCode = "COP";
     private String roleName = "USER";
 }

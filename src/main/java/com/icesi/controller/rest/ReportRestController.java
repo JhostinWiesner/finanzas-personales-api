@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.response.ExpenseDistributionResponse;
 import com.icesi.dto.response.IncomeExpenseComparisonResponse;
 import com.icesi.dto.response.MonthlySummaryResponse;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Reportes", description = "Resumen del mes, distribución de gastos, ingresos contra gastos y evolución del ahorro")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/reports")
 @RequiredArgsConstructor
 public class ReportRestController {

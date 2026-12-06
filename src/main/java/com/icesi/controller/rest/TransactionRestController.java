@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.request.TransactionRequest;
 import com.icesi.dto.response.TransactionResponse;
 import com.icesi.mapper.TransactionMapper;
@@ -40,6 +41,7 @@ import java.time.LocalDate;
 @Tag(name = "Movimientos", description = "Ingresos y gastos de la persona: listado paginado con filtros, consulta, registro, edición y borrado")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/transactions")
 @RequiredArgsConstructor
 public class TransactionRestController {

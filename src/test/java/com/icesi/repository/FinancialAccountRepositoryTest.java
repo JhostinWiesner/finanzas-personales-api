@@ -35,8 +35,8 @@ class FinancialAccountRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.cuentas@icesi.edu.co");
-        otherUser = persistUser("otro.cuentas@icesi.edu.co");
+        owner = persistUser("dueno.cuentas@example.com");
+        otherUser = persistUser("otro.cuentas@example.com");
         usedType = entityManager.persist(FinancialAccountType.builder().name("Tipo usado").build());
         unusedType = entityManager.persist(FinancialAccountType.builder().name("Tipo sin uso").build());
     }

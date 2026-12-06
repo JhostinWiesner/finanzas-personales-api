@@ -4,17 +4,15 @@ import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.AcademicProgram;
-import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAccessAccountService;
-import com.icesi.service.IAcademicProgramService;
-import com.icesi.service.ICurrencyService;
 import com.icesi.util.BusinessClock;
+import com.icesi.util.CurrencyCatalog;
+import com.icesi.util.EmailPolicy;
 import com.icesi.util.PasswordPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -45,13 +43,11 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     private final IAccessAccountRepository accessAccountRepository;
     private final IRoleRepository roleRepository;
     private final IUserSettingsRepository userSettingsRepository;
-    private final IAcademicProgramService academicProgramService;
-    private final ICurrencyService currencyService;
     private final PasswordEncoder passwordEncoder;
     private final BusinessClock clock;
 
     @Override
-    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, Long academicProgramId, String currencyCode) {
+    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, String currencyCode) {
         if (account == null) {
             throw new ValidationException("La cuenta de acceso no puede ser nula.");
         }
@@ -63,6 +59,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
             throw new ValidationException("El nombre completo es obligatorio.");
         }
         PasswordPolicy.validatePasswordStrength(rawPassword);
+        String currency = CurrencyCatalog.require(currencyCode);
 
         account.setEmail(account.getEmail().trim().toLowerCase());
         account.setFullName(account.getFullName().trim());
@@ -81,17 +78,12 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.getRoles().add(userRole);
         enforceAtLeastOneRole(account);
 
-        Currency currency = currencyService.findByCodeOrDefault(currencyCode);
-        AcademicProgram academicProgram = academicProgramId != null
-                ? academicProgramService.findById(academicProgramId)
-                : null;
 
         AccessAccount savedAccount = accessAccountRepository.save(account);
 
         UserSettings settings = UserSettings.builder()
                 .accessAccount(savedAccount)
-                .academicProgram(academicProgram)
-                .currency(currency)
+                .currencyCode(currency)
                 .build();
 
         userSettingsRepository.save(settings);
@@ -324,11 +316,6 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         account.getRoles().remove(roleToRemove);
 
-        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserSettings() != null) {
-            userSettingsRepository.delete(account.getUserSettings());
-            account.setUserSettings(null);
-        }
-
         enforceAtLeastOneRole(account);
 
         return accessAccountRepository.save(account);
@@ -377,13 +364,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     }
 
     void validateEmail(String email) {
-        if (email == null || email.trim().isEmpty()) {
-            throw new ValidationException("El correo electronico es obligatorio.");
-        }
-        String lower = email.trim().toLowerCase();
-        if (!lower.contains("@") || !(lower.endsWith("@u.icesi.edu.co") || lower.endsWith("@icesi.edu.co"))) {
-            throw new ValidationException("El correo institucional debe pertenecer al dominio @u.icesi.edu.co o @icesi.edu.co.");
-        }
+        EmailPolicy.requireValid(email);
     }
 
     void enforceAtLeastOneRole(AccessAccount account) {

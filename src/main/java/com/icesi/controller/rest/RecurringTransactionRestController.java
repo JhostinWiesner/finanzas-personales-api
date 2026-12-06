@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.request.ConfirmRecurringRequest;
 import com.icesi.dto.request.RecurringTransactionRequest;
 import com.icesi.dto.request.RecurringTransactionUpdateRequest;
@@ -40,6 +41,7 @@ import java.util.List;
 @Tag(name = "Movimientos recurrentes", description = "Plantillas de ingresos y gastos que se repiten, y su confirmación como movimiento real")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/recurring-transactions")
 @RequiredArgsConstructor
 public class RecurringTransactionRestController {

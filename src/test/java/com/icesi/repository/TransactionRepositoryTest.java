@@ -51,8 +51,8 @@ class TransactionRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.prueba@icesi.edu.co");
-        otherUser = persistUser("otro.prueba@icesi.edu.co");
+        owner = persistUser("dueno.prueba@example.com");
+        otherUser = persistUser("otro.prueba@example.com");
         accountType = entityManager.persist(FinancialAccountType.builder().name("Tipo de prueba").build());
         account = persistAccount(owner, "Cuenta de prueba");
         income = persistCategory(null, "Ingreso de prueba", 'I');

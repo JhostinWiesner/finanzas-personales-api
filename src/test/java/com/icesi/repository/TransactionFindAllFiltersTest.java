@@ -59,8 +59,8 @@ class TransactionFindAllFiltersTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.filtros@icesi.edu.co");
-        otherUser = persistUser("otro.filtros@icesi.edu.co");
+        owner = persistUser("dueno.filtros@example.com");
+        otherUser = persistUser("otro.filtros@example.com");
         FinancialAccountType type = entityManager.persist(FinancialAccountType.builder().name("Tipo de prueba").build());
         firstAccount = persistAccount(owner, type, "Primera cuenta");
         secondAccount = persistAccount(owner, type, "Segunda cuenta");

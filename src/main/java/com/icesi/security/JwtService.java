@@ -1,5 +1,6 @@
 package com.icesi.security;
 
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -50,15 +51,18 @@ public class JwtService implements IJwtService {
                 .map(GrantedAuthority::getAuthority)
                 .sorted()
                 .toList();
-        return Jwts.builder()
+        JwtBuilder builder = Jwts.builder()
                 .subject(user.getUsername())
                 .claim("accountId", user.getId())
                 .claim("name", user.getFullName())
                 .claim("authorities", authorities)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
-                .signWith(key, Jwts.SIG.HS256)
-                .compact();
+                .signWith(key, Jwts.SIG.HS256);
+        if (user.getCurrencyCode() != null) {
+            builder.claim("currency", user.getCurrencyCode());
+        }
+        return builder.compact();
     }
 
     @Override

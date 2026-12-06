@@ -45,7 +45,7 @@ class AccountCategoryUsageQueriesTest {
     @BeforeEach
     void setUp() {
         owner = entityManager.persist(AccessAccount.builder()
-                .email("uso.prueba@icesi.edu.co").passwordHash("hash").fullName("Usuario de prueba")
+                .email("uso.prueba@example.com").passwordHash("hash").fullName("Usuario de prueba")
                 .status('A').registrationDate(LocalDate.of(2026, 1, 1)).build());
         type = entityManager.persist(FinancialAccountType.builder().name("Tipo uso prueba").build());
     }

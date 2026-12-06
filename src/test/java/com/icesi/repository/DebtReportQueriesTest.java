@@ -34,8 +34,8 @@ class DebtReportQueriesTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.deudas@icesi.edu.co");
-        otherUser = persistUser("otro.deudas@icesi.edu.co");
+        owner = persistUser("dueno.deudas@example.com");
+        otherUser = persistUser("otro.deudas@example.com");
     }
 
     @Test

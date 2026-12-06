@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.TestAccounts;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.security.*;
@@ -32,8 +33,8 @@ class DebtSummaryRestControllerTest {
     LocalDate today = LocalDate.now(BusinessClock.ZONE);
 
     @BeforeEach void setup() {
-        owner = accounts.save(AccessAccount.builder().email(UUID.randomUUID()+"@icesi.edu.co")
-            .fullName("Resumen privado").passwordHash("unused").status('A').registrationDate(today).build());
+        owner = accounts.save(TestAccounts.withCurrency(AccessAccount.builder().email(UUID.randomUUID()+"@example.com")
+            .fullName("Resumen privado").passwordHash("unused").status('A').registrationDate(today).build(), "COP"));
         var role = roles.findByName("USER").orElseThrow();
         owner.getRoles().add(role);
     }

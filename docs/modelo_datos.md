@@ -1,4 +1,4 @@
-# Finanzas Personales — Universidad Icesi
+# Finanzas Personales
 ## Documentación del modelo de datos relacional
 
 Este documento explica las decisiones de diseño detrás del modelo, además de las reglas de negocio que **no quedan reforzadas por la base de datos** y que deben implementarse en la capa de servicio de Spring Boot. Los nombres de tablas y columnas son los reales del código (en inglés); las explicaciones están en español.
@@ -32,21 +32,20 @@ Este documento explica las decisiones de diseño detrás del modelo, además de 
 
 ## Módulo 1 — Cuentas de acceso, roles y permisos
 
-**Tablas:** `access_accounts`, `user_settings`, `academic_programs`, `currencies`, `roles`, `permissions`, `role_permissions`, `access_account_roles`
+**Tablas:** `access_accounts`, `user_settings`, `roles`, `permissions`, `role_permissions`, `access_account_roles`
 
 - `access_accounts` es la **superclase**: guarda lo que toda cuenta necesita para autenticarse (correo, contraseña, nombre, foto), sin importar si es administrador o usuario. La URL de la foto (`photo`) admite hasta 1024 caracteres.
-- `user_settings` es la **subclase** (relación 1:1 vía `access_account_id` como PK y FK a la vez, con `@MapsId`): solo existe una fila aquí para cuentas con rol "USER" (estudiante/colaborador), y guarda la configuración que un administrador no necesita (`academic_program_id`, `currency_code`). Una cuenta de administrador simplemente no tiene fila en esta tabla. Se llama `user_settings` (y no "perfil") porque guarda preferencias de configuración.
-- `academic_programs` es un **catálogo** (`id`, `name` único). Normaliza lo que antes era un texto libre repetido en cada perfil: ahora `user_settings.academic_program_id` es una FK **nullable** (no todo usuario es estudiante) hacia este catálogo.
-- `currencies` es un **catálogo con llave natural**: la PK es el código ISO 4217 (`code`, p. ej. `COP`, `USD`, `EUR`), más `name` y `symbol`. Se usa el código como llave en lugar de un id autogenerado porque ya es corto (3 caracteres), único, estable e inmutable por estándar internacional, y hace legibles las filas de `user_settings` (`currency_code = 'COP'`) sin necesidad de `JOIN`. `user_settings.currency_code` es una FK obligatoria; por defecto `COP`.
+- `user_settings` es la **subclase** (relación 1:1 vía `access_account_id` como PK y FK a la vez, con `@MapsId`): guarda la **moneda base** (`currency_code`) de las cuentas que usan las finanzas. Una cuenta de administrador que nunca la eligió no tiene fila. Se llama `user_settings` (y no "perfil") porque guarda preferencias de configuración.
+- `currency_code` es texto: el código ISO 4217 (3 letras mayúsculas), sin tabla de catálogo. Son válidas las monedas que el JDK (`java.util.Currency`) asigna hoy a algún país ISO, sin los códigos que empiezan por `X`; el nombre y el símbolo se calculan en `es-CO`. La moneda se elige una sola vez y no se cambia, porque los montos no se convierten (spec `personal-edition`, que eliminó las tablas `academic_programs` y `currencies`).
 - `roles` y `permissions` son catálogos administrables (no `ENUM` fijo), porque el enunciado permite crearlos/editarlos/eliminarlos dinámicamente (RF2–RF4).
 - `role_permissions` y `access_account_roles` son tablas de relación N:M.
 - Semilla de permisos por rol: `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`. `ADMIN` tiene `USER_READ`, `USER_WRITE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE` y `CATALOG_ADMIN` (categorías globales y lectura de tipos de cuenta); no tiene los de finanzas ni ahorro. Un ADMIN que conserva el rol `USER` los hereda. Decidido en `.claude/specs/backend-admin-permissions.md`; sin cambios de tablas ni columnas.
 
 **Validaciones que quedan para la aplicación:**
-- El dominio del correo debe ser `u.icesi.edu.co` o `icesi.edu.co` (RF9) — no se puede forzar con `CHECK` de forma robusta (habría que validar formato de correo completo), se valida en el backend.
+- El correo de registro solo se valida por formato y longitud, sin restricción de dominio (`personal-edition`, que reemplaza RF9); se valida en el backend.
 - Las cuentas de administrador solo las puede crear otro administrador (RF6) — es una regla de autorización, no de estructura.
 - Restringir el acceso a los módulos de administración solo al rol Administrador (RF8) — se resuelve con el sistema de permisos ya modelado, verificado en cada endpoint.
-- Un programa académico o una moneda inexistentes se rechazan en el servicio con un `EntityNotFoundException` (mensaje en español). Los catálogos `academic_programs` y `currencies` son de solo lectura desde la aplicación (se cargan con `data.sql`).
+- La moneda debe estar en la lista vigente (400 si no); el registro la exige. Quitar el rol `USER` no borra las preferencias y asignarlo no las crea: una cuenta sin moneda no puede usar las funciones financieras (409) hasta elegirla, y puede hacerlo si tiene el rol `USER` o un permiso financiero.
 
 ---
 
@@ -141,6 +140,7 @@ Este documento explica las decisiones de diseño detrás del modelo, además de 
 ```
 
 **Validaciones que quedan para la aplicación:**
+- Solo se puede invitar a un plan compartido a quien tenga la misma moneda base que el propietario (`personal-edition`).
 - Retirar un aporte es un `UPDATE ... SET status = 'R'`, no un `DELETE` — la aplicación debe usar siempre esta operación en vez de eliminar la fila.
 - Un participante solo puede editar/eliminar sus **propios** aportes (RF29) — se valida comparando el usuario autenticado contra el dueño de la fila en `plan_participants`, no hay forma de expresarlo en la estructura relacional (la BD no sabe "quién pregunta").
 - Solo el propietario (`owner_id`) puede retirar a otros participantes, cerrar o archivar el plan (RF30). Un participante aceptado puede retirarse voluntariamente de un plan activo por la ruta propia `participants/me/withdraw`; el propietario no puede retirarse. Se conservan sus aportes e historial (revisión solicitada por Juan José, 2026-11-09).
@@ -169,7 +169,6 @@ No agrega tablas nuevas. Cada elemento del panel de reportes se resuelve con con
 | Única | `uq_budgets_account_category_period` | `budgets` | `access_account_id, category_id, budget_month, budget_year` |
 | Única | `uq_plan_participants_plan_account` | `plan_participants` | `plan_id, access_account_id` |
 | Única | `uq_categories_account_name` | `categories` | `access_account_id, name` |
-| Única | (columna) | `academic_programs` | `name` |
 | Única | (columna) | `access_accounts` | `email` |
 | Índice | `idx_transactions_account_date` | `transactions` | `financial_account_id, date` |
 | Índice | `idx_plan_contributions_account` | `plan_contributions` | `financial_account_id` |
@@ -178,7 +177,7 @@ No agrega tablas nuevas. Cada elemento del panel de reportes se resuelve con con
 
 ## Resumen de reglas de negocio a implementar en Spring Boot (no reforzadas por la BD)
 
-1. Validar que el correo de registro pertenezca al dominio institucional (`u.icesi.edu.co` o `icesi.edu.co`).
+1. Validar el formato del correo de registro y que la moneda base esté en la lista vigente.
 2. Solo un administrador puede crear otra cuenta de administrador.
 3. Restringir endpoints de administración al rol Administrador.
 4. No permitir editar/eliminar una categoría propia con movimientos asociados (mensaje amigable antes de que falle la FK).
@@ -207,7 +206,7 @@ Todas las tablas, columnas, entidades, clases y código están en inglés (`acce
 - La tabla se renombró a **`user_settings`** (entidad `UserSettings`).
 - El programa académico se normalizó en el catálogo **`academic_programs`**; `user_settings.academic_program_id` es una FK nullable (no todo usuario es estudiante).
 - Aprovechando el mismo criterio, la moneda se normalizó en el catálogo **`currencies`**, con el código ISO 4217 como llave natural (`user_settings.currency_code`).
-- Sobre ambos catálogos solo hay lectura desde la aplicación (`findAll` y `findById`/`findByCode`); no se hizo CRUD de administración.
+- Actualización (`personal-edition`): ambos catálogos se eliminaron; `user_settings.currency_code` quedó como texto con el código ISO 4217.
 
 ### 4. Saldo en `financial_accounts`: actualizar 2 tablas por cada transacción
 **Decisión: el saldo no se almacena.** `initial_balance` no cambia nunca y el saldo se calcula como:

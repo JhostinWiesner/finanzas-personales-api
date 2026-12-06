@@ -104,6 +104,12 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 |---------|------|------|--------|----------------|
 | `backend-admin-permissions` | [spec](.claude/specs/backend-admin-permissions.md) | [plan](.claude/plan/backend-admin-permissions.md) | [tareas](.claude/tasks/backend-admin-permissions.md) | Implementado: T01–T11 verificados (2075 pruebas en verde con `clean verify`; colección completa en Newman: 385 requests, 973 aserciones, 0 fallos). El rol `ADMIN` pierde `FINANCE_*` y `SAVINGS_MANAGE` y gana `CATALOG_ADMIN` (categorías globales y lectura de tipos de cuenta); `docs/migracion_permisos_admin.sql` aplica el cambio en bases `prod`. Cierre de entrega pendiente. Informe: [backend-admin-permissions-report](.claude/tasks/backend-admin-permissions-report.md). |
 
+### Edición personal — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `personal-edition` | [spec](.claude/specs/personal-edition.md) | [plan](.claude/plan/personal-edition.md) | [tareas](.claude/tasks/personal-edition.md) | Implementado: T01–T14 verificados (1999 pruebas en verde con `clean verify`; colección completa en Newman: 340 requests, 886 aserciones, 0 fallos). Registro con cualquier correo, moneda base fija, sin catálogos de programas ni monedas y datos de demo relativos a hoy. El frontend aún no consume estos cambios. Informe: [personal-edition-report](.claude/tasks/personal-edition-report.md). |
+
 ### MVC — Jhostin
 
 | Feature | Spec | Plan | Tareas | Estado actual |

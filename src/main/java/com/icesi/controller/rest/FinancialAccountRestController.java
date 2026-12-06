@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.request.FinancialAccountRequest;
 import com.icesi.dto.request.FinancialAccountUpdateRequest;
 import com.icesi.dto.response.AccountBalanceResponse;
@@ -38,6 +39,7 @@ import java.util.List;
 @Tag(name = "Cuentas financieras", description = "Cuentas del usuario autenticado y su saldo")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/accounts")
 @RequiredArgsConstructor
 public class FinancialAccountRestController {

@@ -75,6 +75,24 @@ class PlanParticipantRestControllerTest extends SavingsRestFixture {
     }
 
     @Test
+    @DisplayName("CA-33 / CA-34: invitar a quien tiene otra moneda o ninguna responde 409 sin crear la membresía")
+    void incompatibleCurrency() throws Exception {
+        var expected = java.util.Map.of(
+            "USD", "Solo puedes invitar a personas con la misma moneda base del plan.",
+            "", "La persona invitada todavía no ha elegido su moneda base.");
+        for (var entry : expected.entrySet()) {
+            var invitee = account(entry.getKey().isEmpty() ? null : entry.getKey());
+            mvc.perform(post(base() + "/participants")
+                            .with(user(principal))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"inviteeEmail\":\"" + invitee.getEmail() + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(entry.getValue()));
+            assertTrue(participants.findByPlanIdAndAccessAccountId(plan.getId(), invitee.getId()).isEmpty());
+        }
+    }
+
+    @Test
     @DisplayName("CA-13/23: actualiza meta opcional y retiro conserva aportes activos")
     void updateAndWithdraw() throws Exception {
         var other = account();
@@ -135,6 +153,6 @@ class PlanParticipantRestControllerTest extends SavingsRestFixture {
     @DisplayName("CA-27/28: invitaciones y miembros exigen SAVINGS_MANAGE en cada método")
     void security(String method, String suffix) throws Exception {
         assertSecurity(method, "/rest/savings-plans" + suffix,
-            "{\"inviteeEmail\":\"mateo@icesi.edu.co\",\"individualGoal\":100.00}");
+            "{\"inviteeEmail\":\"mateo@example.com\",\"individualGoal\":100.00}");
     }
 }

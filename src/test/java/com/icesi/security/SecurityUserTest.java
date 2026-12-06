@@ -13,6 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("SecurityUser: autoridades, estado y nombre de usuario")
@@ -30,7 +31,7 @@ class SecurityUserTest {
         Role user = Role.builder().id(2L).name("USER").permissions(Set.of(financeRead, userRead)).build();
         return AccessAccount.builder()
                 .id(1L)
-                .email("admin.sistema@icesi.edu.co")
+                .email("admin@example.com")
                 .passwordHash("hash")
                 .fullName("Carlos Gomez")
                 .status(status)
@@ -53,6 +54,13 @@ class SecurityUserTest {
     }
 
     @Test
+    @DisplayName("CA-10 (personal-edition): getCurrencyCode() sale de las preferencias y es nulo sin ellas")
+    void currencyCodeComesFromSettings() {
+        assertEquals("USD", new SecurityUser(TestAccounts.withCurrency(account('A'), "USD")).getCurrencyCode());
+        assertNull(new SecurityUser(account('A')).getCurrencyCode());
+    }
+
+    @Test
     @DisplayName("isEnabled() es true con estado 'A'")
     void activeAccountIsEnabled() {
         assertTrue(new SecurityUser(account('A')).isEnabled());
@@ -67,6 +75,6 @@ class SecurityUserTest {
     @Test
     @DisplayName("getUsername() es el email de la cuenta")
     void usernameIsEmail() {
-        assertEquals("admin.sistema@icesi.edu.co", new SecurityUser(account('A')).getUsername());
+        assertEquals("admin@example.com", new SecurityUser(account('A')).getUsername());
     }
 }
