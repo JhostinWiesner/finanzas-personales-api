@@ -146,7 +146,7 @@ class OpenApiDocsIntegrationTest {
         ops.add(op("GET", "/rest/public/currencies/{code}", false, "200", "404"));
         ops.add(op("GET", "/rest/me", true, "200", "401"));
         ops.add(op("PUT", "/rest/me", true, "200", "400", "401"));
-        ops.add(op("PUT", "/rest/me/settings", true, "200", "400", "401", "404"));
+        ops.add(op("PUT", "/rest/me/settings", true, "200", "400", "401", "404", "409"));
         ops.add(op("PUT", "/rest/me/password", true, "204", "400", "401"));
         ops.add(op("GET", "/rest/account-types", true, "200", "401", "403"));
         ops.add(op("GET", "/rest/account-types/{id}", true, "200", "400", "401", "403", "404"));

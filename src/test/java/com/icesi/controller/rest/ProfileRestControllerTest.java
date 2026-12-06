@@ -59,6 +59,14 @@ class ProfileRestControllerTest {
                 AccessAccount.builder().email(email).fullName("Persona Perfil").build(), PASSWORD, "COP");
     }
 
+    /** Cuenta que recibió el rol USER desde la administración: todavía no tiene moneda. */
+    private AccessAccount pendingUser() {
+        String email = "pendiente." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+        AccessAccount admin = accountService.createAdminAccount(
+                AccessAccount.builder().email(email).fullName("Persona Pendiente").build(), PASSWORD);
+        return accountService.assignRole(admin.getId(), "USER");
+    }
+
     private String token(AccessAccount account) {
         return jwtService.generateToken(new SecurityUser(account));
     }
@@ -287,9 +295,11 @@ class ProfileRestControllerTest {
     // ---------- PUT /rest/me/settings (HU-05) ----------
 
     @Test
-    @DisplayName("CA-27: PUT /rest/me/settings cambia la moneda")
-    void updateSettings() throws Exception {
-        String token = token(newUser());
+    @DisplayName("CA-24 / CA-31: una cuenta sin moneda la elige con PUT /rest/me/settings y queda fijada")
+    void chooseCurrency() throws Exception {
+        String token = token(pendingUser());
+        mockMvc.perform(authed(get(ME), token))
+                .andExpect(jsonPath("$.currencyCode").value(nullValue()));
 
         mockMvc.perform(putJson(ME + "/settings", token, settingsBody("usd")))
                 .andExpect(status().isOk())
@@ -301,9 +311,24 @@ class ProfileRestControllerTest {
     }
 
     @Test
+    @DisplayName("CA-11 / RN-08: con la moneda ya definida responde 409, sea la misma u otra, y no cambia")
+    void currencyCannotChange() throws Exception {
+        String token = token(newUser());
+
+        for (String code : new String[]{"COP", "USD"}) {
+            mockMvc.perform(putJson(ME + "/settings", token, settingsBody(code)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value("La moneda base ya está definida y no se puede cambiar."));
+        }
+
+        mockMvc.perform(authed(get(ME), token))
+                .andExpect(jsonPath("$.currencyCode").value("COP"));
+    }
+
+    @Test
     @DisplayName("CA-12 / CA-13 (personal-edition): un academicProgramId en el cuerpo se ignora y el perfil no lo trae")
     void academicProgramIsIgnored() throws Exception {
-        String token = token(newUser());
+        String token = token(pendingUser());
 
         mockMvc.perform(putJson(ME + "/settings", token, "{\"academicProgramId\":1,\"currencyCode\":\"EUR\"}"))
                 .andExpect(status().isOk())
@@ -313,15 +338,15 @@ class ProfileRestControllerTest {
     }
 
     @Test
-    @DisplayName("CA-29 / RN-10: una moneda inexistente responde 404 y las preferencias no cambian")
+    @DisplayName("CA-25: una moneda inexistente responde 404 y la cuenta sigue sin moneda")
     void unknownCurrency() throws Exception {
-        String token = token(newUser());
+        String token = token(pendingUser());
 
         mockMvc.perform(putJson(ME + "/settings", token, settingsBody("ZZZ")))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(authed(get(ME), token))
-                .andExpect(jsonPath("$.currencyCode").value("COP"));
+                .andExpect(jsonPath("$.currencyCode").value(nullValue()));
     }
 
     @Test
@@ -338,29 +363,32 @@ class ProfileRestControllerTest {
     }
 
     @Test
-    @DisplayName("CA-48 / RN-17: el ADMIN sin rol USER recibe 400 y no se crea ninguna fila de preferencias")
+    @DisplayName("CA-26: el ADMIN sin rol USER recibe 400 y no se crea ninguna fila de preferencias")
     void adminWithoutUserRoleCannotUpdateSettings() throws Exception {
         AccessAccount admin = seeded("admin.sistema@icesi.edu.co");
 
         mockMvc.perform(putJson(ME + "/settings", token(admin), settingsBody("USD")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("rol 'USER'")));
+                .andExpect(jsonPath("$.detail").value(containsString("funciones financieras")));
 
         mockMvc.perform(authed(get(ME), token(admin)))
                 .andExpect(jsonPath("$.currencyCode").value(nullValue()));
     }
 
     @Test
-    @DisplayName("CA-49: una cuenta con roles ADMIN y USER actualiza sus preferencias como cualquier USER")
-    void adminWithUserRoleCanUpdateSettings() throws Exception {
+    @DisplayName("CA-30 / RN-10: quitar el rol USER y volver a asignarlo conserva la moneda")
+    void roleRoundTripKeepsCurrency() throws Exception {
         AccessAccount user = newUser();
         accountService.assignRole(user.getId(), "ADMIN");
+        accountService.removeRole(user.getId(), "USER");
+        accountRepository.flush();
+        AccessAccount restored = accountService.assignRole(user.getId(), "USER");
+        String token = token(restored);
 
-        mockMvc.perform(putJson(ME + "/settings", token(accountRepository.findById(user.getId()).orElseThrow()),
-                        settingsBody("USD")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.currencyCode").value("USD"))
-                .andExpect(jsonPath("$.roles.length()").value(2));
+        mockMvc.perform(authed(get(ME), token))
+                .andExpect(jsonPath("$.currencyCode").value("COP"));
+        mockMvc.perform(putJson(ME + "/settings", token, settingsBody("USD")))
+                .andExpect(status().isConflict());
     }
 
     // ---------- PUT /rest/me/password (HU-06) ----------

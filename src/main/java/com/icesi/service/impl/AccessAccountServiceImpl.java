@@ -318,11 +318,6 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
 
         account.getRoles().remove(roleToRemove);
 
-        if ("USER".equalsIgnoreCase(roleToRemove.getName()) && account.getUserSettings() != null) {
-            userSettingsRepository.delete(account.getUserSettings());
-            account.setUserSettings(null);
-        }
-
         enforceAtLeastOneRole(account);
 
         return accessAccountRepository.save(account);

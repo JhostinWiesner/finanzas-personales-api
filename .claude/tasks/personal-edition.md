@@ -14,7 +14,7 @@
 - [x] T01 — Registro con cualquier correo válido [P]
 - [x] T02 — Lista de monedas del JDK (`CurrencyCatalog`) [P]
 - [x] T03 — Eliminar los programas académicos
-- [ ] T04 — Elegir la moneda una sola vez y conservar las preferencias
+- [x] T04 — Elegir la moneda una sola vez y conservar las preferencias
 - [ ] T05 — Moneda como texto y eliminar el catálogo de monedas
 - [ ] T06 — Planes compartidos solo en la misma moneda
 - [ ] T07 — Moneda en `SecurityUser` y claim `currency`

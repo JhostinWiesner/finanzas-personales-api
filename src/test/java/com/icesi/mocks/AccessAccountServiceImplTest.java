@@ -822,8 +822,8 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("removeRole para rol Usuario elimina UserSettings asociado")
-        void testRemoveUsuarioRoleCascadesSettingsRemoval() {
+        @DisplayName("CA-30 / RN-10: quitar el rol USER conserva las preferencias")
+        void testRemoveUserRoleKeepsSettings() {
             baseAccount.getRoles().add(usuarioRole);
             baseAccount.getRoles().add(adminRole);
             UserSettings settings = UserSettings.builder()
@@ -838,8 +838,8 @@ class AccessAccountServiceImplTest {
 
             AccessAccount result = service.removeRole(100L, "USER");
 
-            assertNull(result.getUserSettings());
-            verify(userSettingsRepository).delete(settings);
+            assertSame(settings, result.getUserSettings());
+            verifyNoInteractions(userSettingsRepository);
             assertTrue(result.getRoles().contains(adminRole));
         }
 
