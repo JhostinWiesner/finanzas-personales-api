@@ -2,18 +2,18 @@
 
 ## Propósito
 
-Plataforma web para que la comunidad Icesi (estudiantes y colaboradores) registre sus ingresos y gastos, presupueste su mes, controle sus deudas y lleve planes de ahorro, incluidos planes compartidos en los que varias personas aportan a una misma meta.
+Plataforma web para que cualquier persona registre sus ingresos y gastos, presupueste su mes, controle sus deudas y lleve planes de ahorro, incluidos planes compartidos en los que varias personas aportan a una misma meta. Nació como proyecto del curso Computación en Internet 2 (Universidad Icesi) y desde `personal-edition` es un proyecto personal de portafolio; las secciones del Taller 4 quedan como contexto histórico.
 
 ## Usuarios
 
 | Rol | Quién es | Qué hace |
 |-----|----------|----------|
-| `USER` | Estudiante o colaborador con correo `@u.icesi.edu.co` o `@icesi.edu.co`. | Gestiona **solo sus propios** datos financieros y los planes de ahorro en los que participa. |
+| `USER` | Cualquier persona con un correo válido. Lleva sus finanzas en una moneda base que elige una sola vez; sin moneda no puede usar las funciones financieras. | Gestiona **solo sus propios** datos financieros y los planes de ahorro en los que participa (compartidos solo entre personas con la misma moneda). |
 | `ADMIN` | Administrador del sistema. | Gestiona usuarios, roles y permisos (MVC) y los catálogos globales (tipos de cuenta financiera, categorías predefinidas). No usa las funciones de finanzas personales. |
 
 Permisos existentes (`data.sql`): `USER_READ`, `USER_WRITE`, `FINANCE_READ`, `FINANCE_WRITE`, `SAVINGS_MANAGE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE`. `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`. `ADMIN` tiene `USER_READ`, `USER_WRITE`, `ROLES_READ`, `ROLES_WRITE` y `PERMISSIONS_WRITE`. `CATALOG_ADMIN` lo agrega `backend-admin-permissions` (en `prod`, con `docs/migracion_permisos_admin.sql`).
 
-Usuarios semilla en `dev` (contraseña `password123`): `admin.sistema@icesi.edu.co` (ADMIN), `laura.perez@icesi.edu.co` y `mateo.rios@icesi.edu.co` (USER). Además, una cuenta `USER` inactiva (estado 'I') para probar el rechazo de login; es `camilo.inactivo@icesi.edu.co` (se agrega en `auth-jwt`).
+Usuarios semilla en `dev` (contraseña `password123`, desde `personal-edition`): `admin@example.com` (ADMIN), `laura.perez@example.com` y `mateo.rios@example.com` (USER, con moneda), `sin.permisos@example.com` (sin roles) y `camilo.inactivo@example.com` (`USER` inactiva, para probar el rechazo de login).
 
 ## Dominio
 
@@ -21,7 +21,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 | Módulo | Entidades | Idea central |
 |--------|-----------|--------------|
-| 1. Cuentas de acceso | `AccessAccount`, `UserSettings`, `Role`, `Permission`, `AcademicProgram`, `Currency` | Login, perfil, roles y catálogos. **Base resuelta en MVC;** la gestión de cuentas se completa en `mvc-admin-accounts`. |
+| 1. Cuentas de acceso | `AccessAccount`, `UserSettings`, `Role`, `Permission` | Login, perfil, moneda base (código ISO 4217, sin tabla) y roles. **Base resuelta en MVC;** la gestión de cuentas se completa en `mvc-admin-accounts`. `personal-edition` elimina `AcademicProgram` y la entidad `Currency`. |
 | 2. Cuentas y categorías | `FinancialAccountType`, `FinancialAccount`, `Category` | Dónde está el dinero y cómo se clasifica. Categorías globales (`access_account_id` NULL) + propias. |
 | 3. Movimientos | `Transaction`, `RecurringTransaction` | Ingresos ('I') y gastos ('G'); el signo lo da la categoría, el monto siempre es positivo. Los recurrentes son plantillas que se confirman. |
 | 4. Presupuestos | `Budget` | Tope mensual por categoría de gasto; consumido y disponible se calculan. |
@@ -53,7 +53,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 **Decidido por el equipo** (revisión contra el enunciado, 2026-11-09), no reabrir:
 
-- **RF9:** se aceptan los dominios `@u.icesi.edu.co` (estudiantes) y `@icesi.edu.co` (colaboradores), aunque el enunciado nombra solo el primero.
+- **RF9:** ~~se aceptan los dominios `@u.icesi.edu.co` y `@icesi.edu.co`~~. Reemplazada el 2026-12-05 por `personal-edition` (decisión de Jhostin): se acepta cualquier correo con formato válido.
 - **RF12:** una categoría global solo se elimina si no tiene usos; si los tiene, el `DELETE` responde 409. No se agrega un estado de "retirada" al modelo.
 
 ## Backlog de features (slugs SDD)
@@ -79,6 +79,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `backend-admin-permissions` | El rol `ADMIN` deja de tener `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE` y recibe el permiso nuevo `CATALOG_ADMIN` (leer categorías y tipos de cuenta, y administrar categorías globales); un ADMIN sin rol `USER` recibe 403 en cuentas, movimientos, presupuestos, deudas, ahorro y reportes. Incluye el script SQL para bases `prod`. | A — Jhostin | `accounts-categories`, `user-profile` |
 | `rest-cors` | CORS solo en la cadena `@Order(1)` (`/rest/**`) para que el frontend en React consuma la API: orígenes desde `app.cors.allowed-origins` (lista separada por comas, `http://localhost:5173` por defecto), métodos GET/POST/PUT/PATCH/DELETE/OPTIONS, headers `Authorization` y `Content-Type`, sin credenciales; el preflight de un origen permitido responde 200 sin token. No cambia el MVC ni la `@Order(3)`. | A — Jhostin | `rest-foundation`, `auth-jwt` |
 | `rest-docs` | Swagger: dependencia springdoc 3.2.0, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)`, anotaciones en los controladores de A (Auth, PublicCatalog, Profile, AccountType, FinancialAccount, Category, Currency y AcademicProgram) y la guía de anotación en `conventions.md`. Los controladores de B y C los anotan ellos en `review-transactions-budgets` y `review-debts-savings`. | A — Jhostin | `review-accounts` |
+| `personal-edition` | Edición personal (portafolio): registro abierto a cualquier correo; sin programas académicos ni catálogo de monedas; moneda base obligatoria y fija con las monedas vigentes del JDK y claim `currency` en el JWT; una cuenta sin moneda recibe 409 en las finanzas; planes compartidos solo entre la misma moneda; `data.sql` con 12 meses relativos a hoy y correos `@example.com`; sin textos visibles de la universidad. | Jhostin | `user-profile`, `review-accounts`, `auth-jwt`, `mvc-admin-accounts`, `savings-plans` |
 | `review-debts-savings` | Pendientes de la revisión de Jhostin: resumen de deudas RF22; restante y cuota mensual RF25; nombre de participante RF28; retiro voluntario RF30; Postman M5/M6 pendiente. | C — Juan José | `debts`, `savings-plans`, `accounts-categories`, `auth-jwt` |
 
 ## Entregables
