@@ -192,6 +192,7 @@ abstract class SavingsRestFixture {
                 .fullName(account.getFullName())
                 .passwordHash(account.getPasswordHash())
                 .status('A')
+                .userSettings(account.getUserSettings())
                 .roles(java.util.Set.of(role))
                 .build());
     }

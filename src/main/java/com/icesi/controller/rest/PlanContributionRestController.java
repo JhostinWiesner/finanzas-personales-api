@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.request.PlanContributionRequest;
 import com.icesi.dto.response.PlanContributionResponse;
 import com.icesi.mapper.PlanContributionMapper;
@@ -25,6 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Aportes de planes", description = "Aportes realizados a los planes de ahorro")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/savings-plans/{planId}/contributions")
 @RequiredArgsConstructor
 public class PlanContributionRestController {

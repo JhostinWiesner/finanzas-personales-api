@@ -18,7 +18,7 @@
 - [x] T05 — Moneda como texto y eliminar el catálogo de monedas
 - [x] T06 — Planes compartidos solo en la misma moneda
 - [x] T07 — Moneda en `SecurityUser` y claim `currency`
-- [ ] T08 — Bloqueo de las finanzas sin moneda
+- [x] T08 — Bloqueo de las finanzas sin moneda
 - [ ] T09 — Swagger: 409 de moneda pendiente y textos
 - [ ] T10 — Textos visibles del MVC
 - [ ] T11 — Datos de demo relativos a hoy

@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.request.ParticipantGoalRequest;
 import com.icesi.dto.request.PlanParticipantRequest;
 import com.icesi.dto.response.PlanInvitationResponse;
@@ -27,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Participantes de planes", description = "Invitaciones y participantes de los planes de ahorro compartidos")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/savings-plans")
 @RequiredArgsConstructor
 public class PlanParticipantRestController {

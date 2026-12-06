@@ -253,11 +253,15 @@ class AdminPermissionsIntegrationTest {
     }
 
     @Test
-    @DisplayName("CA-04: un ADMIN que además tiene el rol USER usa las cuentas como cualquier USER")
+    @DisplayName("CA-04 / CA-31: un ADMIN que además tiene el rol USER usa las cuentas tras elegir su moneda")
     void adminWithUserRoleKeepsFinance() throws Exception {
         AccessAccount admin = seeded(ADMIN_EMAIL);
         accountService.assignRole(admin.getId(), "USER");
 
+        mockMvc.perform(request(HttpMethod.GET, "/rest/accounts", token(admin), null))
+                .andExpect(status().isConflict());
+        mockMvc.perform(request(HttpMethod.PUT, "/rest/me/settings", token(admin), "{\"currencyCode\":\"COP\"}"))
+                .andExpect(status().isOk());
         mockMvc.perform(request(HttpMethod.GET, "/rest/accounts", token(admin), null))
                 .andExpect(status().isOk());
     }
