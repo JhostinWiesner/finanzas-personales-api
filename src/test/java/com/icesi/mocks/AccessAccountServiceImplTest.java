@@ -4,13 +4,11 @@ import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.repository.IUserSettingsRepository;
-import com.icesi.service.ICurrencyService;
 import com.icesi.service.impl.AccessAccountServiceImpl;
 import com.icesi.util.BusinessClock;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -65,9 +63,6 @@ class AccessAccountServiceImplTest {
     private IUserSettingsRepository userSettingsRepository;
 
     @Mock
-    private ICurrencyService currencyService;
-
-    @Mock
     private PasswordEncoder passwordEncoder;
 
     /** 03:00Z = 22:00 del 14 de marzo de 2026 en Bogotá: UTC ya está en el día siguiente. */
@@ -101,8 +96,8 @@ class AccessAccountServiceImplTest {
     class RegisterStudentOrStaffTests {
 
         @Test
-        @DisplayName("Registro exitoso con valores completos y moneda por defecto COP")
-        void testRegisterSuccessDefaultCurrency() {
+        @DisplayName("Registro exitoso con valores completos")
+        void testRegisterSuccess() {
             AccessAccount input = AccessAccount.builder()
                     .email("estudiante@u.icesi.edu.co")
                     .fullName("Estudiante Icesi")
@@ -117,17 +112,15 @@ class AccessAccountServiceImplTest {
             });
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(invocation -> invocation.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
-            Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
-            when(currencyService.findByCodeOrDefault(null)).thenReturn(cop);
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null);
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", "COP");
 
             assertNotNull(result);
             assertEquals(10L, result.getId());
             assertEquals('A', result.getStatus());
             assertTrue(result.getRoles().contains(usuarioRole));
             assertNotNull(result.getUserSettings());
-            assertEquals(cop, result.getUserSettings().getCurrency());
+            assertEquals("COP", result.getUserSettings().getCurrencyCode());
             assertEquals("hash-bcrypt", result.getPasswordHash());
             verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
@@ -145,9 +138,8 @@ class AccessAccountServiceImplTest {
             when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
-            when(currencyService.findByCodeOrDefault(null)).thenReturn(Currency.builder().code("COP").build());
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null);
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", "COP");
 
             assertEquals(LocalDate.of(2026, 3, 14), result.getRegistrationDate());
         }
@@ -171,13 +163,10 @@ class AccessAccountServiceImplTest {
             });
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
 
-            Currency usd = Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build();
-            when(currencyService.findByCodeOrDefault("usd")).thenReturn(usd);
-
             AccessAccount result = service.registerStudentOrStaff(input, "Password123", "usd");
 
             assertNotNull(result);
-            assertEquals(usd, result.getUserSettings().getCurrency());
+            assertEquals("USD", result.getUserSettings().getCurrencyCode());
             assertEquals(LocalDate.of(2025, 2, 1), result.getRegistrationDate());
             assertEquals("hash-bcrypt", result.getPasswordHash());
             verify(passwordEncoder).encode("Password123");
@@ -272,45 +261,27 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("Falla con EntityNotFoundException si la moneda no existe")
-        void testRegisterCurrencyNotFound() {
-            AccessAccount input = AccessAccount.builder()
-                    .email("test@u.icesi.edu.co")
-                    .fullName("Juan Jose")
-                    .build();
-            when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
-            when(currencyService.findByCodeOrDefault("XYZ")).thenThrow(new EntityNotFoundException("Moneda con código XYZ no encontrada."));
+        @DisplayName("CA-08: una moneda que no está en la lista no crea la cuenta")
+        void testRegisterUnsupportedCurrency() {
+            AccessAccount input = AccessAccount.builder().email("test@example.com").fullName("Juan Jose").build();
 
-            EntityNotFoundException ex = assertThrows(EntityNotFoundException.class,
+            ValidationException ex = assertThrows(ValidationException.class,
                     () -> service.registerStudentOrStaff(input, "Password123!", "XYZ"));
-            assertTrue(ex.getMessage().contains("XYZ"));
+            assertEquals("La moneda no es válida.", ex.getMessage());
             verify(accessAccountRepository, never()).save(any());
         }
 
         @Test
-        @DisplayName("Registro exitoso con moneda vacía usa COP por defecto")
-        void testRegisterSuccessEmptyCurrencyAndNullProgram() {
-            AccessAccount input = AccessAccount.builder()
-                    .email("nuevo@u.icesi.edu.co")
-                    .fullName("Nuevo Estudiante")
-                    .build();
+        @DisplayName("CA-07 / RN-09: sin moneda no crea la cuenta")
+        void testRegisterWithoutCurrency() {
+            AccessAccount input = AccessAccount.builder().email("nuevo@example.com").fullName("Nueva Persona").build();
 
-            when(accessAccountRepository.existsByEmail("nuevo@u.icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
-            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
-                AccessAccount a = invocation.getArgument(0);
-                a.setId(30L);
-                return a;
-            });
-            when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
-            when(currencyService.findByCodeOrDefault("   ")).thenReturn(cop);
-
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", "   ");
-
-            assertNotNull(result);
-            assertEquals(cop, result.getUserSettings().getCurrency());
+            for (String currency : new String[]{null, "   "}) {
+                ValidationException ex = assertThrows(ValidationException.class,
+                        () -> service.registerStudentOrStaff(input, "Password123!", currency));
+                assertEquals("La moneda es obligatoria.", ex.getMessage());
+            }
+            verify(accessAccountRepository, never()).save(any());
         }
     }
 
@@ -829,7 +800,7 @@ class AccessAccountServiceImplTest {
             UserSettings settings = UserSettings.builder()
                     .accessAccountId(100L)
                     .accessAccount(baseAccount)
-                    .currency(Currency.builder().code("COP").build())
+                    .currencyCode("COP")
                     .build();
             baseAccount.setUserSettings(settings);
 

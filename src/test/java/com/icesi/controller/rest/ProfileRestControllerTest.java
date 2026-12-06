@@ -338,12 +338,13 @@ class ProfileRestControllerTest {
     }
 
     @Test
-    @DisplayName("CA-25: una moneda inexistente responde 404 y la cuenta sigue sin moneda")
-    void unknownCurrency() throws Exception {
+    @DisplayName("CA-25: una moneda que no está en la lista responde 400 y la cuenta sigue sin moneda")
+    void unsupportedCurrency() throws Exception {
         String token = token(pendingUser());
 
-        mockMvc.perform(putJson(ME + "/settings", token, settingsBody("ZZZ")))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(putJson(ME + "/settings", token, settingsBody("DEM")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.currencyCode").value("La moneda no es válida."));
 
         mockMvc.perform(authed(get(ME), token))
                 .andExpect(jsonPath("$.currencyCode").value(nullValue()));

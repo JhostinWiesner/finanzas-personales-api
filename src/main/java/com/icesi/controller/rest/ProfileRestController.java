@@ -65,9 +65,8 @@ public class ProfileRestController {
     @Operation(summary = "Elegir mi moneda base (una sola vez)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Moneda fijada; devuelve el perfil"),
-            @ApiResponse(responseCode = "400", description = "Moneda ausente, o la cuenta no tiene acceso a las funciones financieras (por ejemplo, un ADMIN sin rol USER)"),
+            @ApiResponse(responseCode = "400", description = "Moneda ausente o no vigente, o la cuenta no tiene acceso a las funciones financieras (por ejemplo, un ADMIN sin rol USER)"),
             @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
-            @ApiResponse(responseCode = "404", description = "Moneda inexistente"),
             @ApiResponse(responseCode = "409", description = "La moneda base ya está definida y no se puede cambiar")
     })
     @PutMapping("/settings")

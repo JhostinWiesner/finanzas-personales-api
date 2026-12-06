@@ -26,7 +26,7 @@ public class UserSettings {
     @JoinColumn(name = "access_account_id")
     private AccessAccount accessAccount;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "currency_code", nullable = false)
-    private Currency currency;
+    /** Moneda base: código ISO 4217 en mayúsculas ({@code CurrencyCatalog}). Se elige una vez y no cambia. */
+    @Column(name = "currency_code", nullable = false, length = 3)
+    private String currencyCode;
 }

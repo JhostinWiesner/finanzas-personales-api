@@ -141,12 +141,11 @@ class OpenApiDocsIntegrationTest {
         List<Op> ops = new ArrayList<>();
         // <expected-rows>
         ops.add(op("POST", "/rest/public/auth/login", false, "200", "400", "401"));
-        ops.add(op("POST", "/rest/public/auth/register", false, "201", "400", "404", "409"));
+        ops.add(op("POST", "/rest/public/auth/register", false, "201", "400", "409"));
         ops.add(op("GET", "/rest/public/currencies", false, "200"));
-        ops.add(op("GET", "/rest/public/currencies/{code}", false, "200", "404"));
         ops.add(op("GET", "/rest/me", true, "200", "401"));
         ops.add(op("PUT", "/rest/me", true, "200", "400", "401"));
-        ops.add(op("PUT", "/rest/me/settings", true, "200", "400", "401", "404", "409"));
+        ops.add(op("PUT", "/rest/me/settings", true, "200", "400", "401", "409"));
         ops.add(op("PUT", "/rest/me/password", true, "204", "400", "401"));
         ops.add(op("GET", "/rest/account-types", true, "200", "401", "403"));
         ops.add(op("GET", "/rest/account-types/{id}", true, "200", "400", "401", "403", "404"));
@@ -165,9 +164,6 @@ class OpenApiDocsIntegrationTest {
         ops.add(op("PUT", "/rest/accounts/{id}", true, "200", "400", "401", "403", "404"));
         ops.add(op("DELETE", "/rest/accounts/{id}", true, "204", "400", "401", "403", "404", "409"));
         ops.add(op("GET", "/rest/accounts/{id}/balance", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/currencies", true, "201", "400", "401", "403", "409"));
-        ops.add(op("PUT", "/rest/currencies/{code}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("DELETE", "/rest/currencies/{code}", true, "204", "401", "403", "404", "409"));
         ops.add(op("GET", "/rest/transactions", true, "200", "400", "401", "403"));
         ops.add(op("GET", "/rest/transactions/{id}", true, "200", "400", "401", "403", "404"));
         ops.add(op("POST", "/rest/transactions", true, "201", "400", "401", "403", "404"));
@@ -261,7 +257,7 @@ class OpenApiDocsIntegrationTest {
     /** Etiquetas (una por controlador anotado: doce de A y B, cinco de C) con las que debe aparecer cada grupo en la interfaz. */
     private static final Set<String> EXPECTED_TAGS = Set.of(
             "Autenticación", "Catálogos públicos", "Perfil propio", "Tipos de cuenta",
-            "Cuentas financieras", "Categorías", "Monedas", 
+            "Cuentas financieras", "Categorías",  
             "Movimientos", "Movimientos recurrentes", "Presupuestos", "Reportes",
             "Deudas", "Abonos de deudas", "Planes de ahorro", "Participantes de planes", "Aportes de planes");
 
@@ -269,10 +265,10 @@ class OpenApiDocsIntegrationTest {
     @DisplayName("CA-01 / CA-03 / CA-32: las 93 operaciones de los diecisiete controladores anotados están en el descriptor (87 protegidas y 6 públicas)")
     void documentedOperationsAreAllThoseOfTheAnnotatedControllers() throws Exception {
         List<Op> operations = expected();
-        assertEquals(88, operations.size(), "operaciones esperadas");
-        assertEquals(84, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
-        assertEquals(4, operations.stream().filter(op -> !op.secured()).count(), "operaciones públicas");
-        assertEquals(88, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
+        assertEquals(84, operations.size(), "operaciones esperadas");
+        assertEquals(81, operations.stream().filter(Op::secured).count(), "operaciones protegidas");
+        assertEquals(3, operations.stream().filter(op -> !op.secured()).count(), "operaciones públicas");
+        assertEquals(84, operations.stream().map(Op::toString).distinct().count(), "no debe haber filas repetidas");
         for (Op operation : operations) {
             operationOf(operation);
         }

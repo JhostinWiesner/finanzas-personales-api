@@ -58,7 +58,7 @@ class AuthRestControllerRegisterTest {
     }
 
     private static String valid(String email) {
-        return json(email, "Ana Nueva", PASSWORD, PASSWORD, null);
+        return json(email, "Ana Nueva", PASSWORD, PASSWORD, "COP");
     }
 
     private MockHttpServletRequestBuilder register(String body) {
@@ -102,18 +102,22 @@ class AuthRestControllerRegisterTest {
     }
 
     @Test
-    @DisplayName("CA-03: sin currencyCode la moneda es COP")
-    void defaultCurrency() throws Exception {
-        mockMvc.perform(register(valid(uniqueEmail())))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.currencyCode").value("COP"))
-                .andExpect(jsonPath("$.currencyName").value("Peso colombiano"));
+    @DisplayName("CA-07 / RN-09: sin moneda o con ella vacía responde 400 en currencyCode y no crea la cuenta")
+    void currencyIsRequired() throws Exception {
+        String email = uniqueEmail();
+
+        for (String currency : new String[]{null, "", "   "}) {
+            mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, PASSWORD, currency)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.currencyCode").value("La moneda es obligatoria."));
+        }
+        assertFalse(accountRepository.existsByEmail(email));
     }
 
     @Test
     @DisplayName("CA-06 / CA-12 (personal-edition): guarda la moneda enviada e ignora un academicProgramId")
     void currencyAndIgnoredProgram() throws Exception {
-        String body = valid(uniqueEmail()).replace("\"currencyCode\":null", "\"academicProgramId\":1,\"currencyCode\":\"USD\"");
+        String body = valid(uniqueEmail()).replace("\"currencyCode\":\"COP\"", "\"academicProgramId\":1,\"currencyCode\":\"usd\"");
 
         mockMvc.perform(register(body))
                 .andExpect(status().isCreated())
@@ -163,7 +167,7 @@ class AuthRestControllerRegisterTest {
     void passwordMismatch() throws Exception {
         String email = uniqueEmail();
 
-        mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, "Otra12345", null)))
+        mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, "Otra12345", "COP")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Las contraseñas no coinciden."));
         assertFalse(accountRepository.existsByEmail(email));
@@ -174,20 +178,22 @@ class AuthRestControllerRegisterTest {
     void weakPassword() throws Exception {
         String email = uniqueEmail();
 
-        mockMvc.perform(register(json(email, "Ana Nueva", "abc", "abc", null)))
+        mockMvc.perform(register(json(email, "Ana Nueva", "abc", "abc", "COP")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("al menos 8 caracteres")));
         assertFalse(accountRepository.existsByEmail(email));
     }
 
     @Test
-    @DisplayName("CA-11 / RN-10: una moneda inexistente responde 404 y no crea la cuenta")
-    void unknownCurrency() throws Exception {
+    @DisplayName("CA-08: una moneda que no está en la lista responde 400 en currencyCode y no crea la cuenta")
+    void unsupportedCurrency() throws Exception {
         String email = uniqueEmail();
 
-        mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, PASSWORD, "ZZZ")))
-                .andExpect(status().isNotFound());
-
+        for (String currency : new String[]{"XYZ", "DEM", "co", "COPX"}) {
+            mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, PASSWORD, currency)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.currencyCode").value("La moneda no es válida."));
+        }
         assertFalse(accountRepository.existsByEmail(email));
     }
 
@@ -199,6 +205,7 @@ class AuthRestControllerRegisterTest {
                 .andExpect(jsonPath("$.errors.email").value("El correo es obligatorio."))
                 .andExpect(jsonPath("$.errors.fullName").value("El nombre completo es obligatorio."))
                 .andExpect(jsonPath("$.errors.password").value("La contraseña es obligatoria."))
+                .andExpect(jsonPath("$.errors.currencyCode").value("La moneda es obligatoria."))
                 .andExpect(jsonPath("$.errors.confirmPassword")
                         .value("La confirmación de la contraseña es obligatoria."));
         mockMvc.perform(register(json("   ", "  ", "", "", null)))

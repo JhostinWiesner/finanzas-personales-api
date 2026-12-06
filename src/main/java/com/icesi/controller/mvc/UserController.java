@@ -9,8 +9,8 @@ import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
 import com.icesi.security.SecurityUser;
 import com.icesi.service.IAccessAccountService;
-import com.icesi.service.ICurrencyService;
 import com.icesi.service.IRoleService;
+import com.icesi.util.CurrencyCatalog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -44,7 +44,6 @@ public class UserController {
 
     private final IAccessAccountService accessAccountService;
     private final IRoleService roleService;
-    private final ICurrencyService currencyService;
 
     @GetMapping
     @PreAuthorize("hasAuthority('USER_READ')")
@@ -68,7 +67,7 @@ public class UserController {
     @PreAuthorize("hasAuthority('USER_WRITE')")
     public String createForm(Model model) {
         model.addAttribute("form", new AccountCreateForm());
-        model.addAttribute("currencies", currencyService.findAll());
+        model.addAttribute("currencies", CurrencyCatalog.all());
         return "usuarios/create";
     }
 

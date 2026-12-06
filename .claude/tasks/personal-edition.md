@@ -15,7 +15,7 @@
 - [x] T02 — Lista de monedas del JDK (`CurrencyCatalog`) [P]
 - [x] T03 — Eliminar los programas académicos
 - [x] T04 — Elegir la moneda una sola vez y conservar las preferencias
-- [ ] T05 — Moneda como texto y eliminar el catálogo de monedas
+- [x] T05 — Moneda como texto y eliminar el catálogo de monedas
 - [ ] T06 — Planes compartidos solo en la misma moneda
 - [ ] T07 — Moneda en `SecurityUser` y claim `currency`
 - [ ] T08 — Bloqueo de las finanzas sin moneda

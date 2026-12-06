@@ -6,7 +6,6 @@ import com.icesi.dto.request.RegisterRequest;
 import com.icesi.dto.request.SettingsRequest;
 import com.icesi.dto.response.ProfileResponse;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import jakarta.validation.ConstraintViolation;
@@ -49,7 +48,7 @@ class ProfileMapperTest {
 
     private UserSettings settings() {
         return UserSettings.builder()
-                .currency(Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build())
+                .currencyCode("USD")
                 .build();
     }
 
@@ -122,7 +121,7 @@ class ProfileMapperTest {
     @Test
     @DisplayName("CA-12: RegisterRequest rechaza correo, nombre, contraseña y confirmación en blanco o ausentes")
     void registerRequestBlankFields() {
-        assertEquals(Set.of("email", "fullName", "password", "confirmPassword"),
+        assertEquals(Set.of("email", "fullName", "password", "confirmPassword", "currencyCode"),
                 fieldsWithErrors(new RegisterRequest(null, "  ", "", null, null)));
     }
 
@@ -132,7 +131,7 @@ class ProfileMapperTest {
         String long151 = "a".repeat(151);
         assertEquals(Set.of("email", "fullName", "password", "currencyCode"),
                 fieldsWithErrors(new RegisterRequest(long151, long151, "A".repeat(73), "x", "COPX")));
-        assertTrue(fieldsWithErrors(new RegisterRequest("a@u.icesi.edu.co", "Ana", "A".repeat(72), "x", null)).isEmpty());
+        assertTrue(fieldsWithErrors(new RegisterRequest("a@u.icesi.edu.co", "Ana", "A".repeat(72), "x", "COP")).isEmpty());
     }
 
     @Test
@@ -177,11 +176,12 @@ class ProfileMapperTest {
     }
 
     @Test
-    @DisplayName("CA-30: SettingsRequest exige la moneda")
+    @DisplayName("CA-25: SettingsRequest exige una moneda vigente")
     void settingsRequest() {
         assertTrue(fieldsWithErrors(new SettingsRequest("USD")).isEmpty());
         assertEquals(Set.of("currencyCode"), fieldsWithErrors(new SettingsRequest(null)));
         assertEquals(Set.of("currencyCode"), fieldsWithErrors(new SettingsRequest("   ")));
+        assertEquals(Set.of("currencyCode"), fieldsWithErrors(new SettingsRequest("DEM")));
     }
 
     @Test

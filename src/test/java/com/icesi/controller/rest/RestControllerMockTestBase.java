@@ -3,7 +3,6 @@ package com.icesi.controller.rest;
 import com.icesi.service.IBalanceService;
 import com.icesi.service.IBudgetService;
 import com.icesi.service.ICategoryService;
-import com.icesi.service.ICurrencyService;
 import com.icesi.service.IFinancialAccountService;
 import com.icesi.service.IFinancialAccountTypeService;
 import com.icesi.service.IRecurringTransactionService;
@@ -37,7 +36,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         IFinancialAccountTypeService.class,
         IBudgetService.class,
         ICategoryService.class,
-        ICurrencyService.class,
         IFinancialAccountService.class,
         IBalanceService.class,
         IRecurringTransactionService.class,

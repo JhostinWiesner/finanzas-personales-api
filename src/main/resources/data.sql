@@ -61,13 +61,6 @@ INSERT INTO access_account_roles (access_account_id, role_id)
 VALUES (3, 2);
 
 -- =============================================
--- MONEDAS
--- =============================================
-INSERT INTO currencies (code, name, symbol) VALUES ('COP', 'Peso colombiano', '$');
-INSERT INTO currencies (code, name, symbol) VALUES ('USD', 'Dólar estadounidense', 'US$');
-INSERT INTO currencies (code, name, symbol) VALUES ('EUR', 'Euro', '€');
-
--- =============================================
 -- CONFIGURACIÓN DE USUARIO
 -- =============================================
 INSERT INTO user_settings (access_account_id, currency_code)

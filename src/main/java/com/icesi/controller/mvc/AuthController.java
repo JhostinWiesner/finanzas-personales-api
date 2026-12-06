@@ -6,7 +6,7 @@ import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
 import com.icesi.service.IAccessAccountService;
-import com.icesi.service.ICurrencyService;
+import com.icesi.util.CurrencyCatalog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -25,7 +25,6 @@ import java.util.Objects;
 public class AuthController {
 
     private final IAccessAccountService accessAccountService;
-    private final ICurrencyService currencyService;
 
     @GetMapping("/login")
     public String showLoginPage(
@@ -47,7 +46,7 @@ public class AuthController {
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", new RegisterForm());
         }
-        model.addAttribute("currencies", currencyService.findAll());
+        model.addAttribute("currencies", CurrencyCatalog.all());
         return "auth/register";
     }
 

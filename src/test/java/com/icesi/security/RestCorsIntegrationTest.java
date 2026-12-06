@@ -146,11 +146,11 @@ class RestCorsIntegrationTest {
     @Test
     @DisplayName("CA-07: un 403 por falta de permiso también lleva Access-Control-Allow-Origin")
     void forbiddenResponseCarriesCorsHeaders() throws Exception {
-        mockMvc.perform(post("/rest/currencies")
+        mockMvc.perform(post("/rest/account-types")
                         .header(HttpHeaders.ORIGIN, ALLOWED)
                         .header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@icesi.edu.co"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\": \"qqa\", \"name\": \"Moneda de prueba\", \"symbol\": \"Q\"}"))
+                        .content("{\"name\": \"Tipo CORS qqa\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string(ACAO, ALLOWED));
     }
@@ -171,11 +171,11 @@ class RestCorsIntegrationTest {
     @Transactional
     @DisplayName("CA-18 / RN-10: un 201 expone el header Location al origen permitido")
     void createdResponseExposesLocation() throws Exception {
-        mockMvc.perform(post("/rest/currencies")
+        mockMvc.perform(post("/rest/account-types")
                         .header(HttpHeaders.ORIGIN, ALLOWED)
                         .header(HttpHeaders.AUTHORIZATION, bearer("admin.sistema@icesi.edu.co"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\": \"qqb\", \"name\": \"Moneda de prueba\", \"symbol\": \"Q\"}"))
+                        .content("{\"name\": \"Tipo CORS qqb\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists(HttpHeaders.LOCATION))
                 .andExpect(header().string(ACAO, ALLOWED))

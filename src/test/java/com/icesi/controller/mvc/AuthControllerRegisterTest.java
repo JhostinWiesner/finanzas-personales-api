@@ -10,9 +10,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -71,6 +74,30 @@ class AuthControllerRegisterTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(REGISTER))
                 .andExpect(flash().attribute("errorMessage", "El correo no tiene un formato válido."));
+    }
+
+    @Test
+    @DisplayName("CA-23 / RN-09: sin moneda vuelve al formulario con el mensaje y no crea la cuenta")
+    void missingCurrencyRedirectsBackToForm() throws Exception {
+        long before = accountRepository.count();
+
+        mockMvc.perform(post(REGISTER).with(csrf())
+                        .param("email", "mvc.sin.moneda@example.com").param("fullName", "Persona de Prueba")
+                        .param("password", "Clave12345").param("confirmPassword", "Clave12345")
+                        .param("currencyCode", ""))
+                .andExpect(redirectedUrl(REGISTER))
+                .andExpect(flash().attribute("errorMessage", "La moneda es obligatoria."));
+        assertTrue(accountRepository.count() == before);
+    }
+
+    @Test
+    @DisplayName("CA-05 / CA-23: el formulario ofrece la lista de monedas con COP preseleccionada")
+    void formListsCurrencies() throws Exception {
+        mockMvc.perform(get(REGISTER))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Selecciona una moneda")))
+                .andExpect(content().string(containsString("<option value=\"COP\" selected=\"selected\">")))
+                .andExpect(content().string(containsString("USD — Dólar estadounidense")));
     }
 
     @Test

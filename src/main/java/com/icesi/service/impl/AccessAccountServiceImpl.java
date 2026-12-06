@@ -4,15 +4,14 @@ import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAccessAccountService;
-import com.icesi.service.ICurrencyService;
 import com.icesi.util.BusinessClock;
+import com.icesi.util.CurrencyCatalog;
 import com.icesi.util.EmailPolicy;
 import com.icesi.util.PasswordPolicy;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +43,6 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     private final IAccessAccountRepository accessAccountRepository;
     private final IRoleRepository roleRepository;
     private final IUserSettingsRepository userSettingsRepository;
-    private final ICurrencyService currencyService;
     private final PasswordEncoder passwordEncoder;
     private final BusinessClock clock;
 
@@ -61,6 +59,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
             throw new ValidationException("El nombre completo es obligatorio.");
         }
         PasswordPolicy.validatePasswordStrength(rawPassword);
+        String currency = CurrencyCatalog.require(currencyCode);
 
         account.setEmail(account.getEmail().trim().toLowerCase());
         account.setFullName(account.getFullName().trim());
@@ -79,13 +78,12 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         account.getRoles().add(userRole);
         enforceAtLeastOneRole(account);
 
-        Currency currency = currencyService.findByCodeOrDefault(currencyCode);
 
         AccessAccount savedAccount = accessAccountRepository.save(account);
 
         UserSettings settings = UserSettings.builder()
                 .accessAccount(savedAccount)
-                .currency(currency)
+                .currencyCode(currency)
                 .build();
 
         userSettingsRepository.save(settings);

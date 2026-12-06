@@ -4,8 +4,10 @@ import com.icesi.dto.request.RegisterRequest;
 import com.icesi.dto.response.ProfileResponse;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
+import com.icesi.util.CurrencyCatalog;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 
 import java.util.Comparator;
 import java.util.List;
@@ -14,9 +16,9 @@ import java.util.Set;
 @Mapper(componentModel = "spring")
 public interface ProfileMapper {
 
-    @Mapping(target = "currencyCode", source = "userSettings.currency.code")
-    @Mapping(target = "currencyName", source = "userSettings.currency.name")
-    @Mapping(target = "currencySymbol", source = "userSettings.currency.symbol")
+    @Mapping(target = "currencyCode", source = "userSettings.currencyCode")
+    @Mapping(target = "currencyName", source = "userSettings.currencyCode", qualifiedByName = "currencyName")
+    @Mapping(target = "currencySymbol", source = "userSettings.currencyCode", qualifiedByName = "currencySymbol")
     ProfileResponse entityToDto(AccessAccount entity);
 
     @Mapping(target = "id", ignore = true)
@@ -33,6 +35,17 @@ public interface ProfileMapper {
     @Mapping(target = "ownedSavingsPlans", ignore = true)
     @Mapping(target = "planParticipations", ignore = true)
     AccessAccount dtoToEntity(RegisterRequest dto);
+
+    // @Named evita que MapStruct aplique estos métodos a los demás String del perfil.
+    @Named("currencyName")
+    default String currencyName(String code) {
+        return CurrencyCatalog.nameOf(code);
+    }
+
+    @Named("currencySymbol")
+    default String currencySymbol(String code) {
+        return CurrencyCatalog.symbolOf(code);
+    }
 
     default List<String> roleNames(Set<Role> roles) {
         if (roles == null) {

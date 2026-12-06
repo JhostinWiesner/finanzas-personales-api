@@ -4,15 +4,12 @@ import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.Currency;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IUserSettingsRepository;
-import com.icesi.service.ICurrencyService;
 import com.icesi.service.impl.UserSettingsServiceImpl;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -41,18 +38,8 @@ class UserSettingsServiceImplTest {
     @Mock
     private IAccessAccountRepository accessAccountRepository;
 
-    @Mock
-    private ICurrencyService currencyService;
-
     @InjectMocks
     private UserSettingsServiceImpl service;
-
-    private Currency usd;
-
-    @BeforeEach
-    void setUp() {
-        usd = Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build();
-    }
 
     private static Role role(String name, String... permissions) {
         Set<Permission> granted = new HashSet<>();
@@ -73,7 +60,6 @@ class UserSettingsServiceImplTest {
     }
 
     private void expectSave() {
-        when(currencyService.findByCode("usd")).thenReturn(usd);
         when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -89,7 +75,7 @@ class UserSettingsServiceImplTest {
 
             UserSettings result = service.chooseCurrency(10L, "usd");
 
-            assertEquals(usd, result.getCurrency());
+            assertEquals("USD", result.getCurrencyCode());
             assertSame(account, result.getAccessAccount());
             assertSame(result, account.getUserSettings());
         }
@@ -101,7 +87,7 @@ class UserSettingsServiceImplTest {
             account(role("CONTADOR", permission));
             expectSave();
 
-            assertEquals(usd, service.chooseCurrency(10L, "usd").getCurrency());
+            assertEquals("USD", service.chooseCurrency(10L, "usd").getCurrencyCode());
         }
 
         @Test
@@ -114,7 +100,6 @@ class UserSettingsServiceImplTest {
 
             assertEquals("La moneda base ya está definida y no se puede cambiar.", ex.getMessage());
             verify(userSettingsRepository, never()).save(any());
-            verifyNoInteractions(currencyService);
         }
 
         @Test
@@ -138,12 +123,11 @@ class UserSettingsServiceImplTest {
         }
 
         @Test
-        @DisplayName("CA-25: una moneda inexistente no guarda nada")
-        void unknownCurrency() {
+        @DisplayName("CA-25: una moneda que no está en la lista no guarda nada")
+        void unsupportedCurrency() {
             account(role("USER"));
-            when(currencyService.findByCode("XYZ")).thenThrow(new EntityNotFoundException("Moneda no encontrada."));
 
-            assertThrows(EntityNotFoundException.class, () -> service.chooseCurrency(10L, "XYZ"));
+            assertThrows(ValidationException.class, () -> service.chooseCurrency(10L, "DEM"));
             verify(userSettingsRepository, never()).save(any());
         }
 
@@ -169,7 +153,7 @@ class UserSettingsServiceImplTest {
         @Test
         @DisplayName("findByAccountId retorna la configuración existente")
         void found() {
-            UserSettings settings = UserSettings.builder().accessAccountId(10L).currency(usd).build();
+            UserSettings settings = UserSettings.builder().accessAccountId(10L).currencyCode("USD").build();
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.of(settings));
 
             assertSame(settings, service.findByAccountId(10L));

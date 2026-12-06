@@ -4,14 +4,13 @@ import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.Currency;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IUserSettingsRepository;
-import com.icesi.service.ICurrencyService;
 import com.icesi.service.IUserSettingsService;
+import com.icesi.util.CurrencyCatalog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +28,6 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
 
     private final IUserSettingsRepository userSettingsRepository;
     private final IAccessAccountRepository accessAccountRepository;
-    private final ICurrencyService currencyService;
 
     @Override
     public UserSettings chooseCurrency(Long accountId, String currencyCode) {
@@ -49,10 +47,9 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
                     "Solo las cuentas con acceso a las funciones financieras pueden elegir una moneda base.");
         }
 
-        Currency currency = currencyService.findByCode(currencyCode);
         UserSettings settings = UserSettings.builder()
                 .accessAccount(account)
-                .currency(currency)
+                .currencyCode(CurrencyCatalog.require(currencyCode))
                 .build();
         account.setUserSettings(settings);
         return userSettingsRepository.save(settings);

@@ -373,18 +373,14 @@ class UserControllerTest {
         assertEquals('A', created.getStatus());
         assertEquals("Nueva Usuaria", created.getFullName());
         assertEquals(Set.of("USER"), created.getRoles().stream().map(Role::getName).collect(Collectors.toSet()));
-        assertEquals("USD", created.getUserSettings().getCurrency().getCode());
+        assertEquals("USD", created.getUserSettings().getCurrencyCode());
     }
 
     @Test
-    @DisplayName("CA-02: sin moneda se usa la moneda por defecto")
-    void createUserAccountWithDefaults() throws Exception {
-        mockMvc.perform(createRequest("defecto.usuaria@icesi.edu.co", "Por Defecto", "Clave12345", "Clave12345", "USER")
-                        .param("currencyCode", ""))
-                .andExpect(redirectedUrl(USERS));
-
-        AccessAccount created = accountRepository.findByEmail("defecto.usuaria@icesi.edu.co").orElseThrow();
-        assertEquals("COP", created.getUserSettings().getCurrency().getCode());
+    @DisplayName("CA-23 / RN-09: crear una cuenta USER sin moneda muestra el error y no la crea")
+    void createUserWithoutCurrency() throws Exception {
+        assertCreateRejected(createRequest("sin.moneda@example.com", "Sin Moneda", "Clave12345", "Clave12345", "USER")
+                .param("currencyCode", ""), "La moneda es obligatoria.");
     }
 
     @Test
@@ -405,7 +401,8 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-04 / RN-01: el administrador crea una cuenta con un correo de cualquier dominio")
     void createAcceptsAnyDomain() throws Exception {
-        mockMvc.perform(createRequest("alguien@gmail.com", "Alguien", "Clave12345", "Clave12345", "USER"))
+        mockMvc.perform(createRequest("alguien@gmail.com", "Alguien", "Clave12345", "Clave12345", "USER")
+                        .param("currencyCode", "COP"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS));
         assertTrue(accountRepository.existsByEmail("alguien@gmail.com"));
