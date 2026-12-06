@@ -2,7 +2,6 @@ package com.icesi.controller.rest;
 
 import com.icesi.model.AccessAccount;
 import com.icesi.repository.IAccessAccountRepository;
-import com.icesi.repository.IAcademicProgramRepository;
 import com.icesi.security.IJwtService;
 import com.icesi.security.SecurityUser;
 import com.icesi.security.TestTokens;
@@ -45,8 +44,6 @@ class ProfileRestControllerTest {
     @Autowired
     private IAccessAccountRepository accountRepository;
     @Autowired
-    private IAcademicProgramRepository programRepository;
-    @Autowired
     private IAccessAccountService accountService;
     @Autowired
     private IJwtService jwtService;
@@ -59,7 +56,7 @@ class ProfileRestControllerTest {
     private AccessAccount newUser() {
         String email = "perfil." + UUID.randomUUID().toString().substring(0, 8) + "@u.icesi.edu.co";
         return accountService.registerStudentOrStaff(
-                AccessAccount.builder().email(email).fullName("Persona Perfil").build(), PASSWORD, null, "COP");
+                AccessAccount.builder().email(email).fullName("Persona Perfil").build(), PASSWORD, "COP");
     }
 
     private String token(AccessAccount account) {
@@ -86,8 +83,8 @@ class ProfileRestControllerTest {
         return "{\"fullName\":" + q(fullName) + ",\"photo\":" + q(photo) + "}";
     }
 
-    private static String settingsBody(Object programId, String currency) {
-        return "{\"academicProgramId\":" + programId + ",\"currencyCode\":" + q(currency) + "}";
+    private static String settingsBody(String currency) {
+        return "{\"currencyCode\":" + q(currency) + "}";
     }
 
     private static String passwordBody(String current, String next, String confirm) {
@@ -114,7 +111,7 @@ class ProfileRestControllerTest {
                 .andExpect(jsonPath("$.fullName").value("Laura Pérez"))
                 .andExpect(jsonPath("$.registrationDate").value("2026-02-01"))
                 .andExpect(jsonPath("$.roles[0]").value("USER"))
-                .andExpect(jsonPath("$.academicProgramName").value("Ingeniería de Sistemas"))
+                .andExpect(jsonPath("$.academicProgramName").doesNotExist())
                 .andExpect(jsonPath("$.currencyCode").value("COP"))
                 .andReturn();
 
@@ -155,7 +152,7 @@ class ProfileRestControllerTest {
     }
 
     @Test
-    @DisplayName("CA-45 / RN-17: el ADMIN semilla sin preferencias recibe 200 con programa y moneda nulos")
+    @DisplayName("CA-45 / RN-17: el ADMIN semilla sin preferencias recibe 200 con la moneda nula")
     void getProfileWithoutSettings() throws Exception {
         AccessAccount admin = seeded("admin.sistema@icesi.edu.co");
 
@@ -163,7 +160,7 @@ class ProfileRestControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("admin.sistema@icesi.edu.co"))
                 .andExpect(jsonPath("$.roles[0]").value("ADMIN"))
-                .andExpect(jsonPath("$.academicProgramId").value(nullValue()))
+                .andExpect(jsonPath("$.academicProgramId").doesNotExist())
                 .andExpect(jsonPath("$.currencyCode").value(nullValue()));
     }
 
@@ -185,7 +182,7 @@ class ProfileRestControllerTest {
             for (MockHttpServletRequestBuilder request : new MockHttpServletRequestBuilder[]{
                     get(ME),
                     put(ME).contentType(MediaType.APPLICATION_JSON).content(profileBody("Ana", null)),
-                    put(ME + "/settings").contentType(MediaType.APPLICATION_JSON).content(settingsBody(null, "COP")),
+                    put(ME + "/settings").contentType(MediaType.APPLICATION_JSON).content(settingsBody("COP")),
                     put(ME + "/password").contentType(MediaType.APPLICATION_JSON)
                             .content(passwordBody(PASSWORD, "Nueva12345", "Nueva12345"))}) {
                 MockHttpServletRequestBuilder withToken = token == null ? request : authed(request, token);
@@ -290,51 +287,41 @@ class ProfileRestControllerTest {
     // ---------- PUT /rest/me/settings (HU-05) ----------
 
     @Test
-    @DisplayName("CA-27: PUT /rest/me/settings cambia programa y moneda")
+    @DisplayName("CA-27: PUT /rest/me/settings cambia la moneda")
     void updateSettings() throws Exception {
         String token = token(newUser());
-        Long programId = programRepository.findAll().get(0).getId();
 
-        mockMvc.perform(putJson(ME + "/settings", token, settingsBody(programId, "usd")))
+        mockMvc.perform(putJson(ME + "/settings", token, settingsBody("usd")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.academicProgramId").value(programId))
-                .andExpect(jsonPath("$.academicProgramName").isNotEmpty())
                 .andExpect(jsonPath("$.currencyCode").value("USD"))
                 .andExpect(jsonPath("$.currencySymbol").value("US$"));
 
         mockMvc.perform(authed(get(ME), token))
-                .andExpect(jsonPath("$.currencyCode").value("USD"))
-                .andExpect(jsonPath("$.academicProgramId").value(programId));
+                .andExpect(jsonPath("$.currencyCode").value("USD"));
     }
 
     @Test
-    @DisplayName("CA-28 / RN-11: un programa nulo lo quita y la moneda se actualiza")
-    void removeProgram() throws Exception {
+    @DisplayName("CA-12 / CA-13 (personal-edition): un academicProgramId en el cuerpo se ignora y el perfil no lo trae")
+    void academicProgramIsIgnored() throws Exception {
         String token = token(newUser());
-        Long programId = programRepository.findAll().get(0).getId();
-        mockMvc.perform(putJson(ME + "/settings", token, settingsBody(programId, "COP")))
-                .andExpect(jsonPath("$.academicProgramId").value(programId));
 
-        mockMvc.perform(putJson(ME + "/settings", token, settingsBody(null, "EUR")))
+        mockMvc.perform(putJson(ME + "/settings", token, "{\"academicProgramId\":1,\"currencyCode\":\"EUR\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.academicProgramId").value(nullValue()))
-                .andExpect(jsonPath("$.academicProgramName").value(nullValue()))
-                .andExpect(jsonPath("$.currencyCode").value("EUR"));
+                .andExpect(jsonPath("$.currencyCode").value("EUR"))
+                .andExpect(jsonPath("$.academicProgramId").doesNotExist())
+                .andExpect(jsonPath("$.academicProgramName").doesNotExist());
     }
 
     @Test
-    @DisplayName("CA-29 / RN-10: programa o moneda inexistentes responden 404 y las preferencias no cambian")
-    void unknownProgramOrCurrency() throws Exception {
+    @DisplayName("CA-29 / RN-10: una moneda inexistente responde 404 y las preferencias no cambian")
+    void unknownCurrency() throws Exception {
         String token = token(newUser());
 
-        mockMvc.perform(putJson(ME + "/settings", token, settingsBody(99999, "COP")))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(putJson(ME + "/settings", token, settingsBody(null, "ZZZ")))
+        mockMvc.perform(putJson(ME + "/settings", token, settingsBody("ZZZ")))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(authed(get(ME), token))
-                .andExpect(jsonPath("$.currencyCode").value("COP"))
-                .andExpect(jsonPath("$.academicProgramId").value(nullValue()));
+                .andExpect(jsonPath("$.currencyCode").value("COP"));
     }
 
     @Test
@@ -345,7 +332,7 @@ class ProfileRestControllerTest {
         mockMvc.perform(putJson(ME + "/settings", token, "{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.currencyCode").value("La moneda es obligatoria."));
-        mockMvc.perform(putJson(ME + "/settings", token, settingsBody(null, "   ")))
+        mockMvc.perform(putJson(ME + "/settings", token, settingsBody("   ")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.currencyCode").exists());
     }
@@ -355,7 +342,7 @@ class ProfileRestControllerTest {
     void adminWithoutUserRoleCannotUpdateSettings() throws Exception {
         AccessAccount admin = seeded("admin.sistema@icesi.edu.co");
 
-        mockMvc.perform(putJson(ME + "/settings", token(admin), settingsBody(null, "USD")))
+        mockMvc.perform(putJson(ME + "/settings", token(admin), settingsBody("USD")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("rol 'USER'")));
 
@@ -370,7 +357,7 @@ class ProfileRestControllerTest {
         accountService.assignRole(user.getId(), "ADMIN");
 
         mockMvc.perform(putJson(ME + "/settings", token(accountRepository.findById(user.getId()).orElseThrow()),
-                        settingsBody(null, "USD")))
+                        settingsBody("USD")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currencyCode").value("USD"))
                 .andExpect(jsonPath("$.roles.length()").value(2));

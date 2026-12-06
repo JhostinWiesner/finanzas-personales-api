@@ -13,7 +13,6 @@ public record RegisterRequest(
         @NotBlank(message = "La contraseña es obligatoria.")
         @Size(max = 72, message = "La contraseña no puede superar 72 caracteres.") String password,
         @NotBlank(message = "La confirmación de la contraseña es obligatoria.") String confirmPassword,
-        Long academicProgramId,
         @Size(max = 3, message = "El código de la moneda debe tener 3 caracteres.") String currencyCode
 ) {
 

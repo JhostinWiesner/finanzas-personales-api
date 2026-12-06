@@ -61,15 +61,6 @@ INSERT INTO access_account_roles (access_account_id, role_id)
 VALUES (3, 2);
 
 -- =============================================
--- PROGRAMAS ACADÉMICOS
--- =============================================
-INSERT INTO academic_programs (name) VALUES ('Ingeniería de Sistemas');
-INSERT INTO academic_programs (name) VALUES ('Diseño de Medios Interactivos');
-INSERT INTO academic_programs (name) VALUES ('Ingeniería Industrial');
-INSERT INTO academic_programs (name) VALUES ('Administración de Empresas');
-INSERT INTO academic_programs (name) VALUES ('Economía y Negocios Internacionales');
-
--- =============================================
 -- MONEDAS
 -- =============================================
 INSERT INTO currencies (code, name, symbol) VALUES ('COP', 'Peso colombiano', '$');
@@ -79,11 +70,11 @@ INSERT INTO currencies (code, name, symbol) VALUES ('EUR', 'Euro', '€');
 -- =============================================
 -- CONFIGURACIÓN DE USUARIO
 -- =============================================
-INSERT INTO user_settings (access_account_id, academic_program_id, currency_code)
-VALUES (2, (SELECT id FROM academic_programs WHERE name = 'Ingeniería de Sistemas'), 'COP');
+INSERT INTO user_settings (access_account_id, currency_code)
+VALUES (2, 'COP');
 
-INSERT INTO user_settings (access_account_id, academic_program_id, currency_code)
-VALUES (3, (SELECT id FROM academic_programs WHERE name = 'Diseño de Medios Interactivos'), 'COP');
+INSERT INTO user_settings (access_account_id, currency_code)
+VALUES (3, 'COP');
 
 -- =============================================
 -- TIPOS DE CUENTA FINANCIERA

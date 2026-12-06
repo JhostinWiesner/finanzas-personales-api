@@ -62,18 +62,18 @@ public class ProfileRestController {
         return ResponseEntity.ok(profile(user));
     }
 
-    @Operation(summary = "Actualizar mi programa académico y mi moneda")
+    @Operation(summary = "Actualizar mi moneda")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Preferencias actualizadas; devuelve el perfil"),
             @ApiResponse(responseCode = "400", description = "Moneda ausente, o la cuenta no tiene rol USER (por ejemplo, un ADMIN sin preferencias)"),
             @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
-            @ApiResponse(responseCode = "404", description = "Moneda o programa académico inexistente")
+            @ApiResponse(responseCode = "404", description = "Moneda inexistente")
     })
     @PutMapping("/settings")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ProfileResponse> updateSettings(@AuthenticationPrincipal SecurityUser user,
                                                           @Valid @RequestBody SettingsRequest request) {
-        userSettingsService.createOrUpdateSettings(user.getId(), request.academicProgramId(), request.currencyCode());
+        userSettingsService.createOrUpdateSettings(user.getId(), request.currencyCode());
         return ResponseEntity.ok(profile(user));
     }
 

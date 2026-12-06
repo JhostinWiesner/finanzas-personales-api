@@ -4,7 +4,6 @@ import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.AcademicProgram;
 import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
@@ -12,7 +11,6 @@ import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.repository.IUserSettingsRepository;
 import com.icesi.service.IAccessAccountService;
-import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import com.icesi.util.BusinessClock;
 import com.icesi.util.EmailPolicy;
@@ -46,13 +44,12 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     private final IAccessAccountRepository accessAccountRepository;
     private final IRoleRepository roleRepository;
     private final IUserSettingsRepository userSettingsRepository;
-    private final IAcademicProgramService academicProgramService;
     private final ICurrencyService currencyService;
     private final PasswordEncoder passwordEncoder;
     private final BusinessClock clock;
 
     @Override
-    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, Long academicProgramId, String currencyCode) {
+    public AccessAccount registerStudentOrStaff(AccessAccount account, String rawPassword, String currencyCode) {
         if (account == null) {
             throw new ValidationException("La cuenta de acceso no puede ser nula.");
         }
@@ -83,15 +80,11 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
         enforceAtLeastOneRole(account);
 
         Currency currency = currencyService.findByCodeOrDefault(currencyCode);
-        AcademicProgram academicProgram = academicProgramId != null
-                ? academicProgramService.findById(academicProgramId)
-                : null;
 
         AccessAccount savedAccount = accessAccountRepository.save(account);
 
         UserSettings settings = UserSettings.builder()
                 .accessAccount(savedAccount)
-                .academicProgram(academicProgram)
                 .currency(currency)
                 .build();
 

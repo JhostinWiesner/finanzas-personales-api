@@ -44,16 +44,7 @@
                             <option value="ADMIN">ADMIN</option>
                         </select>
                     </div>
-                    <div class="col-md-5" id="academicProgramGroup">
-                        <label for="academicProgramId" class="form-label">Programa académico</label>
-                        <select th:field="*{academicProgramId}" class="form-select">
-                            <option value="">Ninguno / No aplica</option>
-                            <option th:each="program : ${academicPrograms}"
-                                    th:value="${program.id}"
-                                    th:text="${program.name}">Ingeniería de Sistemas</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3" id="currencyGroup">
+                    <div class="col-md-8" id="currencyGroup">
                         <label for="currencyCode" class="form-label">Moneda</label>
                         <select th:field="*{currencyCode}" class="form-select">
                             <option value="">Por defecto</option>
@@ -64,7 +55,7 @@
                     </div>
                 </div>
                 <p class="form-text mt-2 mb-0" id="adminHint" hidden>
-                    Una cuenta ADMIN no tiene programa ni moneda.
+                    Una cuenta ADMIN no tiene moneda.
                 </p>
                 <div class="d-flex gap-2 mt-4">
                     <button type="submit" class="btn btn-primary">Crear cuenta</button>
@@ -79,7 +70,7 @@
 <script>
     (function () {
         var role = document.getElementById('roleName');
-        var groups = [document.getElementById('academicProgramGroup'), document.getElementById('currencyGroup')];
+        var groups = [document.getElementById('currencyGroup')];
         var hint = document.getElementById('adminHint');
 
         function sync() {

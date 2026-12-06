@@ -3,13 +3,11 @@ package com.icesi.mocks;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.AcademicProgram;
 import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IUserSettingsRepository;
-import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import com.icesi.service.impl.UserSettingsServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,9 +43,6 @@ class UserSettingsServiceImplTest {
     private IAccessAccountRepository accessAccountRepository;
 
     @Mock
-    private IAcademicProgramService academicProgramService;
-
-    @Mock
     private ICurrencyService currencyService;
 
     @InjectMocks
@@ -56,8 +51,6 @@ class UserSettingsServiceImplTest {
     private AccessAccount studentAccount;
     private AccessAccount adminAccount;
     private UserSettings baseSettings;
-    private AcademicProgram telematica;
-    private AcademicProgram sistemas;
     private Currency cop;
     private Currency usd;
 
@@ -80,15 +73,12 @@ class UserSettingsServiceImplTest {
                 .roles(new HashSet<>(Set.of(adminRole)))
                 .build();
 
-        telematica = AcademicProgram.builder().id(1L).name("Ingeniería Telemática").build();
-        sistemas = AcademicProgram.builder().id(2L).name("Ingeniería de Sistemas").build();
         cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
         usd = Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build();
 
         baseSettings = UserSettings.builder()
                 .accessAccountId(10L)
                 .accessAccount(studentAccount)
-                .academicProgram(telematica)
                 .currency(cop)
                 .build();
     }
@@ -98,36 +88,20 @@ class UserSettingsServiceImplTest {
     class CreateOrUpdateTests {
 
         @Test
-        @DisplayName("Crea nueva configuración para cuenta con rol Usuario y programa académico")
+        @DisplayName("Crea nueva configuración para cuenta con rol Usuario")
         void testCreateNewSettingsSuccess() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
             when(currencyService.findByCodeOrDefault("cop")).thenReturn(cop);
-            when(academicProgramService.findById(2L)).thenReturn(sistemas);
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.empty());
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
 
-            UserSettings result = service.createOrUpdateSettings(10L, 2L, "cop");
+            UserSettings result = service.createOrUpdateSettings(10L, "cop");
 
             assertNotNull(result);
             assertEquals(cop, result.getCurrency());
-            assertEquals(sistemas, result.getAcademicProgram());
             assertEquals(studentAccount, result.getAccessAccount());
             assertEquals(result, studentAccount.getUserSettings());
             verify(userSettingsRepository).save(any(UserSettings.class));
-        }
-
-        @Test
-        @DisplayName("Crea nueva configuración con programa académico nulo")
-        void testCreateNewSettingsNullProgram() {
-            when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCodeOrDefault("COP")).thenReturn(cop);
-            when(userSettingsRepository.findById(10L)).thenReturn(Optional.empty());
-            when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
-
-            UserSettings result = service.createOrUpdateSettings(10L, null, "COP");
-
-            assertNull(result.getAcademicProgram());
-            verifyNoInteractions(academicProgramService);
         }
 
         @Test
@@ -139,8 +113,8 @@ class UserSettingsServiceImplTest {
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.empty());
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
 
-            assertEquals(cop, service.createOrUpdateSettings(10L, null, null).getCurrency());
-            assertEquals(cop, service.createOrUpdateSettings(10L, null, "   ").getCurrency());
+            assertEquals(cop, service.createOrUpdateSettings(10L, null).getCurrency());
+            assertEquals(cop, service.createOrUpdateSettings(10L, "   ").getCurrency());
             verify(currencyService).findByCodeOrDefault(null);
             verify(currencyService).findByCodeOrDefault("   ");
         }
@@ -150,26 +124,13 @@ class UserSettingsServiceImplTest {
         void testUpdateExistingSettings() {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
             when(currencyService.findByCodeOrDefault("USD")).thenReturn(usd);
-            when(academicProgramService.findById(2L)).thenReturn(sistemas);
             when(userSettingsRepository.findById(10L)).thenReturn(Optional.of(baseSettings));
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
 
-            UserSettings result = service.createOrUpdateSettings(10L, 2L, "USD");
+            UserSettings result = service.createOrUpdateSettings(10L, "USD");
 
-            assertEquals(sistemas, result.getAcademicProgram());
             assertEquals(usd, result.getCurrency());
             verify(userSettingsRepository).save(baseSettings);
-        }
-
-        @Test
-        @DisplayName("Falla si el programa académico no existe")
-        void testFailProgramNotFound() {
-            when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
-            when(currencyService.findByCodeOrDefault("COP")).thenReturn(cop);
-            when(academicProgramService.findById(99L)).thenThrow(new EntityNotFoundException("Programa no encontrado."));
-
-            assertThrows(EntityNotFoundException.class, () -> service.createOrUpdateSettings(10L, 99L, "COP"));
-            verify(userSettingsRepository, never()).save(any());
         }
 
         @Test
@@ -178,7 +139,7 @@ class UserSettingsServiceImplTest {
             when(accessAccountRepository.findById(10L)).thenReturn(Optional.of(studentAccount));
             when(currencyService.findByCodeOrDefault("XYZ")).thenThrow(new EntityNotFoundException("Moneda no encontrada."));
 
-            assertThrows(EntityNotFoundException.class, () -> service.createOrUpdateSettings(10L, null, "XYZ"));
+            assertThrows(EntityNotFoundException.class, () -> service.createOrUpdateSettings(10L, "XYZ"));
             verify(userSettingsRepository, never()).save(any());
         }
 
@@ -187,7 +148,7 @@ class UserSettingsServiceImplTest {
         void testFailAdminAccountCannotHaveSettings() {
             when(accessAccountRepository.findById(20L)).thenReturn(Optional.of(adminAccount));
 
-            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(20L, null, "COP"));
+            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(20L, "COP"));
             verify(userSettingsRepository, never()).save(any());
         }
 
@@ -197,21 +158,21 @@ class UserSettingsServiceImplTest {
             adminAccount.setRoles(null);
             when(accessAccountRepository.findById(20L)).thenReturn(Optional.of(adminAccount));
 
-            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(20L, null, "COP"));
+            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(20L, "COP"));
             verify(userSettingsRepository, never()).save(any());
         }
 
         @Test
         @DisplayName("Falla si accountId es nulo")
         void testFailNullAccountId() {
-            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(null, null, "COP"));
+            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(null, "COP"));
         }
 
         @Test
         @DisplayName("Falla si la cuenta no existe")
         void testFailAccountNotFound() {
             when(accessAccountRepository.findById(99L)).thenReturn(Optional.empty());
-            assertThrows(EntityNotFoundException.class, () -> service.createOrUpdateSettings(99L, null, "COP"));
+            assertThrows(EntityNotFoundException.class, () -> service.createOrUpdateSettings(99L, "COP"));
         }
 
         @Test
@@ -225,7 +186,7 @@ class UserSettingsServiceImplTest {
                     .roles(new HashSet<>(Set.of(nullNamedRole)))
                     .build();
             when(accessAccountRepository.findById(30L)).thenReturn(Optional.of(accountWithNullRole));
-            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(30L, null, "COP"));
+            assertThrows(ValidationException.class, () -> service.createOrUpdateSettings(30L, "COP"));
             verify(userSettingsRepository, never()).save(any());
         }
     }
@@ -272,21 +233,6 @@ class UserSettingsServiceImplTest {
         }
 
         @Test
-        @DisplayName("findByAcademicProgram retorna configuraciones coincidentes")
-        void testFindByAcademicProgram() {
-            when(userSettingsRepository.findByAcademicProgramId(1L)).thenReturn(List.of(baseSettings));
-
-            List<UserSettings> list = service.findByAcademicProgram(1L);
-            assertEquals(1, list.size());
-        }
-
-        @Test
-        @DisplayName("findByAcademicProgram falla si el id es nulo")
-        void testFindByAcademicProgramInvalid() {
-            assertThrows(ValidationException.class, () -> service.findByAcademicProgram(null));
-        }
-
-        @Test
         @DisplayName("findByCurrency retorna configuraciones coincidentes en mayúsculas")
         void testFindByCurrency() {
             when(userSettingsRepository.findByCurrencyCode("COP")).thenReturn(List.of(baseSettings));
@@ -306,35 +252,6 @@ class UserSettingsServiceImplTest {
     @Nested
     @DisplayName("Modificación Específica y Eliminación")
     class ModificationTests {
-
-        @Test
-        @DisplayName("updateAcademicProgram actualiza el programa")
-        void testUpdateAcademicProgramSuccess() {
-            when(userSettingsRepository.findById(10L)).thenReturn(Optional.of(baseSettings));
-            when(academicProgramService.findById(2L)).thenReturn(sistemas);
-            when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(i -> i.getArgument(0));
-
-            UserSettings updated = service.updateAcademicProgram(10L, 2L);
-            assertEquals(sistemas, updated.getAcademicProgram());
-        }
-
-        @Test
-        @DisplayName("updateAcademicProgram falla con id nulo")
-        void testUpdateAcademicProgramNull() {
-            when(userSettingsRepository.findById(10L)).thenReturn(Optional.of(baseSettings));
-
-            assertThrows(ValidationException.class, () -> service.updateAcademicProgram(10L, null));
-        }
-
-        @Test
-        @DisplayName("updateAcademicProgram falla si el programa no existe")
-        void testUpdateAcademicProgramNotFound() {
-            when(userSettingsRepository.findById(10L)).thenReturn(Optional.of(baseSettings));
-            when(academicProgramService.findById(99L)).thenThrow(new EntityNotFoundException("Programa no encontrado."));
-
-            assertThrows(EntityNotFoundException.class, () -> service.updateAcademicProgram(10L, 99L));
-            verify(userSettingsRepository, never()).save(any());
-        }
 
         @Test
         @DisplayName("updateCurrency actualiza la moneda")

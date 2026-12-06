@@ -4,7 +4,6 @@ import com.icesi.dto.UserListFilter;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
 import com.icesi.repository.IAccessAccountRepository;
-import com.icesi.repository.IAcademicProgramRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.security.TestSecurityUsers;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,8 +62,6 @@ class UserControllerTest {
     private IAccessAccountRepository accountRepository;
     @Autowired
     private IRoleRepository roleRepository;
-    @Autowired
-    private IAcademicProgramRepository academicProgramRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
 
@@ -352,24 +349,22 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("CA-01: el formulario de creación trae el formulario, los programas y las monedas")
+    @DisplayName("CA-01: el formulario de creación trae el formulario y las monedas")
     void createFormShowsFields() throws Exception {
         mockMvc.perform(get(NEW_FORM).with(admin))
                 .andExpect(status().isOk())
                 .andExpect(view().name("usuarios/create"))
-                .andExpect(model().attributeExists("form", "academicPrograms", "currencies"))
+                .andExpect(model().attributeExists("form", "currencies"))
                 .andExpect(content().string(containsString("name=\"confirmPassword\"")))
                 .andExpect(content().string(containsString("<option value=\"ADMIN\"")))
                 .andExpect(content().string(containsString("<option value=\"USER\"")));
     }
 
     @Test
-    @DisplayName("CA-02 / RN-03: crear con rol USER deja una cuenta activa con su programa y su moneda")
+    @DisplayName("CA-02 / RN-03: crear con rol USER deja una cuenta activa con su moneda")
     void createUserAccount() throws Exception {
-        Long programId = academicProgramRepository.findAll().get(0).getId();
-
         mockMvc.perform(createRequest("nueva.usuaria@u.icesi.edu.co", "  Nueva Usuaria ", "Clave12345", "Clave12345", "USER")
-                        .param("academicProgramId", programId.toString()).param("currencyCode", "USD"))
+                        .param("currencyCode", "USD"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS))
                 .andExpect(flash().attribute("successMessage", "Cuenta creada: nueva.usuaria@u.icesi.edu.co"));
@@ -378,29 +373,25 @@ class UserControllerTest {
         assertEquals('A', created.getStatus());
         assertEquals("Nueva Usuaria", created.getFullName());
         assertEquals(Set.of("USER"), created.getRoles().stream().map(Role::getName).collect(Collectors.toSet()));
-        assertEquals(programId, created.getUserSettings().getAcademicProgram().getId());
         assertEquals("USD", created.getUserSettings().getCurrency().getCode());
     }
 
     @Test
-    @DisplayName("CA-02: sin moneda ni programa se usa la moneda por defecto")
+    @DisplayName("CA-02: sin moneda se usa la moneda por defecto")
     void createUserAccountWithDefaults() throws Exception {
         mockMvc.perform(createRequest("defecto.usuaria@icesi.edu.co", "Por Defecto", "Clave12345", "Clave12345", "USER")
-                        .param("academicProgramId", "").param("currencyCode", ""))
+                        .param("currencyCode", ""))
                 .andExpect(redirectedUrl(USERS));
 
         AccessAccount created = accountRepository.findByEmail("defecto.usuaria@icesi.edu.co").orElseThrow();
         assertEquals("COP", created.getUserSettings().getCurrency().getCode());
-        assertNull(created.getUserSettings().getAcademicProgram());
     }
 
     @Test
-    @DisplayName("CA-03 / RN-02 / C-01: con rol ADMIN la cuenta es ADMIN, sin configuración, y programa y moneda se ignoran")
+    @DisplayName("CA-03 / RN-02 / C-01: con rol ADMIN la cuenta es ADMIN, sin configuración, y la moneda se ignora")
     void createAdminAccount() throws Exception {
-        Long programId = academicProgramRepository.findAll().get(0).getId();
-
         mockMvc.perform(createRequest("nuevo.admin@icesi.edu.co", "Nuevo Admin", "Clave12345", "Clave12345", "ADMIN")
-                        .param("academicProgramId", programId.toString()).param("currencyCode", "USD"))
+                        .param("currencyCode", "USD"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS))
                 .andExpect(flash().attribute("successMessage", "Cuenta creada: nuevo.admin@icesi.edu.co"));

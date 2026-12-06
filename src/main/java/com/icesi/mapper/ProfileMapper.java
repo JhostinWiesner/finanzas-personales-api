@@ -14,8 +14,6 @@ import java.util.Set;
 @Mapper(componentModel = "spring")
 public interface ProfileMapper {
 
-    @Mapping(target = "academicProgramId", source = "userSettings.academicProgram.id")
-    @Mapping(target = "academicProgramName", source = "userSettings.academicProgram.name")
     @Mapping(target = "currencyCode", source = "userSettings.currency.code")
     @Mapping(target = "currencyName", source = "userSettings.currency.name")
     @Mapping(target = "currencySymbol", source = "userSettings.currency.symbol")

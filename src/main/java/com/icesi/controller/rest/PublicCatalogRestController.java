@@ -1,10 +1,7 @@
 package com.icesi.controller.rest;
 
-import com.icesi.dto.response.AcademicProgramResponse;
 import com.icesi.dto.response.CurrencyResponse;
-import com.icesi.mapper.AcademicProgramMapper;
 import com.icesi.mapper.CurrencyMapper;
-import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -20,16 +17,14 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /** Catálogos de solo lectura que el formulario de registro necesita antes de iniciar sesión. */
-@Tag(name = "Catálogos públicos", description = "Monedas y programas académicos; lectura sin token")
+@Tag(name = "Catálogos públicos", description = "Monedas; lectura sin token")
 @RestController
 @RequestMapping("/rest/public")
 @RequiredArgsConstructor
 public class PublicCatalogRestController {
 
     private final ICurrencyService currencyService;
-    private final IAcademicProgramService academicProgramService;
     private final CurrencyMapper currencyMapper;
-    private final AcademicProgramMapper academicProgramMapper;
 
     @Operation(summary = "Listar las monedas")
     @ApiResponses({
@@ -48,26 +43,5 @@ public class PublicCatalogRestController {
     @GetMapping("/currencies/{code}")
     public ResponseEntity<CurrencyResponse> findCurrencyByCode(@PathVariable String code) {
         return ResponseEntity.ok(currencyMapper.entityToDto(currencyService.findByCode(code)));
-    }
-
-    @Operation(summary = "Listar los programas académicos")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Programas ordenados por nombre")
-    })
-    @GetMapping("/academic-programs")
-    public ResponseEntity<List<AcademicProgramResponse>> findAcademicPrograms() {
-        return ResponseEntity.ok(
-                academicProgramService.findAll().stream().map(academicProgramMapper::entityToDto).toList());
-    }
-
-    @Operation(summary = "Consultar un programa académico por su id")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Programa encontrado"),
-            @ApiResponse(responseCode = "400", description = "El id no es un número"),
-            @ApiResponse(responseCode = "404", description = "No existe el programa académico")
-    })
-    @GetMapping("/academic-programs/{id}")
-    public ResponseEntity<AcademicProgramResponse> findAcademicProgramById(@PathVariable Long id) {
-        return ResponseEntity.ok(academicProgramMapper.entityToDto(academicProgramService.findById(id)));
     }
 }

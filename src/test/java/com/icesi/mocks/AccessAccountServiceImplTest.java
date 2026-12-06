@@ -4,14 +4,12 @@ import com.icesi.exception.ConflictException;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.AcademicProgram;
 import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
 import com.icesi.repository.IUserSettingsRepository;
-import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import com.icesi.service.impl.AccessAccountServiceImpl;
 import com.icesi.util.BusinessClock;
@@ -67,9 +65,6 @@ class AccessAccountServiceImplTest {
     private IUserSettingsRepository userSettingsRepository;
 
     @Mock
-    private IAcademicProgramService academicProgramService;
-
-    @Mock
     private ICurrencyService currencyService;
 
     @Mock
@@ -123,11 +118,9 @@ class AccessAccountServiceImplTest {
             when(userSettingsRepository.save(any(UserSettings.class))).thenAnswer(invocation -> invocation.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
             Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
-            AcademicProgram sistemas = AcademicProgram.builder().id(1L).name("Ingeniería de Sistemas").build();
             when(currencyService.findByCodeOrDefault(null)).thenReturn(cop);
-            when(academicProgramService.findById(1L)).thenReturn(sistemas);
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123", 1L, null);
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null);
 
             assertNotNull(result);
             assertEquals(10L, result.getId());
@@ -135,7 +128,6 @@ class AccessAccountServiceImplTest {
             assertTrue(result.getRoles().contains(usuarioRole));
             assertNotNull(result.getUserSettings());
             assertEquals(cop, result.getUserSettings().getCurrency());
-            assertEquals(sistemas, result.getUserSettings().getAcademicProgram());
             assertEquals("hash-bcrypt", result.getPasswordHash());
             verify(passwordEncoder).encode("Password123");
             verify(accessAccountRepository).save(input);
@@ -155,7 +147,7 @@ class AccessAccountServiceImplTest {
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
             when(currencyService.findByCodeOrDefault(null)).thenReturn(Currency.builder().code("COP").build());
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null, null);
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null);
 
             assertEquals(LocalDate.of(2026, 3, 14), result.getRegistrationDate());
         }
@@ -182,7 +174,7 @@ class AccessAccountServiceImplTest {
             Currency usd = Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build();
             when(currencyService.findByCodeOrDefault("usd")).thenReturn(usd);
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123", null, "usd");
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123", "usd");
 
             assertNotNull(result);
             assertEquals(usd, result.getUserSettings().getCurrency());
@@ -195,7 +187,7 @@ class AccessAccountServiceImplTest {
         @DisplayName("Falla si la cuenta es nula")
         void testRegisterNullAccount() {
             ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.registerStudentOrStaff(null, "Password123!", 1L, "COP"));
+                    () -> service.registerStudentOrStaff(null, "Password123!", "COP"));
             assertEquals("La cuenta de acceso no puede ser nula.", ex.getMessage());
         }
 
@@ -210,7 +202,7 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
             when(passwordEncoder.encode("Password123!")).thenReturn("hash-bcrypt");
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", null, "COP");
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", "COP");
 
             assertEquals("usuario@gmail.com", result.getEmail());
         }
@@ -224,7 +216,7 @@ class AccessAccountServiceImplTest {
                     .build();
 
             ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", null, "COP"));
+                    () -> service.registerStudentOrStaff(input, "Password123!", "COP"));
             assertEquals("El correo no tiene un formato válido.", ex.getMessage());
             verify(accessAccountRepository, never()).save(any(AccessAccount.class));
         }
@@ -235,8 +227,8 @@ class AccessAccountServiceImplTest {
             AccessAccount input1 = AccessAccount.builder().email(null).fullName("Juan").build();
             AccessAccount input2 = AccessAccount.builder().email("   ").fullName("Juan").build();
 
-            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input1, "Password123!", null, "COP"));
-            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input2, "Password123!", null, "COP"));
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input1, "Password123!", "COP"));
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input2, "Password123!", "COP"));
         }
 
         @Test
@@ -249,7 +241,7 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.existsByEmail("existente@u.icesi.edu.co")).thenReturn(true);
 
             ConflictException ex = assertThrows(ConflictException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
+                    () -> service.registerStudentOrStaff(input, "Password123!", "COP"));
             assertTrue(ex.getMessage().contains("ya se encuentra registrado"));
             verify(accessAccountRepository, never()).save(any(AccessAccount.class));
             verify(userSettingsRepository, never()).save(any(UserSettings.class));
@@ -261,8 +253,8 @@ class AccessAccountServiceImplTest {
             AccessAccount input1 = AccessAccount.builder().email("test@u.icesi.edu.co").fullName(null).build();
             AccessAccount input2 = AccessAccount.builder().email("test@u.icesi.edu.co").fullName("   ").build();
 
-            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input1, "Password123!", null, "COP"));
-            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input2, "Password123!", null, "COP"));
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input1, "Password123!", "COP"));
+            assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input2, "Password123!", "COP"));
         }
 
         @Test
@@ -276,7 +268,7 @@ class AccessAccountServiceImplTest {
             when(roleRepository.findByName("USER")).thenReturn(Optional.empty());
 
             assertThrows(EntityNotFoundException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
+                    () -> service.registerStudentOrStaff(input, "Password123!", "COP"));
         }
 
         @Test
@@ -291,30 +283,13 @@ class AccessAccountServiceImplTest {
             when(currencyService.findByCodeOrDefault("XYZ")).thenThrow(new EntityNotFoundException("Moneda con código XYZ no encontrada."));
 
             EntityNotFoundException ex = assertThrows(EntityNotFoundException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "XYZ"));
+                    () -> service.registerStudentOrStaff(input, "Password123!", "XYZ"));
             assertTrue(ex.getMessage().contains("XYZ"));
             verify(accessAccountRepository, never()).save(any());
         }
 
         @Test
-        @DisplayName("Falla con EntityNotFoundException si el programa académico no existe")
-        void testRegisterProgramNotFound() {
-            AccessAccount input = AccessAccount.builder()
-                    .email("test@u.icesi.edu.co")
-                    .fullName("Juan Jose")
-                    .build();
-            when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
-            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
-            when(currencyService.findByCodeOrDefault("COP")).thenReturn(Currency.builder().code("COP").build());
-            when(academicProgramService.findById(99L)).thenThrow(new EntityNotFoundException("Programa académico con ID 99 no encontrado."));
-
-            assertThrows(EntityNotFoundException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", 99L, "COP"));
-            verify(accessAccountRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("Registro exitoso con moneda vacía y programa académico nulo usa COP por defecto")
+        @DisplayName("Registro exitoso con moneda vacía usa COP por defecto")
         void testRegisterSuccessEmptyCurrencyAndNullProgram() {
             AccessAccount input = AccessAccount.builder()
                     .email("nuevo@u.icesi.edu.co")
@@ -332,12 +307,10 @@ class AccessAccountServiceImplTest {
             Currency cop = Currency.builder().code("COP").name("Peso colombiano").symbol("$").build();
             when(currencyService.findByCodeOrDefault("   ")).thenReturn(cop);
 
-            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", null, "   ");
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", "   ");
 
             assertNotNull(result);
             assertEquals(cop, result.getUserSettings().getCurrency());
-            assertNull(result.getUserSettings().getAcademicProgram());
-            verifyNoInteractions(academicProgramService);
         }
     }
 
@@ -980,7 +953,7 @@ class AccessAccountServiceImplTest {
                 .build();
 
             assertThrows(ValidationException.class,
-                () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
+                () -> service.registerStudentOrStaff(input, "Password123!", "COP"));
         }
     }
 

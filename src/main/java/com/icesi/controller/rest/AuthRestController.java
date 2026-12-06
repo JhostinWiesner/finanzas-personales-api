@@ -52,7 +52,7 @@ public class AuthRestController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Cuenta creada; devuelve el perfil (no inicia sesión)", content = @Content(schema = @Schema(implementation = ProfileResponse.class))),
             @ApiResponse(responseCode = "400", description = "Correo con formato inválido, contraseñas que no coinciden, contraseña débil o campos inválidos"),
-            @ApiResponse(responseCode = "404", description = "Programa académico o moneda inexistente"),
+            @ApiResponse(responseCode = "404", description = "Moneda inexistente"),
             @ApiResponse(responseCode = "409", description = "El correo ya está registrado")
     })
     @PostMapping("/register")
@@ -61,8 +61,7 @@ public class AuthRestController {
             throw new ValidationException("Las contraseñas no coinciden.");
         }
         AccessAccount saved = accessAccountService.registerStudentOrStaff(
-                profileMapper.dtoToEntity(request), request.password(),
-                request.academicProgramId(), request.currencyCode());
+                profileMapper.dtoToEntity(request), request.password(), request.currencyCode());
         return ResponseEntity.status(HttpStatus.CREATED).body(profileMapper.entityToDto(saved));
     }
 }

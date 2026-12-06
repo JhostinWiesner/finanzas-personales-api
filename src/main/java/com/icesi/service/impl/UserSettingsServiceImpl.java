@@ -3,12 +3,10 @@ package com.icesi.service.impl;
 import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.AcademicProgram;
 import com.icesi.model.Currency;
 import com.icesi.model.UserSettings;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IUserSettingsRepository;
-import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import com.icesi.service.IUserSettingsService;
 import lombok.RequiredArgsConstructor;
@@ -28,11 +26,10 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
 
     private final IUserSettingsRepository userSettingsRepository;
     private final IAccessAccountRepository accessAccountRepository;
-    private final IAcademicProgramService academicProgramService;
     private final ICurrencyService currencyService;
 
     @Override
-    public UserSettings createOrUpdateSettings(Long accountId, Long academicProgramId, String currencyCode) {
+    public UserSettings createOrUpdateSettings(Long accountId, String currencyCode) {
         if (accountId == null) {
             throw new ValidationException("El ID de la cuenta no puede ser nulo.");
         }
@@ -49,9 +46,6 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
         }
 
         Currency currency = currencyService.findByCodeOrDefault(currencyCode);
-        AcademicProgram program = academicProgramId != null
-                ? academicProgramService.findById(academicProgramId)
-                : null;
 
         UserSettings settings = userSettingsRepository.findById(accountId)
                 .orElse(null);
@@ -59,12 +53,10 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
         if (settings == null) {
             settings = UserSettings.builder()
                     .accessAccount(account)
-                    .academicProgram(program)
                     .currency(currency)
                     .build();
             account.setUserSettings(settings);
         } else {
-            settings.setAcademicProgram(program);
             settings.setCurrency(currency);
         }
 
@@ -91,30 +83,11 @@ public class UserSettingsServiceImpl implements IUserSettingsService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<UserSettings> findByAcademicProgram(Long academicProgramId) {
-        if (academicProgramId == null) {
-            throw new ValidationException("El ID del programa académico no puede ser nulo.");
-        }
-        return userSettingsRepository.findByAcademicProgramId(academicProgramId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<UserSettings> findByCurrency(String currencyCode) {
         if (currencyCode == null || currencyCode.trim().isEmpty()) {
             throw new ValidationException("La moneda no puede estar vacía.");
         }
         return userSettingsRepository.findByCurrencyCode(currencyCode.trim().toUpperCase(Locale.ROOT));
-    }
-
-    @Override
-    public UserSettings updateAcademicProgram(Long accountId, Long academicProgramId) {
-        UserSettings settings = findByAccountId(accountId);
-        if (academicProgramId == null) {
-            throw new ValidationException("El ID del nuevo programa académico no puede ser nulo.");
-        }
-        settings.setAcademicProgram(academicProgramService.findById(academicProgramId));
-        return userSettingsRepository.save(settings);
     }
 
     @Override

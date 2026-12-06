@@ -1,6 +1,5 @@
 package com.icesi.controller.rest;
 
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static com.icesi.security.TestSecurityUsers.asUser;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("Catálogos públicos: /rest/public/currencies y /rest/public/academic-programs")
+@DisplayName("Catálogos públicos: /rest/public/currencies")
 class PublicCatalogRestControllerTest {
 
     @Autowired
@@ -63,33 +63,15 @@ class PublicCatalogRestControllerTest {
     }
 
     @Test
-    @DisplayName("CA-15: los programas académicos se listan sin token con id y nombre")
-    void academicProgramsWithoutToken() throws Exception {
-        mockMvc.perform(get("/rest/public/academic-programs"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(5)))
-                .andExpect(jsonPath("$[*].id").exists())
-                .andExpect(jsonPath("$[*].name", org.hamcrest.Matchers.hasItem("Ingeniería de Sistemas")));
-    }
-
-    @Test
-    @DisplayName("CA-25: un programa se consulta por id sin token con id y nombre")
-    void academicProgramByIdWithoutToken() throws Exception {
-        String body = mockMvc.perform(get("/rest/public/academic-programs"))
-                .andReturn().getResponse().getContentAsString();
-        Integer id = JsonPath.read(body, "$[0].id");
-
-        mockMvc.perform(get("/rest/public/academic-programs/" + id))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.name").isString());
-    }
-
-    @Test
-    @DisplayName("CA-26: un id inexistente responde 404 y uno no numérico responde 400")
-    void academicProgramByUnknownId() throws Exception {
-        mockMvc.perform(get("/rest/public/academic-programs/999999")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/rest/public/academic-programs/abc")).andExpect(status().isBadRequest());
+    @DisplayName("CA-14 (personal-edition): las rutas de programas académicos ya no existen")
+    void academicProgramRoutesAreGone() throws Exception {
+        mockMvc.perform(get("/rest/public/academic-programs")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/rest/public/academic-programs/1")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/rest/academic-programs").contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/rest/academic-programs").with(asUser(2L, "USER", "FINANCE_READ"))
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -102,7 +84,7 @@ class PublicCatalogRestControllerTest {
     @Test
     @DisplayName("CA-16: los catálogos son de solo lectura (POST, PUT y DELETE responden 405)")
     void catalogsAreReadOnly() throws Exception {
-        for (String path : new String[]{"/rest/public/currencies", "/rest/public/academic-programs"}) {
+        for (String path : new String[]{"/rest/public/currencies"}) {
             mockMvc.perform(post(path).contentType("application/json").content("{}"))
                     .andExpect(status().isMethodNotAllowed());
             mockMvc.perform(put(path).contentType("application/json").content("{}"))

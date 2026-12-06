@@ -6,7 +6,6 @@ import com.icesi.dto.request.RegisterRequest;
 import com.icesi.dto.request.SettingsRequest;
 import com.icesi.dto.response.ProfileResponse;
 import com.icesi.model.AccessAccount;
-import com.icesi.model.AcademicProgram;
 import com.icesi.model.Currency;
 import com.icesi.model.Role;
 import com.icesi.model.UserSettings;
@@ -48,9 +47,8 @@ class ProfileMapperTest {
         return account;
     }
 
-    private UserSettings settings(AcademicProgram program) {
+    private UserSettings settings() {
         return UserSettings.builder()
-                .academicProgram(program)
                 .currency(Currency.builder().code("USD").name("Dólar estadounidense").symbol("US$").build())
                 .build();
     }
@@ -64,10 +62,9 @@ class ProfileMapperTest {
     }
 
     @Test
-    @DisplayName("CA-17: aplana programa y moneda y devuelve los roles como lista ordenada de nombres")
+    @DisplayName("CA-17: aplana la moneda y devuelve los roles como lista ordenada de nombres")
     void entityWithSettings() {
-        AcademicProgram program = AcademicProgram.builder().id(1L).name("Ingeniería de Sistemas").build();
-        ProfileResponse dto = mapper.entityToDto(account(settings(program),
+        ProfileResponse dto = mapper.entityToDto(account(settings(),
                 Role.builder().id(2L).name("USER").build(), Role.builder().id(1L).name("ADMIN").build()));
 
         assertEquals(7L, dto.id());
@@ -76,34 +73,20 @@ class ProfileMapperTest {
         assertEquals("https://example.com/laura.png", dto.photo());
         assertEquals(LocalDate.of(2026, 2, 1), dto.registrationDate());
         assertEquals(java.util.List.of("ADMIN", "USER"), dto.roles());
-        assertEquals(1L, dto.academicProgramId());
-        assertEquals("Ingeniería de Sistemas", dto.academicProgramName());
         assertEquals("USD", dto.currencyCode());
         assertEquals("Dólar estadounidense", dto.currencyName());
         assertEquals("US$", dto.currencySymbol());
     }
 
     @Test
-    @DisplayName("CA-45: una cuenta sin preferencias devuelve programa y moneda nulos")
+    @DisplayName("CA-45: una cuenta sin preferencias devuelve la moneda nula")
     void entityWithoutSettings() {
         ProfileResponse dto = mapper.entityToDto(account(null, Role.builder().id(1L).name("ADMIN").build()));
 
         assertEquals(java.util.List.of("ADMIN"), dto.roles());
-        assertNull(dto.academicProgramId());
-        assertNull(dto.academicProgramName());
         assertNull(dto.currencyCode());
         assertNull(dto.currencyName());
         assertNull(dto.currencySymbol());
-    }
-
-    @Test
-    @DisplayName("CA-05: preferencias sin programa devuelven el programa nulo y la moneda con sus datos")
-    void entityWithoutProgram() {
-        ProfileResponse dto = mapper.entityToDto(account(settings(null), Role.builder().id(2L).name("USER").build()));
-
-        assertNull(dto.academicProgramId());
-        assertNull(dto.academicProgramName());
-        assertEquals("USD", dto.currencyCode());
     }
 
     @Test
@@ -113,7 +96,7 @@ class ProfileMapperTest {
             String name = component.getName().toLowerCase();
             assertFalse(name.contains("password") || name.contains("hash"), component.getName());
         }
-        ProfileResponse dto = mapper.entityToDto(account(settings(null), Role.builder().name("USER").build()));
+        ProfileResponse dto = mapper.entityToDto(account(settings(), Role.builder().name("USER").build()));
         assertFalse(dto.toString().contains("hash-secreto"));
     }
 
@@ -121,7 +104,7 @@ class ProfileMapperTest {
     @DisplayName("RN-04: dtoToEntity solo asigna correo y nombre; contraseña, estado, roles y fecha los resuelve el servicio")
     void dtoToEntityOnlyEmailAndName() {
         AccessAccount entity = mapper.dtoToEntity(new RegisterRequest(
-                "ana@u.icesi.edu.co", "Ana", "Clave12345", "Clave12345", 1L, "USD"));
+                "ana@u.icesi.edu.co", "Ana", "Clave12345", "Clave12345", "USD"));
 
         assertEquals("ana@u.icesi.edu.co", entity.getEmail());
         assertEquals("Ana", entity.getFullName());
@@ -140,7 +123,7 @@ class ProfileMapperTest {
     @DisplayName("CA-12: RegisterRequest rechaza correo, nombre, contraseña y confirmación en blanco o ausentes")
     void registerRequestBlankFields() {
         assertEquals(Set.of("email", "fullName", "password", "confirmPassword"),
-                fieldsWithErrors(new RegisterRequest(null, "  ", "", null, null, null)));
+                fieldsWithErrors(new RegisterRequest(null, "  ", "", null, null)));
     }
 
     @Test
@@ -148,16 +131,16 @@ class ProfileMapperTest {
     void registerRequestMaxLengths() {
         String long151 = "a".repeat(151);
         assertEquals(Set.of("email", "fullName", "password", "currencyCode"),
-                fieldsWithErrors(new RegisterRequest(long151, long151, "A".repeat(73), "x", 1L, "COPX")));
-        assertTrue(fieldsWithErrors(new RegisterRequest("a@u.icesi.edu.co", "Ana", "A".repeat(72), "x", null, null)).isEmpty());
+                fieldsWithErrors(new RegisterRequest(long151, long151, "A".repeat(73), "x", "COPX")));
+        assertTrue(fieldsWithErrors(new RegisterRequest("a@u.icesi.edu.co", "Ana", "A".repeat(72), "x", null)).isEmpty());
     }
 
     @Test
     @DisplayName("RN-06: passwordsMatch compara contraseña y confirmación")
     void passwordsMatch() {
-        assertTrue(new RegisterRequest("a@u.icesi.edu.co", "Ana", "Clave12345", "Clave12345", null, null).passwordsMatch());
-        assertFalse(new RegisterRequest("a@u.icesi.edu.co", "Ana", "Clave12345", "Otra12345", null, null).passwordsMatch());
-        assertFalse(new RegisterRequest("a@u.icesi.edu.co", "Ana", null, null, null, null).passwordsMatch());
+        assertTrue(new RegisterRequest("a@u.icesi.edu.co", "Ana", "Clave12345", "Clave12345", null).passwordsMatch());
+        assertFalse(new RegisterRequest("a@u.icesi.edu.co", "Ana", "Clave12345", "Otra12345", null).passwordsMatch());
+        assertFalse(new RegisterRequest("a@u.icesi.edu.co", "Ana", null, null, null).passwordsMatch());
         assertTrue(new ChangePasswordRequest("Vieja12345", "Nueva12345", "Nueva12345").passwordsMatch());
         assertFalse(new ChangePasswordRequest("Vieja12345", "Nueva12345", "Distinta1").passwordsMatch());
         assertFalse(new ChangePasswordRequest("Vieja12345", null, null).passwordsMatch());
@@ -194,11 +177,11 @@ class ProfileMapperTest {
     }
 
     @Test
-    @DisplayName("CA-28 / CA-30: SettingsRequest acepta programa nulo y exige la moneda")
+    @DisplayName("CA-30: SettingsRequest exige la moneda")
     void settingsRequest() {
-        assertTrue(fieldsWithErrors(new SettingsRequest(null, "USD")).isEmpty());
-        assertEquals(Set.of("currencyCode"), fieldsWithErrors(new SettingsRequest(1L, null)));
-        assertEquals(Set.of("currencyCode"), fieldsWithErrors(new SettingsRequest(1L, "   ")));
+        assertTrue(fieldsWithErrors(new SettingsRequest("USD")).isEmpty());
+        assertEquals(Set.of("currencyCode"), fieldsWithErrors(new SettingsRequest(null)));
+        assertEquals(Set.of("currencyCode"), fieldsWithErrors(new SettingsRequest("   ")));
     }
 
     @Test

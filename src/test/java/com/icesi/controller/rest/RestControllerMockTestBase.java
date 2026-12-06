@@ -1,6 +1,5 @@
 package com.icesi.controller.rest;
 
-import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.IBalanceService;
 import com.icesi.service.IBudgetService;
 import com.icesi.service.ICategoryService;
@@ -35,7 +34,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest
 @AutoConfigureMockMvc
 @MockitoBean(types = {
-        IAcademicProgramService.class,
         IFinancialAccountTypeService.class,
         IBudgetService.class,
         ICategoryService.class,

@@ -1,11 +1,8 @@
 package com.icesi.mapper;
 
-import com.icesi.dto.request.AcademicProgramRequest;
 import com.icesi.dto.request.CurrencyRequest;
 import com.icesi.dto.request.CurrencyUpdateRequest;
-import com.icesi.dto.response.AcademicProgramResponse;
 import com.icesi.dto.response.CurrencyResponse;
-import com.icesi.model.AcademicProgram;
 import com.icesi.model.Currency;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,7 +11,7 @@ import org.mapstruct.factory.Mappers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@DisplayName("CA-14 / CA-15: mapeo de los catálogos públicos")
+@DisplayName("CA-14: mapeo del catálogo de monedas")
 class CatalogMappersTest {
 
     @Test
@@ -24,15 +21,6 @@ class CatalogMappersTest {
                 .entityToDto(Currency.builder().code("EUR").name("Euro").symbol("€").build());
 
         assertEquals(new CurrencyResponse("EUR", "Euro", "€"), dto);
-    }
-
-    @Test
-    @DisplayName("CA-15: AcademicProgramMapper devuelve id y nombre")
-    void academicProgram() {
-        AcademicProgramResponse dto = Mappers.getMapper(AcademicProgramMapper.class)
-                .entityToDto(AcademicProgram.builder().id(3L).name("Ingeniería Industrial").build());
-
-        assertEquals(new AcademicProgramResponse(3L, "Ingeniería Industrial"), dto);
     }
 
     @Test
@@ -55,15 +43,5 @@ class CatalogMappersTest {
         assertNull(entity.getCode());
         assertEquals("Euro", entity.getName());
         assertEquals("€", entity.getSymbol());
-    }
-
-    @Test
-    @DisplayName("CA-27: AcademicProgramMapper.dtoToEntity copia el nombre y deja el id en null")
-    void academicProgramFromRequest() {
-        AcademicProgram entity = Mappers.getMapper(AcademicProgramMapper.class)
-                .dtoToEntity(new AcademicProgramRequest("Derecho"));
-
-        assertNull(entity.getId());
-        assertEquals("Derecho", entity.getName());
     }
 }
