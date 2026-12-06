@@ -74,8 +74,8 @@ class JwtAuthenticationFilterTest {
     void validToken() throws Exception {
         SecurityUser user = TestAccounts.securityUserOf(TestAccounts.activeUser());
         request.addHeader("Authorization", "Bearer token-ok");
-        when(jwtService.extractUsername("token-ok")).thenReturn("laura.perez@icesi.edu.co");
-        when(userDetailsService.loadUserByUsername("laura.perez@icesi.edu.co")).thenReturn(user);
+        when(jwtService.extractUsername("token-ok")).thenReturn("laura.perez@example.com");
+        when(userDetailsService.loadUserByUsername("laura.perez@example.com")).thenReturn(user);
 
         filter().doFilter(request, response, chain);
 
@@ -83,7 +83,7 @@ class JwtAuthenticationFilterTest {
         assertNotNull(auth);
         SecurityUser principal = assertInstanceOf(SecurityUser.class, auth.getPrincipal());
         assertEquals(2L, principal.getId());
-        assertEquals("laura.perez@icesi.edu.co", principal.getUsername());
+        assertEquals("laura.perez@example.com", principal.getUsername());
         assertEquals("Laura Pérez", principal.getFullName());
         assertTrue(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_USER")));
         assertTrue(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("FINANCE_READ")));
@@ -123,8 +123,8 @@ class JwtAuthenticationFilterTest {
     @DisplayName("CA-18: un usuario que ya no existe no autentica")
     void unknownUser() throws Exception {
         request.addHeader("Authorization", "Bearer token-ok");
-        when(jwtService.extractUsername("token-ok")).thenReturn("fantasma@icesi.edu.co");
-        when(userDetailsService.loadUserByUsername("fantasma@icesi.edu.co"))
+        when(jwtService.extractUsername("token-ok")).thenReturn("fantasma@example.com");
+        when(userDetailsService.loadUserByUsername("fantasma@example.com"))
                 .thenThrow(new UsernameNotFoundException("no existe"));
 
         filter().doFilter(request, response, chain);

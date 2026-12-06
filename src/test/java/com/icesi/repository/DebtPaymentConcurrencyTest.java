@@ -58,7 +58,7 @@ class DebtPaymentConcurrencyTest {
         transaction = new TransactionTemplate(transactionManager);
         transaction.executeWithoutResult(status -> {
             AccessAccount owner = accountRepository.save(AccessAccount.builder()
-                    .email(UUID.randomUUID() + "@icesi.edu.co").passwordHash("test-hash")
+                    .email(UUID.randomUUID() + "@example.com").passwordHash("test-hash")
                     .fullName("Usuario concurrente").status('A').registrationDate(today()).build());
             ownerId = owner.getId();
             Debt debt = debtRepository.save(Debt.builder().accessAccount(owner).counterparty("Librería")

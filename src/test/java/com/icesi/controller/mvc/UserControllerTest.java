@@ -106,7 +106,7 @@ class UserControllerTest {
                 .andReturn();
 
         assertTrue(emails(pageOf(result)).containsAll(List.of(
-                "admin.sistema@icesi.edu.co", "laura.perez@icesi.edu.co", "camilo.inactivo@icesi.edu.co")));
+                "admin@example.com", "laura.perez@example.com", "camilo.inactivo@example.com")));
         UserListFilter filter = filterOf(result);
         assertEquals(0, filter.getPage());
         assertTrue(filter.getQ() == null || filter.getQ().isEmpty());
@@ -115,15 +115,15 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-08 / CA-09: texto, rol y estado combinados muestran la intersección y conservan el filtro")
     void listWithCombinedFilters() throws Exception {
-        save("comb.activo@icesi.edu.co", "Combinada Activa", 'A');
-        save("comb.inactivo@icesi.edu.co", "Combinada Inactiva", 'I');
+        save("comb.activo@example.com", "Combinada Activa", 'A');
+        save("comb.inactivo@example.com", "Combinada Inactiva", 'I');
 
         MvcResult result = mockMvc.perform(get(USERS).with(admin)
                         .param("q", "COMBINADA").param("roleName", "USER").param("status", "I"))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        assertEquals(List.of("comb.inactivo@icesi.edu.co"), emails(pageOf(result)));
+        assertEquals(List.of("comb.inactivo@example.com"), emails(pageOf(result)));
         UserListFilter filter = filterOf(result);
         assertEquals("COMBINADA", filter.getQ());
         assertEquals("USER", filter.getRoleName());
@@ -137,7 +137,7 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andReturn();
 
-        assertEquals(List.of("mateo.rios@icesi.edu.co"), emails(pageOf(result)));
+        assertEquals(List.of("mateo.rios@example.com"), emails(pageOf(result)));
     }
 
     @Test
@@ -159,7 +159,7 @@ class UserControllerTest {
     @DisplayName("CA-10: una página fuera de rango muestra la última y los enlaces conservan los filtros")
     void listOutOfRangePageShowsLastAndKeepsFilters() throws Exception {
         for (int i = 1; i <= 12; i++) {
-            save(String.format("pag.%02d@icesi.edu.co", i), String.format("Paginada %02d", i), 'A');
+            save(String.format("pag.%02d@example.com", i), String.format("Paginada %02d", i), 'A');
         }
 
         MvcResult last = mockMvc.perform(get(USERS).with(admin).param("q", "paginada").param("page", "99"))
@@ -252,7 +252,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-29 / CA-13: desactivar a otra cuenta la desactiva y vuelve al listado con los filtros")
     void deactivateOtherAccountKeepsFilters() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         mockMvc.perform(withFilter(post(USERS + "/" + id + "/deactivate")))
                 .andExpect(status().is3xxRedirection())
@@ -265,7 +265,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-13: activar una cuenta la activa y vuelve al listado con los filtros")
     void activateKeepsFilters() throws Exception {
-        Long id = idOf("camilo.inactivo@icesi.edu.co");
+        Long id = idOf("camilo.inactivo@example.com");
 
         mockMvc.perform(withFilter(post(USERS + "/" + id + "/activate")))
                 .andExpect(status().is3xxRedirection())
@@ -278,7 +278,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-29 / CA-13: eliminar a otra cuenta la elimina y vuelve al listado con los filtros")
     void deleteOtherAccountKeepsFilters() throws Exception {
-        Long id = save("borrar.me@icesi.edu.co", "Borrar Me", 'A').getId();
+        Long id = save("borrar.me@example.com", "Borrar Me", 'A').getId();
 
         mockMvc.perform(withFilter(post(USERS + "/" + id + "/delete")))
                 .andExpect(status().is3xxRedirection())
@@ -291,7 +291,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-13: sin filtros ni página el redirect va al listado sin query string")
     void redirectWithoutFiltersHasNoQuery() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         mockMvc.perform(post(USERS + "/" + id + "/deactivate").with(admin).with(csrf())
                         .param("q", "").param("roleName", "").param("status", "").param("page", "0"))
@@ -301,7 +301,7 @@ class UserControllerTest {
     @Test
     @DisplayName("RN-01: sin USER_WRITE no se puede desactivar ni eliminar y nada cambia")
     void writeActionsRequireUserWrite() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
         RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
 
         mockMvc.perform(post(USERS + "/" + id + "/deactivate").with(readOnly).with(csrf()))
@@ -316,7 +316,7 @@ class UserControllerTest {
     @Test
     @DisplayName("RN-10: un POST sin token CSRF es rechazado y nada cambia")
     void postWithoutCsrfIsRejected() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         mockMvc.perform(post(USERS + "/" + id + "/deactivate").with(admin))
                 .andExpect(status().isForbidden());
@@ -363,13 +363,13 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-02 / RN-03: crear con rol USER deja una cuenta activa con su moneda")
     void createUserAccount() throws Exception {
-        mockMvc.perform(createRequest("nueva.usuaria@u.icesi.edu.co", "  Nueva Usuaria ", "Clave12345", "Clave12345", "USER")
+        mockMvc.perform(createRequest("nueva.usuaria@example.com", "  Nueva Usuaria ", "Clave12345", "Clave12345", "USER")
                         .param("currencyCode", "USD"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS))
-                .andExpect(flash().attribute("successMessage", "Cuenta creada: nueva.usuaria@u.icesi.edu.co"));
+                .andExpect(flash().attribute("successMessage", "Cuenta creada: nueva.usuaria@example.com"));
 
-        AccessAccount created = accountRepository.findByEmail("nueva.usuaria@u.icesi.edu.co").orElseThrow();
+        AccessAccount created = accountRepository.findByEmail("nueva.usuaria@example.com").orElseThrow();
         assertEquals('A', created.getStatus());
         assertEquals("Nueva Usuaria", created.getFullName());
         assertEquals(Set.of("USER"), created.getRoles().stream().map(Role::getName).collect(Collectors.toSet()));
@@ -386,13 +386,13 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-03 / RN-02 / C-01: con rol ADMIN la cuenta es ADMIN, sin configuración, y la moneda se ignora")
     void createAdminAccount() throws Exception {
-        mockMvc.perform(createRequest("nuevo.admin@icesi.edu.co", "Nuevo Admin", "Clave12345", "Clave12345", "ADMIN")
+        mockMvc.perform(createRequest("nuevo.admin@example.com", "Nuevo Admin", "Clave12345", "Clave12345", "ADMIN")
                         .param("currencyCode", "USD"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS))
-                .andExpect(flash().attribute("successMessage", "Cuenta creada: nuevo.admin@icesi.edu.co"));
+                .andExpect(flash().attribute("successMessage", "Cuenta creada: nuevo.admin@example.com"));
 
-        AccessAccount created = accountRepository.findByEmail("nuevo.admin@icesi.edu.co").orElseThrow();
+        AccessAccount created = accountRepository.findByEmail("nuevo.admin@example.com").orElseThrow();
         assertEquals('A', created.getStatus());
         assertEquals(Set.of("ADMIN"), created.getRoles().stream().map(Role::getName).collect(Collectors.toSet()));
         assertNull(created.getUserSettings());
@@ -418,40 +418,40 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-04 / RN-04: un correo ya registrado se rechaza con rol USER y con rol ADMIN")
     void createRejectsDuplicateEmail() throws Exception {
-        assertCreateRejected(createRequest("laura.perez@icesi.edu.co", "Otra Laura", "Clave12345", "Clave12345", "USER"),
+        assertCreateRejected(createRequest("laura.perez@example.com", "Otra Laura", "Clave12345", "Clave12345", "USER"),
                 "ya se encuentra registrado");
-        assertCreateRejected(createRequest("LAURA.PEREZ@icesi.edu.co", "Otra Laura", "Clave12345", "Clave12345", "ADMIN"),
+        assertCreateRejected(createRequest("LAURA.PEREZ@example.com", "Otra Laura", "Clave12345", "Clave12345", "ADMIN"),
                 "ya se encuentra registrado");
     }
 
     @Test
     @DisplayName("CA-04 / RN-04: un nombre vacío o de más de 150 caracteres se rechaza")
     void createRejectsInvalidName() throws Exception {
-        assertCreateRejected(createRequest("sin.nombre@icesi.edu.co", "   ", "Clave12345", "Clave12345", "USER"),
+        assertCreateRejected(createRequest("sin.nombre@example.com", "   ", "Clave12345", "Clave12345", "USER"),
                 "nombre completo es obligatorio");
-        assertCreateRejected(createRequest("largo.nombre@icesi.edu.co", "x".repeat(151), "Clave12345", "Clave12345", "USER"),
+        assertCreateRejected(createRequest("largo.nombre@example.com", "x".repeat(151), "Clave12345", "Clave12345", "USER"),
                 "150 caracteres");
     }
 
     @Test
     @DisplayName("CA-04 / RN-05: una contraseña que incumple la política se rechaza")
     void createRejectsWeakPassword() throws Exception {
-        assertCreateRejected(createRequest("debil@icesi.edu.co", "Clave Debil", "abc", "abc", "USER"), "contrasena");
-        assertCreateRejected(createRequest("debil.admin@icesi.edu.co", "Clave Debil", "sinnumeros", "sinnumeros", "ADMIN"),
+        assertCreateRejected(createRequest("debil@example.com", "Clave Debil", "abc", "abc", "USER"), "contrasena");
+        assertCreateRejected(createRequest("debil.admin@example.com", "Clave Debil", "sinnumeros", "sinnumeros", "ADMIN"),
                 "contrasena");
     }
 
     @Test
     @DisplayName("CA-04 / RN-05: una confirmación distinta de la contraseña se rechaza")
     void createRejectsPasswordMismatch() throws Exception {
-        assertCreateRejected(createRequest("distinta@icesi.edu.co", "Distinta", "Clave12345", "Otra12345", "USER"),
+        assertCreateRejected(createRequest("distinta@example.com", "Distinta", "Clave12345", "Otra12345", "USER"),
                 "Las contraseñas no coinciden.");
     }
 
     @Test
     @DisplayName("CA-05: un rol inicial distinto de USER o ADMIN se rechaza")
     void createRejectsUnknownRole() throws Exception {
-        assertCreateRejected(createRequest("rol.raro@icesi.edu.co", "Rol Raro", "Clave12345", "Clave12345", "AUDITOR"),
+        assertCreateRejected(createRequest("rol.raro@example.com", "Rol Raro", "Clave12345", "Clave12345", "AUDITOR"),
                 "USER o ADMIN");
     }
 
@@ -464,9 +464,9 @@ class UserControllerTest {
 
         mockMvc.perform(get(NEW_FORM).with(readOnly)).andExpect(status().isForbidden());
         mockMvc.perform(get(NEW_FORM).with(plainUser)).andExpect(status().isForbidden());
-        mockMvc.perform(createRequest("sin.permiso@icesi.edu.co", "Sin Permiso", "Clave12345", "Clave12345", "USER")
+        mockMvc.perform(createRequest("sin.permiso@example.com", "Sin Permiso", "Clave12345", "Clave12345", "USER")
                 .with(readOnly)).andExpect(status().isForbidden());
-        mockMvc.perform(createRequest("rol.usuario@icesi.edu.co", "Rol Usuario", "Clave12345", "Clave12345", "ADMIN")
+        mockMvc.perform(createRequest("rol.usuario@example.com", "Rol Usuario", "Clave12345", "Clave12345", "ADMIN")
                 .with(plainUser)).andExpect(status().isForbidden());
 
         assertEquals(before, accountRepository.count());
@@ -478,7 +478,7 @@ class UserControllerTest {
         long before = accountRepository.count();
 
         mockMvc.perform(post(USERS).with(admin)
-                        .param("email", "sin.csrf@icesi.edu.co").param("fullName", "Sin Csrf")
+                        .param("email", "sin.csrf@example.com").param("fullName", "Sin Csrf")
                         .param("password", "Clave12345").param("confirmPassword", "Clave12345").param("roleName", "USER"))
                 .andExpect(status().isForbidden());
 
@@ -504,14 +504,14 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-15: el formulario de edición trae los valores actuales y no marca el correo como solo lectura")
     void editFormShowsCurrentValues() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         MvcResult result = mockMvc.perform(get(USERS + "/" + id + "/edit").with(admin))
                 .andExpect(status().isOk())
                 .andExpect(view().name("usuarios/update"))
                 .andExpect(model().attribute("isSelf", false))
                 .andExpect(model().attribute("form", hasProperty("fullName", is("Laura Pérez"))))
-                .andExpect(content().string(containsString("value=\"laura.perez@icesi.edu.co\"")))
+                .andExpect(content().string(containsString("value=\"laura.perez@example.com\"")))
                 .andExpect(content().string(containsString("value=\"https://example.com/avatars/laura.png\"")))
                 .andReturn();
 
@@ -530,53 +530,53 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-16: editar con datos válidos guarda nombre, correo y foto y vuelve al detalle")
     void updateSavesFields() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
-        mockMvc.perform(updateRequest(id, "  Laura P. Gómez ", "Laura.Gomez@u.icesi.edu.co", " https://example.com/nueva.png "))
+        mockMvc.perform(updateRequest(id, "  Laura P. Gómez ", "Laura.Gomez@example.com", " https://example.com/nueva.png "))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS + "/" + id))
                 .andExpect(flash().attribute("successMessage", "Cuenta actualizada"));
 
         AccessAccount updated = accountRepository.findById(id).orElseThrow();
         assertEquals("Laura P. Gómez", updated.getFullName());
-        assertEquals("laura.gomez@u.icesi.edu.co", updated.getEmail());
+        assertEquals("laura.gomez@example.com", updated.getEmail());
         assertEquals("https://example.com/nueva.png", updated.getPhoto());
     }
 
     @Test
     @DisplayName("CA-17: un correo sin formato válido o ya usado por otra cuenta se rechaza y nada cambia")
     void updateRejectsInvalidOrDuplicateEmail() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "laura.gmail.com", ""), "formato válido");
-        assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "mateo.rios@icesi.edu.co", ""), "ya se encuentra en uso");
+        assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "mateo.rios@example.com", ""), "ya se encuentra en uso");
 
         AccessAccount unchanged = accountRepository.findById(id).orElseThrow();
-        assertEquals("laura.perez@icesi.edu.co", unchanged.getEmail());
+        assertEquals("laura.perez@example.com", unchanged.getEmail());
         assertEquals("Laura Pérez", unchanged.getFullName());
     }
 
     @Test
     @DisplayName("CA-18: el mismo correo con otras mayúsculas no cuenta como duplicado y se guarda")
     void updateKeepsSameEmailIgnoringCase() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
-        mockMvc.perform(updateRequest(id, "Laura Renombrada", "LAURA.PEREZ@icesi.edu.co", ""))
+        mockMvc.perform(updateRequest(id, "Laura Renombrada", "LAURA.PEREZ@example.com", ""))
                 .andExpect(redirectedUrl(USERS + "/" + id))
                 .andExpect(flash().attribute("successMessage", "Cuenta actualizada"));
 
         AccessAccount updated = accountRepository.findById(id).orElseThrow();
         assertEquals("Laura Renombrada", updated.getFullName());
-        assertEquals("laura.perez@icesi.edu.co", updated.getEmail());
+        assertEquals("laura.perez@example.com", updated.getEmail());
     }
 
     @Test
     @DisplayName("CA-19: un nombre vacío o de más de 150 caracteres se rechaza y los datos no cambian")
     void updateRejectsInvalidName() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
-        assertUpdateRejected(id, updateRequest(id, "   ", "laura.perez@icesi.edu.co", ""), "nombre completo es obligatorio");
-        assertUpdateRejected(id, updateRequest(id, "x".repeat(151), "laura.perez@icesi.edu.co", ""), "150 caracteres");
+        assertUpdateRejected(id, updateRequest(id, "   ", "laura.perez@example.com", ""), "nombre completo es obligatorio");
+        assertUpdateRejected(id, updateRequest(id, "x".repeat(151), "laura.perez@example.com", ""), "150 caracteres");
 
         assertEquals("Laura Pérez", accountRepository.findById(id).orElseThrow().getFullName());
     }
@@ -584,20 +584,20 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-38: una foto vacía no cambia la foto actual; una de más de 1024 caracteres se rechaza")
     void updatePhotoRules() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
-        mockMvc.perform(updateRequest(id, "Laura Pérez", "laura.perez@icesi.edu.co", "   "))
+        mockMvc.perform(updateRequest(id, "Laura Pérez", "laura.perez@example.com", "   "))
                 .andExpect(redirectedUrl(USERS + "/" + id));
         assertEquals("https://example.com/avatars/laura.png", accountRepository.findById(id).orElseThrow().getPhoto());
 
-        assertUpdateRejected(id, updateRequest(id, "Laura Pérez", "laura.perez@icesi.edu.co", "h".repeat(1025)), "1024 caracteres");
+        assertUpdateRejected(id, updateRequest(id, "Laura Pérez", "laura.perez@example.com", "h".repeat(1025)), "1024 caracteres");
         assertEquals("https://example.com/avatars/laura.png", accountRepository.findById(id).orElseThrow().getPhoto());
     }
 
     @Test
     @DisplayName("CA-20: un id inexistente vuelve a la página anterior con «Recurso no encontrado»")
     void updateUnknownAccount() throws Exception {
-        mockMvc.perform(updateRequest(999999L, "Alguien", "alguien@icesi.edu.co", ""))
+        mockMvc.perform(updateRequest(999999L, "Alguien", "alguien@example.com", ""))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS + "/999999/edit"))
                 .andExpect(flash().attribute("errorMessage", "Recurso no encontrado"));
@@ -611,27 +611,27 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-37 / C-03: en la propia cuenta cambian nombre y foto, pero un correo enviado se ignora")
     void updateOwnAccountIgnoresEmail() throws Exception {
-        mockMvc.perform(updateRequest(ADMIN_ID, "Carlos G. Gómez", "otro.correo@icesi.edu.co", "https://example.com/yo.png"))
+        mockMvc.perform(updateRequest(ADMIN_ID, "Carlos G. Gómez", "otro.correo@example.com", "https://example.com/yo.png"))
                 .andExpect(redirectedUrl(USERS + "/" + ADMIN_ID))
                 .andExpect(flash().attribute("successMessage", "Cuenta actualizada"));
 
         AccessAccount updated = accountRepository.findById(ADMIN_ID).orElseThrow();
         assertEquals("Carlos G. Gómez", updated.getFullName());
         assertEquals("https://example.com/yo.png", updated.getPhoto());
-        assertEquals("admin.sistema@icesi.edu.co", updated.getEmail());
+        assertEquals("admin@example.com", updated.getEmail());
     }
 
     @Test
     @DisplayName("CA-21 / RN-01: sin USER_WRITE no se abre ni se envía la edición; sin CSRF tampoco")
     void updateRequiresUserWriteAndCsrf() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
         RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
 
         mockMvc.perform(get(USERS + "/" + id + "/edit").with(readOnly)).andExpect(status().isForbidden());
-        mockMvc.perform(updateRequest(id, "Intruso", "laura.perez@icesi.edu.co", "").with(readOnly))
+        mockMvc.perform(updateRequest(id, "Intruso", "laura.perez@example.com", "").with(readOnly))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(USERS + "/" + id).with(admin)
-                        .param("fullName", "Sin Csrf").param("email", "laura.perez@icesi.edu.co"))
+                        .param("fullName", "Sin Csrf").param("email", "laura.perez@example.com"))
                 .andExpect(status().isForbidden());
 
         assertEquals("Laura Pérez", accountRepository.findById(id).orElseThrow().getFullName());
@@ -640,7 +640,7 @@ class UserControllerTest {
     @Test
     @DisplayName("HU-03: el detalle sigue respondiendo y ofrece el botón «Editar datos»")
     void detailOffersEditButton() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         mockMvc.perform(get(USERS + "/" + id).with(admin))
                 .andExpect(status().isOk())
@@ -666,7 +666,7 @@ class UserControllerTest {
     @Test
     @DisplayName("HU-04: el formulario de restablecimiento de otra cuenta pide nueva contraseña y confirmación")
     void resetFormShowsFields() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         mockMvc.perform(get(USERS + "/" + id + "/password").with(admin))
                 .andExpect(status().isOk())
@@ -689,14 +689,14 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-22 / RN-06: restablecer cambia la contraseña sin pedir la anterior y no la revela")
     void resetChangesPassword() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
         String before = hashOf(id);
 
         mockMvc.perform(resetRequest(id, "NuevaClave123", "NuevaClave123"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(USERS + "/" + id))
                 .andExpect(flash().attribute("successMessage",
-                        "Contraseña restablecida para laura.perez@icesi.edu.co."))
+                        "Contraseña restablecida para laura.perez@example.com."))
                 .andExpect(flash().attribute("successMessage", not(containsString("NuevaClave123"))));
 
         String after = hashOf(id);
@@ -708,7 +708,7 @@ class UserControllerTest {
     @Test
     @DisplayName("C-02: se puede restablecer la contraseña de una cuenta inactiva y sigue inactiva")
     void resetWorksOnInactiveAccount() throws Exception {
-        Long id = idOf("camilo.inactivo@icesi.edu.co");
+        Long id = idOf("camilo.inactivo@example.com");
 
         mockMvc.perform(resetRequest(id, "NuevaClave123", "NuevaClave123"))
                 .andExpect(redirectedUrl(USERS + "/" + id))
@@ -722,7 +722,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-23 / RN-05: una contraseña que incumple la política se rechaza y el hash no cambia")
     void resetRejectsWeakPassword() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
         String before = hashOf(id);
 
         mockMvc.perform(resetRequest(id, "corta", "corta"))
@@ -736,7 +736,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-24: una confirmación distinta de la nueva contraseña se rechaza y el hash no cambia")
     void resetRejectsMismatch() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
         String before = hashOf(id);
 
         mockMvc.perform(resetRequest(id, "NuevaClave123", "OtraClave123"))
@@ -774,7 +774,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-27 / RN-01: sin USER_WRITE no se abre ni se envía el restablecimiento; sin CSRF tampoco")
     void resetRequiresUserWriteAndCsrf() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
         String before = hashOf(id);
         RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
 
@@ -791,7 +791,7 @@ class UserControllerTest {
     @Test
     @DisplayName("HU-04: el detalle ofrece «Restablecer contraseña» en otra cuenta y no en la propia")
     void detailOffersResetOnlyForOthers() throws Exception {
-        Long id = idOf("laura.perez@icesi.edu.co");
+        Long id = idOf("laura.perez@example.com");
 
         mockMvc.perform(get(USERS + "/" + id).with(admin))
                 .andExpect(status().isOk())

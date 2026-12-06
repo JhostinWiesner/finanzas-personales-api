@@ -23,7 +23,7 @@ class PlanParticipantRepositoryTest {
         member=PlanParticipant.builder().plan(plan).accessAccount(owner).status("accepted").build(); em.persist(member); em.flush();
     }
     AccessAccount account(String name) {
-        var a=AccessAccount.builder().email(name+"@icesi.edu.co").passwordHash("hash").fullName(name)
+        var a=AccessAccount.builder().email(name+"@example.com").passwordHash("hash").fullName(name)
             .status('A').registrationDate(LocalDate.now()).build(); em.persist(a); return a;
     }
 

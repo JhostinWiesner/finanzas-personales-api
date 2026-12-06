@@ -65,7 +65,7 @@ class AuthRestControllerIntegrationTest {
     @Test
     @DisplayName("CA-01 / CA-02 / CA-10 / RN-11: login correcto devuelve solo accessToken con los claims esperados")
     void loginSuccess() throws Exception {
-        MvcResult result = mockMvc.perform(login(body("laura.perez@icesi.edu.co", "password123")))
+        MvcResult result = mockMvc.perform(login(body("laura.perez@example.com", "password123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -78,7 +78,7 @@ class AuthRestControllerIntegrationTest {
         String token = content.replaceAll(".*\"accessToken\":\"([^\"]+)\".*", "$1");
         Claims claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret)))
                 .build().parseSignedClaims(token).getPayload();
-        assertEquals("laura.perez@icesi.edu.co", claims.getSubject());
+        assertEquals("laura.perez@example.com", claims.getSubject());
         assertEquals("Laura Pérez", claims.get("name"));
         assertNotNull(claims.get("accountId"));
         assertNotNull(claims.get("authorities"));
@@ -89,7 +89,7 @@ class AuthRestControllerIntegrationTest {
     @Test
     @DisplayName("CA-03 / RN-10: el correo con mayúsculas y espacios inicia sesión igual")
     void loginNormalizesEmail() throws Exception {
-        mockMvc.perform(login(body("  LAURA.PEREZ@icesi.edu.co ", "password123")))
+        mockMvc.perform(login(body("  LAURA.PEREZ@example.com ", "password123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
     }
@@ -97,14 +97,14 @@ class AuthRestControllerIntegrationTest {
     @Test
     @DisplayName("CA-04 / CA-05 / CA-06 / RN-02: contraseña incorrecta, correo inexistente y cuenta inactiva dan la misma respuesta 401")
     void invalidCredentialsSameResponse() throws Exception {
-        String wrongPassword = mockMvc.perform(login(body("laura.perez@icesi.edu.co", "incorrecta")))
+        String wrongPassword = mockMvc.perform(login(body("laura.perez@example.com", "incorrecta")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Credenciales inválidas."))
                 .andReturn().getResponse().getContentAsString();
-        String unknownEmail = mockMvc.perform(login(body("nadie@icesi.edu.co", "password123")))
+        String unknownEmail = mockMvc.perform(login(body("nadie@example.com", "password123")))
                 .andExpect(status().isUnauthorized())
                 .andReturn().getResponse().getContentAsString();
-        String inactive = mockMvc.perform(login(body("camilo.inactivo@icesi.edu.co", "password123")))
+        String inactive = mockMvc.perform(login(body("camilo.inactivo@example.com", "password123")))
                 .andExpect(status().isUnauthorized())
                 .andReturn().getResponse().getContentAsString();
 
@@ -140,7 +140,7 @@ class AuthRestControllerIntegrationTest {
     @Test
     @DisplayName("CA-10: el 401 tampoco crea sesión ni cookie JSESSIONID")
     void errorCreatesNoSession() throws Exception {
-        MvcResult result = mockMvc.perform(login(body("laura.perez@icesi.edu.co", "incorrecta")))
+        MvcResult result = mockMvc.perform(login(body("laura.perez@example.com", "incorrecta")))
                 .andExpect(status().isUnauthorized())
                 .andReturn();
 
@@ -153,7 +153,7 @@ class AuthRestControllerIntegrationTest {
     @Test
     @DisplayName("CA-09: un Bearer inválido en el login no lo bloquea")
     void loginIgnoresInvalidBearer() throws Exception {
-        mockMvc.perform(login(body("laura.perez@icesi.edu.co", "password123"))
+        mockMvc.perform(login(body("laura.perez@example.com", "password123"))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer basura"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
@@ -163,7 +163,7 @@ class AuthRestControllerIntegrationTest {
     @DisplayName("CA-11: token válido hacia una ruta protegida inexistente responde 404 y no 401")
     @Transactional
     void validTokenReachesDispatcher() throws Exception {
-        String token = jwtService.generateToken(seeded("laura.perez@icesi.edu.co"));
+        String token = jwtService.generateToken(seeded("laura.perez@example.com"));
 
         mockMvc.perform(get("/rest/no-existe").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
@@ -173,7 +173,7 @@ class AuthRestControllerIntegrationTest {
     @DisplayName("CA-19: token válido hacia /rest/public/** no se rechaza por seguridad")
     @Transactional
     void validTokenOnPublicPath() throws Exception {
-        String token = jwtService.generateToken(seeded("laura.perez@icesi.edu.co"));
+        String token = jwtService.generateToken(seeded("laura.perez@example.com"));
 
         mockMvc.perform(get("/rest/public/no-existe").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
@@ -195,7 +195,7 @@ class AuthRestControllerIntegrationTest {
     @DisplayName("CA-15: firma alterada, otra clave o texto basura responden 401 sin cuerpo")
     @Transactional
     void invalidTokensAreRejected() throws Exception {
-        SecurityUser laura = seeded("laura.perez@icesi.edu.co");
+        SecurityUser laura = seeded("laura.perez@example.com");
         String valid = jwtService.generateToken(laura);
         String tampered = valid.substring(0, valid.length() - 3) + (valid.endsWith("AAA") ? "BBB" : "AAA");
 
@@ -212,7 +212,7 @@ class AuthRestControllerIntegrationTest {
     @DisplayName("CA-16: un token vencido responde 401")
     @Transactional
     void expiredTokenIsRejected() throws Exception {
-        String token = TestTokens.expired(secret, seeded("laura.perez@icesi.edu.co"));
+        String token = TestTokens.expired(secret, seeded("laura.perez@example.com"));
 
         mockMvc.perform(get("/rest/no-existe").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isUnauthorized());
@@ -223,7 +223,7 @@ class AuthRestControllerIntegrationTest {
     @Transactional
     void tokenOfDeactivatedAccountIsRejected() throws Exception {
         AccessAccount account = accountRepository.saveAndFlush(AccessAccount.builder()
-                .email("temporal.jwt@icesi.edu.co")
+                .email("temporal.jwt@example.com")
                 .passwordHash("$2a$12$hash")
                 .fullName("Temporal Jwt")
                 .status('A')
@@ -245,7 +245,7 @@ class AuthRestControllerIntegrationTest {
     @Test
     @DisplayName("CA-18: un token firmado correctamente de una cuenta inexistente responde 401")
     void tokenOfUnknownAccountIsRejected() throws Exception {
-        String token = TestTokens.forEmail(secret, "fantasma@icesi.edu.co");
+        String token = TestTokens.forEmail(secret, "fantasma@example.com");
 
         mockMvc.perform(get("/rest/no-existe").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isUnauthorized());

@@ -109,7 +109,7 @@ class MvcExceptionHandlerTest {
     @Test
     @DisplayName("Referer con URI opaca (sin ruta ni host, como mailto:) redirige a la página por defecto")
     void opaqueUriReferer() {
-        assertEquals(DEFAULT_REDIRECT, redirectFor("mailto:alguien@icesi.edu.co"));
+        assertEquals(DEFAULT_REDIRECT, redirectFor("mailto:alguien@example.com"));
     }
 
     @Test

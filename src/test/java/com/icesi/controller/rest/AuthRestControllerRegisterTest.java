@@ -43,7 +43,7 @@ class AuthRestControllerRegisterTest {
     private BusinessClock businessClock;
 
     private static String uniqueEmail() {
-        return "registro." + UUID.randomUUID().toString().substring(0, 8) + "@u.icesi.edu.co";
+        return "registro." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
     }
 
     private static String json(String email, String fullName, String password, String confirm,
@@ -156,10 +156,10 @@ class AuthRestControllerRegisterTest {
     void duplicateEmail() throws Exception {
         long before = accountRepository.count();
 
-        mockMvc.perform(register(valid("LAURA.PEREZ@icesi.edu.co")))
+        mockMvc.perform(register(valid("LAURA.PEREZ@example.com")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("ya se encuentra registrado")));
-        mockMvc.perform(register(valid("laura.perez@icesi.edu.co")))
+        mockMvc.perform(register(valid("laura.perez@example.com")))
                 .andExpect(status().isConflict());
 
         assertEquals(before, accountRepository.count());
@@ -230,7 +230,7 @@ class AuthRestControllerRegisterTest {
     void emailIsNormalized() throws Exception {
         String raw = uniqueEmail();
 
-        mockMvc.perform(register(valid("  " + raw.toUpperCase().replace("@U.ICESI.EDU.CO", "@u.icesi.edu.co") + " ")))
+        mockMvc.perform(register(valid("  " + raw.toUpperCase().replace("@EXAMPLE.COM", "@example.com") + " ")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(raw));
         assertTrue(accountRepository.existsByEmail(raw));

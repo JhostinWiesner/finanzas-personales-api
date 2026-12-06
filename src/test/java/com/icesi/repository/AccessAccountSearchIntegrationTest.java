@@ -61,25 +61,25 @@ class AccessAccountSearchIntegrationTest {
         List<String> byName = emails(service.search("LAURA", null, null, FIRST_PAGE));
         List<String> byEmail = emails(service.search("Mateo.Rios@", null, null, FIRST_PAGE));
 
-        assertEquals(List.of("laura.perez@icesi.edu.co"), byName);
-        assertEquals(List.of("mateo.rios@icesi.edu.co"), byEmail);
+        assertEquals(List.of("laura.perez@example.com"), byName);
+        assertEquals(List.of("mateo.rios@example.com"), byEmail);
     }
 
     @Test
     @DisplayName("CA-08: los espacios en los extremos del texto no cuentan")
     void surroundingSpacesAreIgnored() {
-        assertEquals(List.of("laura.perez@icesi.edu.co"), emails(service.search("   laura  ", null, null, FIRST_PAGE)));
+        assertEquals(List.of("laura.perez@example.com"), emails(service.search("   laura  ", null, null, FIRST_PAGE)));
     }
 
     @Test
     @DisplayName("CA-35: % y _ se buscan como caracteres literales")
     void wildcardsAreLiteral() {
-        save("lit.guion@icesi.edu.co", "Ana_Literal", 'A');
-        save("lit.porcentaje@icesi.edu.co", "Ana 100% Literal", 'A');
-        save("lit.otra@icesi.edu.co", "AnaXLiteral", 'A');
+        save("lit.guion@example.com", "Ana_Literal", 'A');
+        save("lit.porcentaje@example.com", "Ana 100% Literal", 'A');
+        save("lit.otra@example.com", "AnaXLiteral", 'A');
 
-        assertEquals(List.of("lit.guion@icesi.edu.co"), emails(service.search("a_l", null, null, FIRST_PAGE)));
-        assertEquals(List.of("lit.porcentaje@icesi.edu.co"), emails(service.search("%", null, null, FIRST_PAGE)));
+        assertEquals(List.of("lit.guion@example.com"), emails(service.search("a_l", null, null, FIRST_PAGE)));
+        assertEquals(List.of("lit.porcentaje@example.com"), emails(service.search("%", null, null, FIRST_PAGE)));
         assertTrue(service.search("_", null, null, FIRST_PAGE).getContent().stream()
                 .allMatch(a -> a.getFullName().contains("_") || a.getEmail().contains("_")));
     }
@@ -90,9 +90,9 @@ class AccessAccountSearchIntegrationTest {
         List<String> admins = emails(service.search(null, "ADMIN", null, FIRST_PAGE));
         Page<AccessAccount> users = service.search(null, "USER", null, FIRST_PAGE);
 
-        assertEquals(List.of("admin.sistema@icesi.edu.co"), admins);
-        assertTrue(emails(users).contains("laura.perez@icesi.edu.co"));
-        assertFalse(emails(users).contains("admin.sistema@icesi.edu.co"));
+        assertEquals(List.of("admin@example.com"), admins);
+        assertTrue(emails(users).contains("laura.perez@example.com"));
+        assertFalse(emails(users).contains("admin@example.com"));
     }
 
     @Test
@@ -101,21 +101,21 @@ class AccessAccountSearchIntegrationTest {
         Page<AccessAccount> inactive = service.search(null, null, "I", FIRST_PAGE);
         Page<AccessAccount> active = service.search(null, null, "a", FIRST_PAGE);
 
-        assertTrue(emails(inactive).contains("camilo.inactivo@icesi.edu.co"));
+        assertTrue(emails(inactive).contains("camilo.inactivo@example.com"));
         assertTrue(inactive.getContent().stream().allMatch(a -> a.getStatus() == 'I'));
-        assertFalse(emails(active).contains("camilo.inactivo@icesi.edu.co"));
+        assertFalse(emails(active).contains("camilo.inactivo@example.com"));
         assertTrue(active.getContent().stream().allMatch(a -> a.getStatus() == 'A'));
     }
 
     @Test
     @DisplayName("CA-09: texto, rol y estado combinados dan la intersección")
     void combinedFilters() {
-        save("comb.activo@icesi.edu.co", "Combinada Activa", 'A');
-        save("comb.inactivo@icesi.edu.co", "Combinada Inactiva", 'I');
+        save("comb.activo@example.com", "Combinada Activa", 'A');
+        save("comb.inactivo@example.com", "Combinada Inactiva", 'I');
 
-        assertEquals(List.of("comb.inactivo@icesi.edu.co"),
+        assertEquals(List.of("comb.inactivo@example.com"),
                 emails(service.search("combinada", "USER", "I", FIRST_PAGE)));
-        assertEquals(List.of("comb.activo@icesi.edu.co", "comb.inactivo@icesi.edu.co"),
+        assertEquals(List.of("comb.activo@example.com", "comb.inactivo@example.com"),
                 emails(service.search("combinada", "USER", null, FIRST_PAGE)));
         assertTrue(service.search("combinada", "ADMIN", null, FIRST_PAGE).isEmpty());
     }
@@ -133,7 +133,7 @@ class AccessAccountSearchIntegrationTest {
     @DisplayName("CA-10 / CA-36: 12 cuentas en dos páginas de 10, ordenadas por nombre, con el total correcto")
     void paginationAndOrder() {
         for (int i = 12; i >= 1; i--) {
-            save(String.format("pag.%02d@icesi.edu.co", i), String.format("Paginada %02d", i), 'A');
+            save(String.format("pag.%02d@example.com", i), String.format("Paginada %02d", i), 'A');
         }
 
         Page<AccessAccount> first = service.search("paginada", null, null, PageRequest.of(0, 10));

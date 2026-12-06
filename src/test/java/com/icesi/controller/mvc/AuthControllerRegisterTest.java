@@ -47,7 +47,7 @@ class AuthControllerRegisterTest {
     void duplicateEmailRedirectsBackToForm() throws Exception {
         long before = accountRepository.count();
 
-        mockMvc.perform(register("laura.perez@icesi.edu.co", "Clave12345", "Clave12345"))
+        mockMvc.perform(register("laura.perez@example.com", "Clave12345", "Clave12345"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(REGISTER))
                 .andExpect(flash().attributeExists("form"))
@@ -103,7 +103,7 @@ class AuthControllerRegisterTest {
     @Test
     @DisplayName("CA-42: contraseñas distintas siguen volviendo al formulario con su mensaje")
     void passwordMismatchRedirectsBackToForm() throws Exception {
-        mockMvc.perform(register("mvc.mismatch@u.icesi.edu.co", "Clave12345", "Otra12345"))
+        mockMvc.perform(register("mvc.mismatch@example.com", "Clave12345", "Otra12345"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(REGISTER))
                 .andExpect(flash().attribute("errorMessage", "Las contraseñas no coinciden."));
@@ -113,7 +113,7 @@ class AuthControllerRegisterTest {
     @Transactional
     @DisplayName("CA-42: un registro válido sigue enviando a /mvc/auth/login con el mensaje de éxito")
     void validRegistrationRedirectsToLogin() throws Exception {
-        mockMvc.perform(register("mvc.nuevo@u.icesi.edu.co", "Clave12345", "Clave12345"))
+        mockMvc.perform(register("mvc.nuevo@example.com", "Clave12345", "Clave12345"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/mvc/auth/login"))
                 .andExpect(flash().attribute("successMessage", "Cuenta creada. Ya puedes iniciar sesión."));

@@ -21,7 +21,7 @@
 - [x] T08 — Bloqueo de las finanzas sin moneda
 - [x] T09 — Swagger: 409 de moneda pendiente y textos
 - [x] T10 — Textos visibles del MVC
-- [ ] T11 — Datos de demo relativos a hoy
+- [x] T11 — Datos de demo relativos a hoy
 - [ ] T12 — Colección de Postman
 - [ ] T13 — README y memoria
 - [ ] T14 — Verificación final

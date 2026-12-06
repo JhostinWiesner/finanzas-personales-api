@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EmailPolicyTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"ana@gmail.com", "ana.diaz+x@empresa.com.co", "  ANA@Example.ORG  ", "estudiante@u.icesi.edu.co"})
+    @ValueSource(strings = {"ana@gmail.com", "ana.diaz+x@empresa.com.co", "  ANA@Example.ORG  ", "estudiante@example.com"})
     @DisplayName("CA-01 / RN-01: acepta un correo con formato válido de cualquier dominio")
     void acceptsAnyDomain(String email) {
         assertDoesNotThrow(() -> EmailPolicy.requireValid(email));

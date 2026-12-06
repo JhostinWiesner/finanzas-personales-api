@@ -16,7 +16,7 @@ class PlanContributionRepositoryTest {
     @Autowired EntityManager em;
     @Test @DisplayName("CA-20/23: suma A, excluye R y conserva dinero de retirados y planes cerrados")
     void aggregatesAndPrivateHistory() {
-        var owner=AccessAccount.builder().email("owner@icesi.edu.co").passwordHash("hash").fullName("Owner").status('A').registrationDate(LocalDate.now()).build(); em.persist(owner);
+        var owner=AccessAccount.builder().email("owner@example.com").passwordHash("hash").fullName("Owner").status('A').registrationDate(LocalDate.now()).build(); em.persist(owner);
         var type=FinancialAccountType.builder().name("Banco").build(); em.persist(type);
         var account=FinancialAccount.builder().accessAccount(owner).financialAccountType(type).name("Cuenta").initialBalance(BigDecimal.ZERO).status('A').build(); em.persist(account);
         var plan=SavingsPlan.builder().owner(owner).name("Meta").targetAmount(new BigDecimal("100000")).targetDate(LocalDate.now()).shared('S').status('C').build(); em.persist(plan);

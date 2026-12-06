@@ -41,7 +41,7 @@ class JwtServiceTest {
     void tokenContainsExpectedClaims() {
         Claims claims = parse(service.generateToken(user));
 
-        assertEquals("laura.perez@icesi.edu.co", claims.getSubject());
+        assertEquals("laura.perez@example.com", claims.getSubject());
         assertEquals(2L, claims.get("accountId", Long.class));
         assertEquals("Laura Pérez", claims.get("name", String.class));
         @SuppressWarnings("unchecked")
@@ -78,7 +78,7 @@ class JwtServiceTest {
     @Test
     @DisplayName("CA-12: extractUsername de un token válido devuelve el correo")
     void extractUsernameOfValidToken() {
-        assertEquals("laura.perez@icesi.edu.co", service.extractUsername(service.generateToken(user)));
+        assertEquals("laura.perez@example.com", service.extractUsername(service.generateToken(user)));
     }
 
     @Test

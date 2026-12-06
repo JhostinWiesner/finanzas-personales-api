@@ -42,21 +42,21 @@ class AuthServiceImplTest {
     @DisplayName("CA-01 / RN-01: credenciales correctas de una cuenta activa devuelven el token")
     void loginSuccess() {
         SecurityUser user = TestAccounts.securityUserOf(TestAccounts.activeUser());
-        when(userDetailsService.loadUserByUsername("laura.perez@icesi.edu.co")).thenReturn(user);
+        when(userDetailsService.loadUserByUsername("laura.perez@example.com")).thenReturn(user);
         when(passwordEncoder.matches("password123", user.getPassword())).thenReturn(true);
         when(jwtService.generateToken(user)).thenReturn("token-abc");
 
-        assertEquals("token-abc", service.login("laura.perez@icesi.edu.co", "password123"));
+        assertEquals("token-abc", service.login("laura.perez@example.com", "password123"));
     }
 
     @Test
     @DisplayName("CA-05 / RN-02: un correo inexistente responde Credenciales inválidas.")
     void loginUnknownEmail() {
-        when(userDetailsService.loadUserByUsername("nadie@icesi.edu.co"))
+        when(userDetailsService.loadUserByUsername("nadie@example.com"))
                 .thenThrow(new UsernameNotFoundException("no existe"));
 
         BadCredentialsException ex = assertThrows(BadCredentialsException.class,
-                () -> service.login("nadie@icesi.edu.co", "password123"));
+                () -> service.login("nadie@example.com", "password123"));
 
         assertEquals("Credenciales inválidas.", ex.getMessage());
         verify(jwtService, never()).generateToken(any());
@@ -66,11 +66,11 @@ class AuthServiceImplTest {
     @DisplayName("CA-04 / RN-02: una contraseña incorrecta responde Credenciales inválidas.")
     void loginWrongPassword() {
         SecurityUser user = TestAccounts.securityUserOf(TestAccounts.activeUser());
-        when(userDetailsService.loadUserByUsername("laura.perez@icesi.edu.co")).thenReturn(user);
+        when(userDetailsService.loadUserByUsername("laura.perez@example.com")).thenReturn(user);
         when(passwordEncoder.matches("mala", user.getPassword())).thenReturn(false);
 
         BadCredentialsException ex = assertThrows(BadCredentialsException.class,
-                () -> service.login("laura.perez@icesi.edu.co", "mala"));
+                () -> service.login("laura.perez@example.com", "mala"));
 
         assertEquals("Credenciales inválidas.", ex.getMessage());
         verify(jwtService, never()).generateToken(any());
@@ -80,11 +80,11 @@ class AuthServiceImplTest {
     @DisplayName("CA-06 / RN-01 / RN-02: una cuenta inactiva con contraseña correcta no recibe token")
     void loginInactiveAccount() {
         SecurityUser user = TestAccounts.securityUserOf(TestAccounts.inactiveUser());
-        when(userDetailsService.loadUserByUsername("camilo.inactivo@icesi.edu.co")).thenReturn(user);
+        when(userDetailsService.loadUserByUsername("camilo.inactivo@example.com")).thenReturn(user);
         when(passwordEncoder.matches("password123", user.getPassword())).thenReturn(true);
 
         BadCredentialsException ex = assertThrows(BadCredentialsException.class,
-                () -> service.login("camilo.inactivo@icesi.edu.co", "password123"));
+                () -> service.login("camilo.inactivo@example.com", "password123"));
 
         assertEquals("Credenciales inválidas.", ex.getMessage());
         verify(jwtService, never()).generateToken(any());
@@ -94,10 +94,10 @@ class AuthServiceImplTest {
     @DisplayName("CA-03 / RN-10: el correo se entrega tal cual a CustomUserDetailsService, que lo normaliza")
     void loginDelegatesEmailNormalization() {
         SecurityUser user = TestAccounts.securityUserOf(TestAccounts.activeUser());
-        when(userDetailsService.loadUserByUsername("  LAURA.PEREZ@icesi.edu.co ")).thenReturn(user);
+        when(userDetailsService.loadUserByUsername("  LAURA.PEREZ@example.com ")).thenReturn(user);
         when(passwordEncoder.matches("password123", user.getPassword())).thenReturn(true);
         when(jwtService.generateToken(user)).thenReturn("token-abc");
 
-        assertEquals("token-abc", service.login("  LAURA.PEREZ@icesi.edu.co ", "password123"));
+        assertEquals("token-abc", service.login("  LAURA.PEREZ@example.com ", "password123"));
     }
 }

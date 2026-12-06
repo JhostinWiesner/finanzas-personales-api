@@ -31,7 +31,7 @@ class SecurityUserTest {
         Role user = Role.builder().id(2L).name("USER").permissions(Set.of(financeRead, userRead)).build();
         return AccessAccount.builder()
                 .id(1L)
-                .email("admin.sistema@icesi.edu.co")
+                .email("admin@example.com")
                 .passwordHash("hash")
                 .fullName("Carlos Gomez")
                 .status(status)
@@ -75,6 +75,6 @@ class SecurityUserTest {
     @Test
     @DisplayName("getUsername() es el email de la cuenta")
     void usernameIsEmail() {
-        assertEquals("admin.sistema@icesi.edu.co", new SecurityUser(account('A')).getUsername());
+        assertEquals("admin@example.com", new SecurityUser(account('A')).getUsername());
     }
 }

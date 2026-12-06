@@ -54,7 +54,7 @@ class ProfileRestControllerTest {
     // ---------- Fixtures ----------
 
     private AccessAccount newUser() {
-        String email = "perfil." + UUID.randomUUID().toString().substring(0, 8) + "@u.icesi.edu.co";
+        String email = "perfil." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
         return accountService.registerStudentOrStaff(
                 AccessAccount.builder().email(email).fullName("Persona Perfil").build(), PASSWORD, "COP");
     }
@@ -110,14 +110,14 @@ class ProfileRestControllerTest {
     @Test
     @DisplayName("CA-17 / CA-18 / CA-19 / CA-20: laura.perez consulta su propio perfil, sin contraseña ni hash")
     void getOwnProfile() throws Exception {
-        AccessAccount laura = seeded("laura.perez@icesi.edu.co");
+        AccessAccount laura = seeded("laura.perez@example.com");
 
         MvcResult result = mockMvc.perform(authed(get(ME), token(laura)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(laura.getId()))
-                .andExpect(jsonPath("$.email").value("laura.perez@icesi.edu.co"))
+                .andExpect(jsonPath("$.email").value("laura.perez@example.com"))
                 .andExpect(jsonPath("$.fullName").value("Laura Pérez"))
-                .andExpect(jsonPath("$.registrationDate").value("2026-02-01"))
+                .andExpect(jsonPath("$.registrationDate").value(laura.getRegistrationDate().toString()))
                 .andExpect(jsonPath("$.roles[0]").value("USER"))
                 .andExpect(jsonPath("$.academicProgramName").doesNotExist())
                 .andExpect(jsonPath("$.currencyCode").value("COP"))
@@ -131,7 +131,7 @@ class ProfileRestControllerTest {
     @Test
     @DisplayName("CA-47 / CA-18: la foto de la semilla es una URL https y se puede reenviar tal cual en PUT /rest/me")
     void seedPhotoRoundTrips() throws Exception {
-        AccessAccount laura = seeded("laura.perez@icesi.edu.co");
+        AccessAccount laura = seeded("laura.perez@example.com");
         String token = token(laura);
 
         MvcResult result = mockMvc.perform(authed(get(ME), token))
@@ -148,25 +148,25 @@ class ProfileRestControllerTest {
     @Test
     @DisplayName("CA-19: cada persona ve su propia cuenta según su token")
     void getProfileDependsOnlyOnToken() throws Exception {
-        AccessAccount laura = seeded("laura.perez@icesi.edu.co");
-        AccessAccount mateo = seeded("mateo.rios@icesi.edu.co");
+        AccessAccount laura = seeded("laura.perez@example.com");
+        AccessAccount mateo = seeded("mateo.rios@example.com");
 
         mockMvc.perform(authed(get(ME), token(mateo)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("mateo.rios@icesi.edu.co"))
+                .andExpect(jsonPath("$.email").value("mateo.rios@example.com"))
                 .andExpect(jsonPath("$.id").value(mateo.getId()));
         mockMvc.perform(authed(get(ME), token(laura)))
-                .andExpect(jsonPath("$.email").value("laura.perez@icesi.edu.co"));
+                .andExpect(jsonPath("$.email").value("laura.perez@example.com"));
     }
 
     @Test
     @DisplayName("CA-45 / RN-17: el ADMIN semilla sin preferencias recibe 200 con la moneda nula")
     void getProfileWithoutSettings() throws Exception {
-        AccessAccount admin = seeded("admin.sistema@icesi.edu.co");
+        AccessAccount admin = seeded("admin@example.com");
 
         mockMvc.perform(authed(get(ME), token(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("admin.sistema@icesi.edu.co"))
+                .andExpect(jsonPath("$.email").value("admin@example.com"))
                 .andExpect(jsonPath("$.roles[0]").value("ADMIN"))
                 .andExpect(jsonPath("$.academicProgramId").doesNotExist())
                 .andExpect(jsonPath("$.currencyCode").value(nullValue()));
@@ -227,11 +227,11 @@ class ProfileRestControllerTest {
         String token = token(user);
 
         mockMvc.perform(putJson(ME, token,
-                        "{\"fullName\":\"Ana\",\"photo\":null,\"email\":\"otro.correo@u.icesi.edu.co\"}"))
+                        "{\"fullName\":\"Ana\",\"photo\":null,\"email\":\"otro.correo@example.com\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(originalEmail));
 
-        assertFalse(accountRepository.existsByEmail("otro.correo@u.icesi.edu.co"));
+        assertFalse(accountRepository.existsByEmail("otro.correo@example.com"));
         mockMvc.perform(authed(get(ME), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(originalEmail));
@@ -366,7 +366,7 @@ class ProfileRestControllerTest {
     @Test
     @DisplayName("CA-26: el ADMIN sin rol USER recibe 400 y no se crea ninguna fila de preferencias")
     void adminWithoutUserRoleCannotUpdateSettings() throws Exception {
-        AccessAccount admin = seeded("admin.sistema@icesi.edu.co");
+        AccessAccount admin = seeded("admin@example.com");
 
         mockMvc.perform(putJson(ME + "/settings", token(admin), settingsBody("USD")))
                 .andExpect(status().isBadRequest())

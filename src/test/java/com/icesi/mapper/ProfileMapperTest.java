@@ -34,7 +34,7 @@ class ProfileMapperTest {
     private AccessAccount account(UserSettings settings, Role... roles) {
         AccessAccount account = AccessAccount.builder()
                 .id(7L)
-                .email("laura.perez@icesi.edu.co")
+                .email("laura.perez@example.com")
                 .passwordHash("$2a$12$hash-secreto")
                 .fullName("Laura Pérez")
                 .photo("https://example.com/laura.png")
@@ -67,7 +67,7 @@ class ProfileMapperTest {
                 Role.builder().id(2L).name("USER").build(), Role.builder().id(1L).name("ADMIN").build()));
 
         assertEquals(7L, dto.id());
-        assertEquals("laura.perez@icesi.edu.co", dto.email());
+        assertEquals("laura.perez@example.com", dto.email());
         assertEquals("Laura Pérez", dto.fullName());
         assertEquals("https://example.com/laura.png", dto.photo());
         assertEquals(LocalDate.of(2026, 2, 1), dto.registrationDate());
@@ -103,9 +103,9 @@ class ProfileMapperTest {
     @DisplayName("RN-04: dtoToEntity solo asigna correo y nombre; contraseña, estado, roles y fecha los resuelve el servicio")
     void dtoToEntityOnlyEmailAndName() {
         AccessAccount entity = mapper.dtoToEntity(new RegisterRequest(
-                "ana@u.icesi.edu.co", "Ana", "Clave12345", "Clave12345", "USD"));
+                "ana@example.com", "Ana", "Clave12345", "Clave12345", "USD"));
 
-        assertEquals("ana@u.icesi.edu.co", entity.getEmail());
+        assertEquals("ana@example.com", entity.getEmail());
         assertEquals("Ana", entity.getFullName());
         assertNull(entity.getId());
         assertNull(entity.getPasswordHash());
@@ -131,15 +131,15 @@ class ProfileMapperTest {
         String long151 = "a".repeat(151);
         assertEquals(Set.of("email", "fullName", "password", "currencyCode"),
                 fieldsWithErrors(new RegisterRequest(long151, long151, "A".repeat(73), "x", "COPX")));
-        assertTrue(fieldsWithErrors(new RegisterRequest("a@u.icesi.edu.co", "Ana", "A".repeat(72), "x", "COP")).isEmpty());
+        assertTrue(fieldsWithErrors(new RegisterRequest("a@example.com", "Ana", "A".repeat(72), "x", "COP")).isEmpty());
     }
 
     @Test
     @DisplayName("RN-06: passwordsMatch compara contraseña y confirmación")
     void passwordsMatch() {
-        assertTrue(new RegisterRequest("a@u.icesi.edu.co", "Ana", "Clave12345", "Clave12345", null).passwordsMatch());
-        assertFalse(new RegisterRequest("a@u.icesi.edu.co", "Ana", "Clave12345", "Otra12345", null).passwordsMatch());
-        assertFalse(new RegisterRequest("a@u.icesi.edu.co", "Ana", null, null, null).passwordsMatch());
+        assertTrue(new RegisterRequest("a@example.com", "Ana", "Clave12345", "Clave12345", null).passwordsMatch());
+        assertFalse(new RegisterRequest("a@example.com", "Ana", "Clave12345", "Otra12345", null).passwordsMatch());
+        assertFalse(new RegisterRequest("a@example.com", "Ana", null, null, null).passwordsMatch());
         assertTrue(new ChangePasswordRequest("Vieja12345", "Nueva12345", "Nueva12345").passwordsMatch());
         assertFalse(new ChangePasswordRequest("Vieja12345", "Nueva12345", "Distinta1").passwordsMatch());
         assertFalse(new ChangePasswordRequest("Vieja12345", null, null).passwordsMatch());

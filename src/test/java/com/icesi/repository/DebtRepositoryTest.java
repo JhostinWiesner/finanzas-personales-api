@@ -27,8 +27,8 @@ class DebtRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        owner = account("owner@icesi.edu.co");
-        other = account("other@icesi.edu.co");
+        owner = account("owner@example.com");
+        other = account("other@example.com");
         debt = Debt.builder().accessAccount(owner).counterparty("Librería").type('D')
                 .totalAmount(new BigDecimal("100000.00"))
                 .originDate(LocalDate.of(2026, 11, 1)).dueDate(LocalDate.of(2026, 12, 1))

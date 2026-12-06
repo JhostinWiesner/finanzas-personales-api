@@ -153,6 +153,6 @@ class PlanParticipantRestControllerTest extends SavingsRestFixture {
     @DisplayName("CA-27/28: invitaciones y miembros exigen SAVINGS_MANAGE en cada método")
     void security(String method, String suffix) throws Exception {
         assertSecurity(method, "/rest/savings-plans" + suffix,
-            "{\"inviteeEmail\":\"mateo@icesi.edu.co\",\"individualGoal\":100.00}");
+            "{\"inviteeEmail\":\"mateo@example.com\",\"individualGoal\":100.00}");
     }
 }

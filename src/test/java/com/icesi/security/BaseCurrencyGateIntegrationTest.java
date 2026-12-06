@@ -110,7 +110,7 @@ class BaseCurrencyGateIntegrationTest {
     @Test
     @DisplayName("RN-11: sin token responde 401 y sin permiso 403, antes de mirar la moneda")
     void authenticationAndPermissionsGoFirst() throws Exception {
-        String admin = token(accountRepository.findByEmail("admin.sistema@icesi.edu.co").orElseThrow());
+        String admin = token(accountRepository.findByEmail("admin@example.com").orElseThrow());
 
         mockMvc.perform(get("/rest/accounts")).andExpect(status().isUnauthorized());
         mockMvc.perform(authed(get("/rest/accounts"), admin)).andExpect(status().isForbidden());

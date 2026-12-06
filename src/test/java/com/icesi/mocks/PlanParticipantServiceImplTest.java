@@ -40,11 +40,11 @@ class PlanParticipantServiceImplTest {
     @DisplayName("CA-10: nueva invitación usa destinatario y estado invited")
     void invite() {
         lock();
-        when(accounts.findByEmail("guest@icesi.edu.co")).thenReturn(Optional.of(guest));
+        when(accounts.findByEmail("guest@example.com")).thenReturn(Optional.of(guest));
         when(members.findByPlanIdAndAccessAccountId(1L, 3L)).thenReturn(Optional.empty());
         when(members.save(any())).thenAnswer(i -> i.getArgument(0));
         var input = PlanParticipant.builder().individualGoal(BigDecimal.TEN).build();
-        assertSame(input, service.invite(2L, 1L, input, "guest@icesi.edu.co"));
+        assertSame(input, service.invite(2L, 1L, input, "guest@example.com"));
         assertEquals("invited", input.getStatus());
         assertSame(guest, input.getAccessAccount());
     }
@@ -52,13 +52,13 @@ class PlanParticipantServiceImplTest {
     @DisplayName("CA-11: reinvita misma fila y conserva aportes; duplicado 409")
     void reinvite() {
         lock();
-        when(accounts.findByEmail("guest@icesi.edu.co")).thenReturn(Optional.of(guest));
+        when(accounts.findByEmail("guest@example.com")).thenReturn(Optional.of(guest));
         when(members.findByPlanIdAndAccessAccountId(1L, 3L)).thenReturn(Optional.of(member));
         assertThrows(ConflictException.class,
-            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@example.com"));
         member.setStatus("withdrawn");
         when(members.save(member)).thenReturn(member);
-        assertSame(member, service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+        assertSame(member, service.invite(2L, 1L, new PlanParticipant(), "guest@example.com"));
         assertEquals("invited", member.getStatus());
         assertEquals(7L, member.getId());
     }
@@ -66,14 +66,14 @@ class PlanParticipantServiceImplTest {
     @DisplayName("CA-33 / CA-34: con otra moneda o sin ella no se invita ni se reactiva la membresía")
     void inviteWithIncompatibleCurrency() {
         lock();
-        when(accounts.findByEmail("guest@icesi.edu.co")).thenReturn(Optional.of(guest));
+        when(accounts.findByEmail("guest@example.com")).thenReturn(Optional.of(guest));
         member.setStatus("withdrawn");
         guest.getUserSettings().setCurrencyCode("USD");
         assertThrows(ConflictException.class,
-            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@example.com"));
         guest.setUserSettings(null);
         assertThrows(ConflictException.class,
-            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@example.com"));
         assertEquals("withdrawn", member.getStatus());
         verify(members, never()).save(any());
     }
@@ -118,11 +118,11 @@ class PlanParticipantServiceImplTest {
         lock();
         plan.setShared('N');
         assertThrows(ValidationException.class,
-            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@example.com"));
         plan.setShared('S');
         plan.setStatus('C');
         assertThrows(ValidationException.class,
-            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@example.com"));
     }
     @Test
     @DisplayName("CA-06/12: lectura exige accepted e invitaciones se filtran por actor")

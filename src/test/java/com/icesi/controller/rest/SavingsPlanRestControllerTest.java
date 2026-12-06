@@ -172,7 +172,7 @@ abstract class SavingsRestFixture {
     /** Cuenta guardada con la moneda indicada; {@code null} para una que todavía no la elige. */
     AccessAccount account(String currency) {
         var account = AccessAccount.builder()
-                .email(UUID.randomUUID() + "@icesi.edu.co")
+                .email(UUID.randomUUID() + "@example.com")
                 .fullName("Persona " + UUID.randomUUID())
                 .passwordHash("private-hash")
                 .registrationDate(today)

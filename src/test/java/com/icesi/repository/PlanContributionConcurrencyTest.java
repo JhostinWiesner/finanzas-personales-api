@@ -56,7 +56,7 @@ class PlanContributionConcurrencyTest {
         transaction = new TransactionTemplate(transactionManager);
         transaction.executeWithoutResult(status -> {
             var owner = accounts.save(AccessAccount.builder()
-                    .email(UUID.randomUUID() + "@icesi.edu.co")
+                    .email(UUID.randomUUID() + "@example.com")
                     .passwordHash("test-hash")
                     .fullName("Usuario concurrente")
                     .registrationDate(today())
@@ -234,7 +234,7 @@ class PlanContributionConcurrencyTest {
     @DisplayName("RF30: salida propia espera aporte en curso, lo conserva y bloquea nuevos aportes")
     void voluntaryWithdrawalSerializesContribution() throws Exception {
         Long[] actor = transaction.execute(status -> {
-            var person = accounts.save(AccessAccount.builder().email(UUID.randomUUID()+"@icesi.edu.co")
+            var person = accounts.save(AccessAccount.builder().email(UUID.randomUUID()+"@example.com")
                 .fullName("Participante").passwordHash("unused").status('A').registrationDate(today()).build());
             participants.save(PlanParticipant.builder().plan(plans.findById(planId).orElseThrow())
                 .accessAccount(person).status("accepted").build());

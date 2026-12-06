@@ -40,8 +40,8 @@ class BudgetRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.presupuesto@icesi.edu.co");
-        otherUser = persistUser("otro.presupuesto@icesi.edu.co");
+        owner = persistUser("dueno.presupuesto@example.com");
+        otherUser = persistUser("otro.presupuesto@example.com");
         food = persistCategory("Comida de prueba");
         transport = persistCategory("Transporte de prueba");
     }

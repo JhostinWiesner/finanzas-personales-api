@@ -33,7 +33,7 @@ class DebtSummaryRestControllerTest {
     LocalDate today = LocalDate.now(BusinessClock.ZONE);
 
     @BeforeEach void setup() {
-        owner = accounts.save(TestAccounts.withCurrency(AccessAccount.builder().email(UUID.randomUUID()+"@icesi.edu.co")
+        owner = accounts.save(TestAccounts.withCurrency(AccessAccount.builder().email(UUID.randomUUID()+"@example.com")
             .fullName("Resumen privado").passwordHash("unused").status('A').registrationDate(today).build(), "COP"));
         var role = roles.findByName("USER").orElseThrow();
         owner.getRoles().add(role);

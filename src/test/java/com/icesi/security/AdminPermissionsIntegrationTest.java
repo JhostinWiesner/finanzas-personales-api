@@ -62,8 +62,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Permisos del ADMIN: sin finanzas, con categorías globales y tipos de cuenta (CATALOG_ADMIN)")
 class AdminPermissionsIntegrationTest {
 
-    private static final String ADMIN_EMAIL = "admin.sistema@icesi.edu.co";
-    private static final String USER_EMAIL = "laura.perez@icesi.edu.co";
+    private static final String ADMIN_EMAIL = "admin@example.com";
+    private static final String USER_EMAIL = "laura.perez@example.com";
     private static final Set<String> FINANCE_AND_SAVINGS = Set.of("FINANCE_READ", "FINANCE_WRITE", "SAVINGS_MANAGE");
     private static final Pattern QUOTED = Pattern.compile("'([A-Z_]+)'");
 

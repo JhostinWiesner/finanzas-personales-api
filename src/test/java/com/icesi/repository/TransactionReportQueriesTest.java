@@ -49,8 +49,8 @@ class TransactionReportQueriesTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.reportes@icesi.edu.co");
-        AccessAccount otherUser = persistUser("otro.reportes@icesi.edu.co");
+        owner = persistUser("dueno.reportes@example.com");
+        AccessAccount otherUser = persistUser("otro.reportes@example.com");
         accountType = entityManager.persist(FinancialAccountType.builder().name("Tipo de prueba").build());
         account = persistAccount(owner, "Cuenta de prueba", 'A');
         otherUserAccount = persistAccount(otherUser, "Cuenta ajena", 'A');

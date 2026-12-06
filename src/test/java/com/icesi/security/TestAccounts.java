@@ -15,11 +15,11 @@ public final class TestAccounts {
     }
 
     public static AccessAccount activeUser() {
-        return account(2L, "laura.perez@icesi.edu.co", "Laura Pérez", 'A');
+        return account(2L, "laura.perez@example.com", "Laura Pérez", 'A');
     }
 
     public static AccessAccount inactiveUser() {
-        return account(4L, "camilo.inactivo@icesi.edu.co", "Camilo Inactivo", 'I');
+        return account(4L, "camilo.inactivo@example.com", "Camilo Inactivo", 'I');
     }
 
     public static SecurityUser securityUserOf(AccessAccount account) {

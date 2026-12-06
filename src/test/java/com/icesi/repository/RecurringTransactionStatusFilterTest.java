@@ -39,8 +39,8 @@ class RecurringTransactionStatusFilterTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.recurrentes@icesi.edu.co");
-        otherUser = persistUser("otro.recurrentes@icesi.edu.co");
+        owner = persistUser("dueno.recurrentes@example.com");
+        otherUser = persistUser("otro.recurrentes@example.com");
         FinancialAccountType type = entityManager.persist(FinancialAccountType.builder().name("Tipo de prueba").build());
         FinancialAccount ownAccount = persistAccount(owner, type, "Cuenta propia");
         FinancialAccount foreignAccount = persistAccount(otherUser, type, "Cuenta ajena");

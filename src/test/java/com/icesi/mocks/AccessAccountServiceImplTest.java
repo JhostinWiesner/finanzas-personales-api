@@ -83,7 +83,7 @@ class AccessAccountServiceImplTest {
 
         baseAccount = AccessAccount.builder()
                 .id(100L)
-                .email("juan.aponza@u.icesi.edu.co")
+                .email("juan.aponza@example.com")
                 .fullName("Juan Jose Aponza")
                 .status('A')
                 .registrationDate(clock.today())
@@ -99,11 +99,11 @@ class AccessAccountServiceImplTest {
         @DisplayName("Registro exitoso con valores completos")
         void testRegisterSuccess() {
             AccessAccount input = AccessAccount.builder()
-                    .email("estudiante@u.icesi.edu.co")
+                    .email("estudiante@example.com")
                     .fullName("Estudiante Icesi")
                     .build();
 
-            when(accessAccountRepository.existsByEmail("estudiante@u.icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("estudiante@example.com")).thenReturn(false);
             when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
                 AccessAccount a = invocation.getArgument(0);
@@ -131,10 +131,10 @@ class AccessAccountServiceImplTest {
         @DisplayName("CA-02 / CA-07: sin fecha de registro, a las 22:00 de Bogotá (UTC ya en D+1) se registra D")
         void testRegisterWithoutDateUsesBusinessToday() {
             AccessAccount input = AccessAccount.builder()
-                    .email("nueva@u.icesi.edu.co")
+                    .email("nueva@example.com")
                     .fullName("Cuenta Nueva")
                     .build();
-            when(accessAccountRepository.existsByEmail("nueva@u.icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("nueva@example.com")).thenReturn(false);
             when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
@@ -145,16 +145,16 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("Registro exitoso con dominio @icesi.edu.co, fecha predefinida y roles nulos")
+        @DisplayName("Registro exitoso con dominio @example.com, fecha predefinida y roles nulos")
         void testRegisterSuccessCustomCurrencyAndPredefinedDate() {
             AccessAccount input = AccessAccount.builder()
-                    .email("profesor@icesi.edu.co")
+                    .email("profesor@example.com")
                     .fullName("Profesor Icesi")
                     .registrationDate(LocalDate.of(2025, 2, 1))
                     .roles(null)
                     .build();
 
-            when(accessAccountRepository.existsByEmail("profesor@icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("profesor@example.com")).thenReturn(false);
             when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> {
                 AccessAccount a = invocation.getArgument(0);
@@ -224,10 +224,10 @@ class AccessAccountServiceImplTest {
         @DisplayName("RN-18 / CA-08: falla con ConflictException si el correo ya existe, sin guardar nada")
         void testRegisterEmailAlreadyExists() {
             AccessAccount input = AccessAccount.builder()
-                    .email("Existente@U.icesi.edu.co ")
+                    .email("Existente@Example.com ")
                     .fullName("Existente")
                     .build();
-            when(accessAccountRepository.existsByEmail("existente@u.icesi.edu.co")).thenReturn(true);
+            when(accessAccountRepository.existsByEmail("existente@example.com")).thenReturn(true);
 
             ConflictException ex = assertThrows(ConflictException.class,
                     () -> service.registerStudentOrStaff(input, "Password123!", "COP"));
@@ -239,8 +239,8 @@ class AccessAccountServiceImplTest {
         @Test
         @DisplayName("Falla si el nombre completo es nulo o vacío")
         void testRegisterEmptyFullName() {
-            AccessAccount input1 = AccessAccount.builder().email("test@u.icesi.edu.co").fullName(null).build();
-            AccessAccount input2 = AccessAccount.builder().email("test@u.icesi.edu.co").fullName("   ").build();
+            AccessAccount input1 = AccessAccount.builder().email("test@example.com").fullName(null).build();
+            AccessAccount input2 = AccessAccount.builder().email("test@example.com").fullName("   ").build();
 
             assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input1, "Password123!", "COP"));
             assertThrows(ValidationException.class, () -> service.registerStudentOrStaff(input2, "Password123!", "COP"));
@@ -250,10 +250,10 @@ class AccessAccountServiceImplTest {
         @DisplayName("Falla si el rol 'Usuario' no existe en el sistema")
         void testRegisterRoleNotFound() {
             AccessAccount input = AccessAccount.builder()
-                    .email("test@u.icesi.edu.co")
+                    .email("test@example.com")
                     .fullName("Juan Jose")
                     .build();
-            when(accessAccountRepository.existsByEmail("test@u.icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("test@example.com")).thenReturn(false);
             when(roleRepository.findByName("USER")).thenReturn(Optional.empty());
 
             assertThrows(EntityNotFoundException.class,
@@ -293,11 +293,11 @@ class AccessAccountServiceImplTest {
         @DisplayName("Creación exitosa de cuenta administrador sin UserSettings")
         void testCreateAdminSuccess() {
             AccessAccount input = AccessAccount.builder()
-                    .email("admin@icesi.edu.co")
+                    .email("admin@example.com")
                     .fullName("Admin General")
                     .build();
 
-            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("admin@example.com")).thenReturn(false);
             when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
@@ -318,10 +318,10 @@ class AccessAccountServiceImplTest {
         @DisplayName("CA-02 / CA-07: admin sin fecha de registro, a las 22:00 de Bogotá (UTC ya en D+1) se registra D")
         void testCreateAdminWithoutDateUsesBusinessToday() {
             AccessAccount input = AccessAccount.builder()
-                    .email("admin3@icesi.edu.co")
+                    .email("admin3@example.com")
                     .fullName("Admin Terciario")
                     .build();
-            when(accessAccountRepository.existsByEmail("admin3@icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("admin3@example.com")).thenReturn(false);
             when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
@@ -335,13 +335,13 @@ class AccessAccountServiceImplTest {
         @DisplayName("Creación exitosa de admin con fecha preestablecida y roles nulos")
         void testCreateAdminSuccessWithPreexistingDateAndNullRoles() {
             AccessAccount input = AccessAccount.builder()
-                    .email("admin2@icesi.edu.co")
+                    .email("admin2@example.com")
                     .fullName("Admin Secundario")
                     .registrationDate(LocalDate.of(2025, 1, 15))
                     .roles(null)
                     .build();
 
-            when(accessAccountRepository.existsByEmail("admin2@icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("admin2@example.com")).thenReturn(false);
             when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
             when(passwordEncoder.encode("Password123")).thenReturn("hash-bcrypt");
@@ -365,10 +365,10 @@ class AccessAccountServiceImplTest {
         @DisplayName("Falla si el correo del admin ya existe")
         void testCreateAdminEmailAlreadyExists() {
             AccessAccount input = AccessAccount.builder()
-                    .email("admin@icesi.edu.co")
+                    .email("admin@example.com")
                     .fullName("Admin")
                     .build();
-            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(true);
+            when(accessAccountRepository.existsByEmail("admin@example.com")).thenReturn(true);
 
             assertThrows(ValidationException.class, () -> service.createAdminAccount(input, "Admin123!"));
         }
@@ -376,9 +376,9 @@ class AccessAccountServiceImplTest {
         @Test
         @DisplayName("Falla si el nombre del admin es nulo o vacío")
         void testCreateAdminEmptyFullName() {
-            AccessAccount input1 = AccessAccount.builder().email("admin@icesi.edu.co").fullName(null).build();
-            AccessAccount input2 = AccessAccount.builder().email("admin@icesi.edu.co").fullName("   ").build();
-            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
+            AccessAccount input1 = AccessAccount.builder().email("admin@example.com").fullName(null).build();
+            AccessAccount input2 = AccessAccount.builder().email("admin@example.com").fullName("   ").build();
+            when(accessAccountRepository.existsByEmail("admin@example.com")).thenReturn(false);
 
             assertThrows(ValidationException.class, () -> service.createAdminAccount(input1, "Admin123!"));
             assertThrows(ValidationException.class, () -> service.createAdminAccount(input2, "Admin123!"));
@@ -388,10 +388,10 @@ class AccessAccountServiceImplTest {
         @DisplayName("Falla si el rol Administrador no existe")
         void testCreateAdminRoleNotFound() {
             AccessAccount input = AccessAccount.builder()
-                    .email("admin@icesi.edu.co")
+                    .email("admin@example.com")
                     .fullName("Admin")
                     .build();
-            when(accessAccountRepository.existsByEmail("admin@icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("admin@example.com")).thenReturn(false);
             when(roleRepository.findByName("ADMIN")).thenReturn(Optional.empty());
 
             assertThrows(EntityNotFoundException.class, () -> service.createAdminAccount(input, "Admin123!"));
@@ -409,7 +409,7 @@ class AccessAccountServiceImplTest {
 
             AccessAccount found = service.findById(100L);
             assertEquals(100L, found.getId());
-            assertEquals("juan.aponza@u.icesi.edu.co", found.getEmail());
+            assertEquals("juan.aponza@example.com", found.getEmail());
         }
 
         @Test
@@ -430,18 +430,18 @@ class AccessAccountServiceImplTest {
         @Test
         @DisplayName("findByEmail retorna cuenta con correo normalizado")
         void testFindByEmailSuccess() {
-            when(accessAccountRepository.findByEmail("juan.aponza@u.icesi.edu.co")).thenReturn(Optional.of(baseAccount));
+            when(accessAccountRepository.findByEmail("juan.aponza@example.com")).thenReturn(Optional.of(baseAccount));
 
-            AccessAccount found = service.findByEmail("  JUAN.APONZA@U.ICESI.EDU.CO  ");
-            assertEquals("juan.aponza@u.icesi.edu.co", found.getEmail());
+            AccessAccount found = service.findByEmail("  JUAN.APONZA@EXAMPLE.COM  ");
+            assertEquals("juan.aponza@example.com", found.getEmail());
         }
 
         @Test
         @DisplayName("findByEmail lanza EntityNotFoundException si no existe")
         void testFindByEmailNotFound() {
-            when(accessAccountRepository.findByEmail("noexiste@u.icesi.edu.co")).thenReturn(Optional.empty());
+            when(accessAccountRepository.findByEmail("noexiste@example.com")).thenReturn(Optional.empty());
 
-            assertThrows(EntityNotFoundException.class, () -> service.findByEmail("noexiste@u.icesi.edu.co"));
+            assertThrows(EntityNotFoundException.class, () -> service.findByEmail("noexiste@example.com"));
         }
 
         @Test
@@ -514,19 +514,19 @@ class AccessAccountServiceImplTest {
         @DisplayName("updateAccount actualiza nombre, foto y correo válido")
         void testUpdateAccountSuccess() {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
-            when(accessAccountRepository.existsByEmail("nuevo.correo@u.icesi.edu.co")).thenReturn(false);
+            when(accessAccountRepository.existsByEmail("nuevo.correo@example.com")).thenReturn(false);
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
             AccessAccount details = AccessAccount.builder()
                     .fullName("Juan Jose Aponza Actualizado")
-                    .email("nuevo.correo@u.icesi.edu.co")
+                    .email("nuevo.correo@example.com")
                     .photo("http://cdn.icesi.edu.co/foto.png")
                     .build();
 
             AccessAccount updated = service.updateAccount(100L, details);
 
             assertEquals("Juan Jose Aponza Actualizado", updated.getFullName());
-            assertEquals("nuevo.correo@u.icesi.edu.co", updated.getEmail());
+            assertEquals("nuevo.correo@example.com", updated.getEmail());
             assertEquals("http://cdn.icesi.edu.co/foto.png", updated.getPhoto());
         }
 
@@ -545,7 +545,7 @@ class AccessAccountServiceImplTest {
             AccessAccount updated = service.updateAccount(100L, details);
 
             assertEquals("Juan Jose Aponza", updated.getFullName());
-            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            assertEquals("juan.aponza@example.com", updated.getEmail());
         }
 
         @Test
@@ -555,13 +555,13 @@ class AccessAccountServiceImplTest {
             when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
 
             AccessAccount details = AccessAccount.builder()
-                    .email("juan.aponza@u.icesi.edu.co")
+                    .email("juan.aponza@example.com")
                     .fullName("Juan Actualizado")
                     .build();
 
             AccessAccount updated = service.updateAccount(100L, details);
 
-            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            assertEquals("juan.aponza@example.com", updated.getEmail());
             assertEquals("Juan Actualizado", updated.getFullName());
             verify(accessAccountRepository, never()).existsByEmail(any());
         }
@@ -581,7 +581,7 @@ class AccessAccountServiceImplTest {
             AccessAccount updated = service.updateAccount(100L, details);
 
             assertEquals("Juan Jose Aponza", updated.getFullName());
-            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            assertEquals("juan.aponza@example.com", updated.getEmail());
         }
 
         @Test
@@ -595,9 +595,9 @@ class AccessAccountServiceImplTest {
         @DisplayName("updateAccount lanza ValidationException si el nuevo correo ya existe")
         void testUpdateAccountEmailInUse() {
             when(accessAccountRepository.findById(100L)).thenReturn(Optional.of(baseAccount));
-            when(accessAccountRepository.existsByEmail("otro@u.icesi.edu.co")).thenReturn(true);
+            when(accessAccountRepository.existsByEmail("otro@example.com")).thenReturn(true);
 
-            AccessAccount details = AccessAccount.builder().email("otro@u.icesi.edu.co").build();
+            AccessAccount details = AccessAccount.builder().email("otro@example.com").build();
 
             ValidationException ex = assertThrows(ValidationException.class, () -> service.updateAccount(100L, details));
             assertTrue(ex.getMessage().contains("ya se encuentra en uso"));
@@ -613,7 +613,7 @@ class AccessAccountServiceImplTest {
 
             assertEquals("Juan Nuevo", updated.getFullName());
             assertEquals("https://cdn.icesi.edu.co/foto.png", updated.getPhoto());
-            assertEquals("juan.aponza@u.icesi.edu.co", updated.getEmail());
+            assertEquals("juan.aponza@example.com", updated.getEmail());
             verify(accessAccountRepository, never()).existsByEmail(any());
         }
 
