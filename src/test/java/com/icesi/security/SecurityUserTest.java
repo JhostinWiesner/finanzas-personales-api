@@ -13,6 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("SecurityUser: autoridades, estado y nombre de usuario")
@@ -50,6 +51,13 @@ class SecurityUserTest {
         assertEquals(Set.of("ROLE_ADMIN", "ROLE_USER", "USER_READ", "USER_WRITE", "CATALOG_ADMIN", "FINANCE_READ"),
                 Set.copyOf(authorities));
         assertEquals(6, authorities.size());
+    }
+
+    @Test
+    @DisplayName("CA-10 (personal-edition): getCurrencyCode() sale de las preferencias y es nulo sin ellas")
+    void currencyCodeComesFromSettings() {
+        assertEquals("USD", new SecurityUser(TestAccounts.withCurrency(account('A'), "USD")).getCurrencyCode());
+        assertNull(new SecurityUser(account('A')).getCurrencyCode());
     }
 
     @Test

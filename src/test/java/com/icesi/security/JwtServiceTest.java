@@ -53,6 +53,20 @@ class JwtServiceTest {
     }
 
     @Test
+    @DisplayName("CA-10 (personal-edition): el token trae el claim currency con la moneda base")
+    void tokenContainsCurrency() {
+        assertEquals("COP", parse(service.generateToken(user)).get("currency", String.class));
+    }
+
+    @Test
+    @DisplayName("CA-10 (personal-edition): sin moneda el token no trae el claim currency")
+    void tokenWithoutCurrency() {
+        SecurityUser pending = TestAccounts.securityUserOf(TestAccounts.userWithoutCurrency());
+
+        assertFalse(parse(service.generateToken(pending)).containsKey("currency"));
+    }
+
+    @Test
     @DisplayName("CA-02: exp − iat equivale a la vigencia configurada")
     void expirationMatchesConfiguredLifetime() {
         Claims claims = parse(service.generateToken(user));

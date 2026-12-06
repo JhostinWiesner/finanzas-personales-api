@@ -32,6 +32,13 @@ public final class TestAccounts {
         return account;
     }
 
+    /** Usuario activo que todavía no ha elegido su moneda base. */
+    public static AccessAccount userWithoutCurrency() {
+        AccessAccount account = activeUser();
+        account.setUserSettings(null);
+        return account;
+    }
+
     private static AccessAccount account(Long id, String email, String fullName, char status) {
         Role role = Role.builder()
                 .id(2L)
@@ -41,7 +48,7 @@ public final class TestAccounts {
                         Permission.builder().id(4L).name("FINANCE_WRITE").build(),
                         Permission.builder().id(5L).name("SAVINGS_MANAGE").build()))
                 .build();
-        return AccessAccount.builder()
+        return withCurrency(AccessAccount.builder()
                 .id(id)
                 .email(email)
                 .passwordHash("$2a$12$hash")
@@ -49,6 +56,6 @@ public final class TestAccounts {
                 .status(status)
                 .registrationDate(LocalDate.of(2026, 2, 1))
                 .roles(Set.of(role))
-                .build();
+                .build(), "COP");
     }
 }

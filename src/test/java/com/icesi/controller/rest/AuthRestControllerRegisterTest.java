@@ -96,9 +96,12 @@ class AuthRestControllerRegisterTest {
         AccessAccount saved = accountRepository.findByEmail(email).orElseThrow();
         assertEquals('A', saved.getStatus());
 
-        mockMvc.perform(login(email, PASSWORD))
+        String token = com.jayway.jsonpath.JsonPath.read(mockMvc.perform(login(email, PASSWORD))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String claims = new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(claims.contains("\"currency\":\"COP\""), claims);
     }
 
     @Test
