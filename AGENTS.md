@@ -108,7 +108,7 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `personal-edition` | [spec](.claude/specs/personal-edition.md) | [plan](.claude/plan/personal-edition.md) | [tareas](.claude/tasks/personal-edition.md) | Spec `Clarificada` (13 decisiones, 36 CA); plan `Aprobado`; T01–T05 de 14 verificadas (1963 pruebas en verde con `clean test`). Informe: [personal-edition-report](.claude/tasks/personal-edition-report.md). |
+| `personal-edition` | [spec](.claude/specs/personal-edition.md) | [plan](.claude/plan/personal-edition.md) | [tareas](.claude/tasks/personal-edition.md) | Spec `Clarificada` (13 decisiones, 36 CA); plan `Aprobado`; T01–T06 de 14 verificadas (1969 pruebas en verde con `clean test`). Informe: [personal-edition-report](.claude/tasks/personal-edition-report.md). |
 
 ### MVC — Jhostin
 

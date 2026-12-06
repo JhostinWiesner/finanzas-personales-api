@@ -90,7 +90,7 @@ public class PlanParticipantRestController {
             @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
             @ApiResponse(responseCode = "403", description = "Sin el permiso SAVINGS_MANAGE, o no es el propietario del plan"),
             @ApiResponse(responseCode = "404", description = "Plan o destinatario inexistente"),
-            @ApiResponse(responseCode = "409", description = "La persona ya está invitada o participa en el plan")
+            @ApiResponse(responseCode = "409", description = "La persona ya está invitada o participa en el plan, no ha elegido su moneda base o tiene una distinta a la del propietario")
     })
     @PostMapping("/{planId}/participants")
     @PreAuthorize("hasAuthority('SAVINGS_MANAGE')")

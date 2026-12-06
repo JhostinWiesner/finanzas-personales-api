@@ -6,6 +6,8 @@ import static org.mockito.Mockito.*;
 import com.icesi.exception.*;
 import com.icesi.model.*;
 import com.icesi.repository.*;
+import com.icesi.security.TestAccounts;
+import com.icesi.service.PlanCurrencyPolicy;
 import com.icesi.service.impl.PlanParticipantServiceImpl;
 import java.math.BigDecimal;
 import java.util.*;
@@ -20,9 +22,10 @@ class PlanParticipantServiceImplTest {
     @Mock ISavingsPlanRepository plans;
     @Mock IPlanParticipantRepository members;
     @Mock IAccessAccountRepository accounts;
+    @Spy PlanCurrencyPolicy currencyPolicy = new PlanCurrencyPolicy();
     @InjectMocks PlanParticipantServiceImpl service;
-    AccessAccount owner = AccessAccount.builder().id(2L).build(),
-                  guest = AccessAccount.builder().id(3L).build();
+    AccessAccount owner = TestAccounts.withCurrency(AccessAccount.builder().id(2L).build(), "COP"),
+                  guest = TestAccounts.withCurrency(AccessAccount.builder().id(3L).build(), "COP");
     SavingsPlan plan;
     PlanParticipant member;
     @BeforeEach
@@ -58,6 +61,21 @@ class PlanParticipantServiceImplTest {
         assertSame(member, service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
         assertEquals("invited", member.getStatus());
         assertEquals(7L, member.getId());
+    }
+    @Test
+    @DisplayName("CA-33 / CA-34: con otra moneda o sin ella no se invita ni se reactiva la membresía")
+    void inviteWithIncompatibleCurrency() {
+        lock();
+        when(accounts.findByEmail("guest@icesi.edu.co")).thenReturn(Optional.of(guest));
+        member.setStatus("withdrawn");
+        guest.getUserSettings().setCurrencyCode("USD");
+        assertThrows(ConflictException.class,
+            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+        guest.setUserSettings(null);
+        assertThrows(ConflictException.class,
+            () -> service.invite(2L, 1L, new PlanParticipant(), "guest@icesi.edu.co"));
+        assertEquals("withdrawn", member.getStatus());
+        verify(members, never()).save(any());
     }
     @Test
     @DisplayName("CA-12: solo actor acepta su invitación pendiente")

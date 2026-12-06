@@ -13,6 +13,7 @@ import com.icesi.util.BusinessClock;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import com.icesi.security.TestAccounts;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -166,13 +167,19 @@ abstract class SavingsRestFixture {
                 .build());
     }
     AccessAccount account() {
-        return accounts.save(AccessAccount.builder()
+        return account("COP");
+    }
+    /** Cuenta guardada con la moneda indicada; {@code null} para una que todavía no la elige. */
+    AccessAccount account(String currency) {
+        var account = AccessAccount.builder()
                 .email(UUID.randomUUID() + "@icesi.edu.co")
                 .fullName("Persona " + UUID.randomUUID())
                 .passwordHash("private-hash")
                 .registrationDate(today)
                 .status('A')
-                .build());
+                .build();
+        if (currency != null) TestAccounts.withCurrency(account, currency);
+        return accounts.save(account);
     }
     SecurityUser principal(AccessAccount account, String... permissions) {
         var role = Role.builder().id(1L).name("USER").build();

@@ -3,6 +3,7 @@ package com.icesi.security;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
+import com.icesi.model.UserSettings;
 
 import java.time.LocalDate;
 import java.util.Set;
@@ -23,6 +24,12 @@ public final class TestAccounts {
 
     public static SecurityUser securityUserOf(AccessAccount account) {
         return new SecurityUser(account);
+    }
+
+    /** Deja la cuenta con su moneda base, como queda tras registrarse. */
+    public static AccessAccount withCurrency(AccessAccount account, String currencyCode) {
+        account.setUserSettings(UserSettings.builder().accessAccount(account).currencyCode(currencyCode).build());
+        return account;
     }
 
     private static AccessAccount account(Long id, String email, String fullName, char status) {
