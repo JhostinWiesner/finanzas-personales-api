@@ -44,8 +44,8 @@ class TransactionBudgetQueriesTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.consumido@icesi.edu.co");
-        otherUser = persistUser("otro.consumido@icesi.edu.co");
+        owner = persistUser("dueno.consumido@example.com");
+        otherUser = persistUser("otro.consumido@example.com");
         accountType = entityManager.persist(FinancialAccountType.builder().name("Tipo consumido").build());
         ownerAccount = persistAccount(owner, "Cuenta uno");
         secondOwnerAccount = persistAccount(owner, "Cuenta dos");

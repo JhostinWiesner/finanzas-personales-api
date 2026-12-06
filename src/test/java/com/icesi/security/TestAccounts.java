@@ -3,6 +3,7 @@ package com.icesi.security;
 import com.icesi.model.AccessAccount;
 import com.icesi.model.Permission;
 import com.icesi.model.Role;
+import com.icesi.model.UserSettings;
 
 import java.time.LocalDate;
 import java.util.Set;
@@ -14,15 +15,28 @@ public final class TestAccounts {
     }
 
     public static AccessAccount activeUser() {
-        return account(2L, "laura.perez@icesi.edu.co", "Laura Pérez", 'A');
+        return account(2L, "laura.perez@example.com", "Laura Pérez", 'A');
     }
 
     public static AccessAccount inactiveUser() {
-        return account(4L, "camilo.inactivo@icesi.edu.co", "Camilo Inactivo", 'I');
+        return account(4L, "camilo.inactivo@example.com", "Camilo Inactivo", 'I');
     }
 
     public static SecurityUser securityUserOf(AccessAccount account) {
         return new SecurityUser(account);
+    }
+
+    /** Deja la cuenta con su moneda base, como queda tras registrarse. */
+    public static AccessAccount withCurrency(AccessAccount account, String currencyCode) {
+        account.setUserSettings(UserSettings.builder().accessAccount(account).currencyCode(currencyCode).build());
+        return account;
+    }
+
+    /** Usuario activo que todavía no ha elegido su moneda base. */
+    public static AccessAccount userWithoutCurrency() {
+        AccessAccount account = activeUser();
+        account.setUserSettings(null);
+        return account;
     }
 
     private static AccessAccount account(Long id, String email, String fullName, char status) {
@@ -34,7 +48,7 @@ public final class TestAccounts {
                         Permission.builder().id(4L).name("FINANCE_WRITE").build(),
                         Permission.builder().id(5L).name("SAVINGS_MANAGE").build()))
                 .build();
-        return AccessAccount.builder()
+        return withCurrency(AccessAccount.builder()
                 .id(id)
                 .email(email)
                 .passwordHash("$2a$12$hash")
@@ -42,6 +56,6 @@ public final class TestAccounts {
                 .status(status)
                 .registrationDate(LocalDate.of(2026, 2, 1))
                 .roles(Set.of(role))
-                .build();
+                .build(), "COP");
     }
 }

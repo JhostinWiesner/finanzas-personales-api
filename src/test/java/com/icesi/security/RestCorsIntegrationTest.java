@@ -127,7 +127,7 @@ class RestCorsIntegrationTest {
     void realRequestWithToken() throws Exception {
         mockMvc.perform(get("/rest/accounts")
                         .header(HttpHeaders.ORIGIN, ALLOWED)
-                        .header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@icesi.edu.co")))
+                        .header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(header().string(ACAO, ALLOWED))
@@ -146,11 +146,11 @@ class RestCorsIntegrationTest {
     @Test
     @DisplayName("CA-07: un 403 por falta de permiso también lleva Access-Control-Allow-Origin")
     void forbiddenResponseCarriesCorsHeaders() throws Exception {
-        mockMvc.perform(post("/rest/currencies")
+        mockMvc.perform(post("/rest/account-types")
                         .header(HttpHeaders.ORIGIN, ALLOWED)
-                        .header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@icesi.edu.co"))
+                        .header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@example.com"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\": \"qqa\", \"name\": \"Moneda de prueba\", \"symbol\": \"Q\"}"))
+                        .content("{\"name\": \"Tipo CORS qqa\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string(ACAO, ALLOWED));
     }
@@ -161,7 +161,7 @@ class RestCorsIntegrationTest {
         mockMvc.perform(post("/rest/public/auth/login")
                         .header(HttpHeaders.ORIGIN, ALLOWED)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\": \"admin.sistema@icesi.edu.co\", \"password\": \"password123\"}"))
+                        .content("{\"email\": \"admin@example.com\", \"password\": \"password123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(header().string(ACAO, ALLOWED));
@@ -171,11 +171,11 @@ class RestCorsIntegrationTest {
     @Transactional
     @DisplayName("CA-18 / RN-10: un 201 expone el header Location al origen permitido")
     void createdResponseExposesLocation() throws Exception {
-        mockMvc.perform(post("/rest/currencies")
+        mockMvc.perform(post("/rest/account-types")
                         .header(HttpHeaders.ORIGIN, ALLOWED)
-                        .header(HttpHeaders.AUTHORIZATION, bearer("admin.sistema@icesi.edu.co"))
+                        .header(HttpHeaders.AUTHORIZATION, bearer("admin@example.com"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\": \"qqb\", \"name\": \"Moneda de prueba\", \"symbol\": \"Q\"}"))
+                        .content("{\"name\": \"Tipo CORS qqb\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists(HttpHeaders.LOCATION))
                 .andExpect(header().string(ACAO, ALLOWED))
@@ -197,7 +197,7 @@ class RestCorsIntegrationTest {
     void realRequestFromNotAllowedOrigin() throws Exception {
         mockMvc.perform(get("/rest/accounts")
                         .header(HttpHeaders.ORIGIN, NOT_ALLOWED)
-                        .header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@icesi.edu.co")))
+                        .header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@example.com")))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(ACAO));
     }
@@ -205,7 +205,7 @@ class RestCorsIntegrationTest {
     @Test
     @DisplayName("CA-12: sin cabecera Origin (Postman, curl, Newman) la API funciona como antes y no agrega cabeceras CORS")
     void requestsWithoutOriginAreUnchanged() throws Exception {
-        mockMvc.perform(get("/rest/accounts").header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@icesi.edu.co")))
+        mockMvc.perform(get("/rest/accounts").header(HttpHeaders.AUTHORIZATION, bearer("laura.perez@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist(ACAO));
         mockMvc.perform(get("/rest/accounts"))

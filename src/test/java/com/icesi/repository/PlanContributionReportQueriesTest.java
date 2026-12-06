@@ -43,8 +43,8 @@ class PlanContributionReportQueriesTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.ahorro@icesi.edu.co");
-        AccessAccount otherUser = persistUser("otro.ahorro@icesi.edu.co");
+        owner = persistUser("dueno.ahorro@example.com");
+        AccessAccount otherUser = persistUser("otro.ahorro@example.com");
         FinancialAccountType accountType = entityManager.persist(
                 FinancialAccountType.builder().name("Tipo de prueba").build());
         ownerAccount = persistAccount(owner, accountType);

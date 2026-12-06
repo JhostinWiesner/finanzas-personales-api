@@ -44,8 +44,8 @@ class BudgetFindAllFiltersTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.filtros.presupuesto@icesi.edu.co");
-        otherUser = persistUser("otro.filtros.presupuesto@icesi.edu.co");
+        owner = persistUser("dueno.filtros.presupuesto@example.com");
+        otherUser = persistUser("otro.filtros.presupuesto@example.com");
         Category food = entityManager.persist(Category.builder().name("Alimentación de prueba").type('G').build());
         Category transport = entityManager.persist(Category.builder().name("Transporte de prueba").type('G').build());
 

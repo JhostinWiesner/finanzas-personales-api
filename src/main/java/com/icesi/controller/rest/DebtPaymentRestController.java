@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.request.DebtPaymentRequest;
 import com.icesi.dto.response.DebtPaymentResponse;
 import com.icesi.mapper.DebtPaymentMapper;
@@ -25,6 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Abonos de deudas", description = "Abonos registrados sobre una deuda de la persona autenticada")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/debts/{debtId}/payments")
 @RequiredArgsConstructor
 public class DebtPaymentRestController {

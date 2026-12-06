@@ -4,6 +4,7 @@ import com.icesi.exception.*;
 import com.icesi.model.*;
 import com.icesi.repository.*;
 import com.icesi.service.IPlanParticipantService;
+import com.icesi.service.PlanCurrencyPolicy;
 import com.icesi.util.IdPolicy;
 import java.math.BigDecimal;
 import java.util.*;
@@ -19,6 +20,7 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
     private final ISavingsPlanRepository plans;
     private final IPlanParticipantRepository members;
     private final IAccessAccountRepository accounts;
+    private final PlanCurrencyPolicy currencyPolicy;
     public List<PlanParticipant> findAll(Long actor, Long planId) {
         visible(actor, planId);
         return members.findByPlanId(planId);
@@ -47,6 +49,7 @@ public class PlanParticipantServiceImpl implements IPlanParticipantService {
         var recipient =
             accounts.findByEmail(email.trim())
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró el destinatario."));
+        currencyPolicy.requireCompatible(plan.getOwner(), recipient);
         var existing = members.findByPlanIdAndAccessAccountId(planId, recipient.getId());
         PlanParticipant result;
         if (existing.isPresent()) {

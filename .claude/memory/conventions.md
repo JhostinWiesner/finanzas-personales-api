@@ -8,7 +8,7 @@
 ## Código Java
 
 - Inyección por constructor con `@RequiredArgsConstructor` y campos `private final`. Nunca `@Autowired` en campos.
-- Servicios: interfaz `I<Entidad>Service` en `service` e implementación `<Entidad>ServiceImpl` en `service/impl`, anotada con `@Service`, `@RequiredArgsConstructor` y `@Transactional(readOnly = true)` a nivel de clase; los métodos que escriben llevan `@Transactional`. Patrón de referencia: `CurrencyServiceImpl`.
+- Servicios: interfaz `I<Entidad>Service` en `service` e implementación `<Entidad>ServiceImpl` en `service/impl`, anotada con `@Service`, `@RequiredArgsConstructor` y `@Transactional(readOnly = true)` a nivel de clase; los métodos que escriben llevan `@Transactional`. Patrón de referencia: `FinancialAccountTypeServiceImpl`.
 - Repositorios: `I<Entidad>Repository extends JpaRepository<Entidad, Id>`. Consultas derivadas cuando sean legibles; `@Query` JPQL para agregados y joins.
 - Los servicios trabajan con entidades, no con DTOs. Las relaciones llegan como ids y el servicio las resuelve y valida su pertenencia.
 - Cuenta propia, categoría visible e id positivo: no se copian en cada servicio. Se usan `OwnershipLookup.ownFinancialAccount(accessAccountId, id)` y `OwnershipLookup.visibleCategory(accessAccountId, id)` (404 con los mensajes de siempre) y `IdPolicy.requirePositive(id)` (400). Excepción documentada: `PlanContributionServiceImpl.account`. En las pruebas unitarias el servicio se construye a mano con `new OwnershipLookup(<repositorio de cuentas>, <repositorio de categorías>)`: `@InjectMocks` no inyecta el componente.
@@ -51,9 +51,9 @@ La API expone los mismos códigos que el modelo; cada spec los documenta (y Swag
 | Feature | Rutas base |
 |---------|-----------|
 | `auth-jwt` | `/rest/public/auth/login` |
-| `user-profile` | `/rest/public/auth/register`, `/rest/public/currencies`, `/rest/public/academic-programs`, `/rest/me`, `/rest/me/settings`, `/rest/me/password` |
+| `user-profile` | `/rest/public/auth/register`, `/rest/public/currencies`, `/rest/me`, `/rest/me/settings`, `/rest/me/password` |
 | `accounts-categories` | `/rest/account-types`, `/rest/accounts`, `/rest/accounts/{id}/balance`, `/rest/categories` |
-| `review-accounts` | `/rest/accounts/balance` (consolidado), `/rest/public/currencies/{code}`, `/rest/public/academic-programs/{id}` (lectura pública), `/rest/currencies`, `/rest/academic-programs` (escritura ADMIN) |
+| `review-accounts` | `/rest/accounts/balance` (consolidado). Sus rutas de catálogos (`/rest/public/currencies/{code}`, `/rest/public/academic-programs/{id}`, `/rest/currencies`, `/rest/academic-programs`) las elimina `personal-edition` |
 | `transactions` | `/rest/transactions`, `/rest/recurring-transactions`, `/rest/recurring-transactions/{id}/confirm` |
 | `budgets` | `/rest/budgets`, `/rest/budgets/{id}/execution`, `/rest/budgets/execution`, `/rest/budgets/suggestions`, `/rest/budgets/suggestions/confirm` |
 | `debts` | `/rest/debts`, `/rest/debts/{debtId}/payments` |
@@ -131,12 +131,14 @@ El rol `ADMIN` **no** tiene `FINANCE_READ`, `FINANCE_WRITE` ni `SAVINGS_MANAGE` 
 | `savings-plans` y sub-recursos | `SAVINGS_MANAGE` | `SAVINGS_MANAGE` |
 | `reports` | `FINANCE_READ` | — |
 | `accounts/balance` (saldo consolidado) | `FINANCE_READ` | — |
-| `currencies`, `academic-programs` (catálogos) | público en `/rest/public/**` | `hasRole('ADMIN')` en `/rest/currencies/**` y `/rest/academic-programs/**` |
+| `currencies` (lista calculada, sin tabla) | público en `/rest/public/currencies` | — |
 | `/rest/me/**` (perfil propio) | `isAuthenticated()` | `isAuthenticated()` |
 
 `/rest/me/**` es la excepción a «los permisos existentes»: opera solo sobre la cuenta del token, así que basta estar autenticado (lo mismo para USER y ADMIN).
 
 Las reglas de propietario (por ejemplo, solo el dueño del plan cierra el plan) van en el servicio, no en `@PreAuthorize`.
+
+**Moneda pendiente (`personal-edition`).** Una cuenta sin moneda base, tenga el rol que tenga, recibe `409` en cuentas, movimientos, recurrentes, presupuestos, deudas, planes de ahorro y reportes, después de las comprobaciones de `401` y `403`. `/rest/me/**`, categorías, tipos de cuenta y `/rest/public/**` no se bloquean. Un controlador financiero nuevo se anota con `@RequiresBaseCurrency` (lo exige `BaseCurrencyCoverageTest`); `OpenApiConfig` documenta ese `409` en Swagger, sin repetirlo en cada método. Puede elegir la moneda quien tenga el rol `USER` o alguno de `FINANCE_READ`, `FINANCE_WRITE` o `SAVINGS_MANAGE`.
 
 **Categorías globales (M2).** `categories` entra por `FINANCE_WRITE` o `CATALOG_ADMIN` y la distinción global/propia se aplica en el servicio, porque una cuenta puede tener los roles ADMIN y USER a la vez (el filtro JWT carga los roles de la base en cada petición). `POST /rest/categories` recibe `global` (por defecto `false`); `global: true` exige ADMIN y, si no lo es, el servicio lanza `AccessDeniedException` (403); una categoría propia (crear, editar o borrar) exige la autoridad `FINANCE_WRITE`, y si falta responde 403. El controlador calcula `admin` buscando `ROLE_ADMIN` y `financeWriter` buscando `FINANCE_WRITE` en las autoridades y los pasa al servicio. Un USER sobre una global recibe 403; una categoría propia de otro usuario es siempre 404, también para un ADMIN. Como la restricción única no cubre `NULL`, el nombre único entre globales se valida en el servicio (sin distinguir mayúsculas).
 
@@ -178,28 +180,28 @@ Cada controlador y cada método se anotan así:
 - **Parámetros internos:** `@AuthenticationPrincipal` lo ignora springdoc; si otro parámetro interno aparece en el descriptor, se oculta con `@Parameter(hidden = true)`.
 - **Verificación:** `OpenApiDocsIntegrationTest` (`src/test/java/com/icesi/config/`) tiene una tabla con las operaciones anotadas (verbo, ruta, si es protegida y el conjunto exacto de códigos). Quien anote un controlador agrega sus filas y ajusta los totales de `documentedOperationsAreAllThoseOfTheAnnotatedControllers` y la lista de etiquetas.
 
-Ejemplo (tomado de `CurrencyRestController`):
+Ejemplo (tomado de `AccountTypeRestController`):
 
 ```java
-@Tag(name = "Monedas", description = "Escritura del catálogo de monedas (solo ADMIN); la lectura es pública")
+@Tag(name = "Tipos de cuenta", description = "Catálogo de tipos de cuenta financiera; lectura con FINANCE_READ o CATALOG_ADMIN y escritura solo ADMIN")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
-@RequestMapping("/rest/currencies")
+@RequestMapping("/rest/account-types")
 @RequiredArgsConstructor
-public class CurrencyRestController {
+public class AccountTypeRestController {
     // ...
 
-    @Operation(summary = "Crear una moneda (solo ADMIN)")
+    @Operation(summary = "Crear un tipo de cuenta (solo ADMIN)")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Moneda creada; el código se guarda en mayúsculas", content = @Content(schema = @Schema(implementation = CurrencyResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Código que no son 3 letras A-Z, o nombre o símbolo vacíos o demasiado largos"),
+            @ApiResponse(responseCode = "201", description = "Tipo de cuenta creado", content = @Content(schema = @Schema(implementation = AccountTypeResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Nombre vacío o de más de 50 caracteres"),
             @ApiResponse(responseCode = "401", description = "Sin token, token inválido o vencido"),
             @ApiResponse(responseCode = "403", description = "No es ADMIN"),
-            @ApiResponse(responseCode = "409", description = "Ya existe una moneda con ese código")
+            @ApiResponse(responseCode = "409", description = "Ya existe un tipo con ese nombre (sin distinguir mayúsculas)")
     })
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<CurrencyResponse> create(@Valid @RequestBody CurrencyRequest request) {
+    public ResponseEntity<AccountTypeResponse> create(@Valid @RequestBody AccountTypeRequest request) {
         // ...
     }
 }
@@ -214,7 +216,7 @@ public class CurrencyRestController {
 
 ## Pruebas
 
-- Unitarias con JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`) en `src/test/java/com/icesi/mocks/<Entidad>ServiceImplTest.java`. Patrón de referencia: `CurrencyServiceImplTest`.
+- Unitarias con JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`) en `src/test/java/com/icesi/mocks/<Entidad>ServiceImplTest.java`. Patrón de referencia: `FinancialAccountTypeServiceImplTest`.
 - `@DisplayName` en español a nivel de clase y de método, citando la regla o el criterio cuando aplique: `"RN-03: rechaza un abono mayor al saldo pendiente"`.
 - Cada regla de negocio de la spec tiene como mínimo una prueba del caso válido y una del inválido, y cada método público del servicio tiene pruebas de su camino feliz y de sus excepciones (incluido el 404 por recurso ajeno).
 - Pruebas de repositorio para consultas propias (agregados, filtros, bloqueos) en `src/test/java/com/icesi/repository/`, sobre H2; y de mappers en `src/test/java/com/icesi/mapper/`.
@@ -235,9 +237,9 @@ Igual que `exercise-rest.postman_collection.json` del proyecto de ejemplo:
 - Los pasos que no son el caso probado se rotulan: `Preparar: ...` (crea datos para un caso), `Verificar: ...` (comprueba un efecto) y `Limpieza: ...` (borra lo creado).
 - Variables: los ids que crea una carpeta llevan el prefijo de su módulo si el nombre podría repetirse en otra (`accTransactionId` en cuentas, `transactionId` en movimientos). Los ids de `data.sql` son variables con prefijo `seed` (`seedUserAccountId`, `seedGlobalCategoryId`, `seedExpenseCategoryId`, `seedIncomeCategoryId`, `seedAccountTypeId`) o sufijo `OtroUsuario` (`accountIdOtroUsuario`, `recurringIdOtroUsuario`); no se escriben ids a mano en URLs ni bodies.
 - Cada request tiene un script post-response con al menos un `pm.test` del código HTTP y del cuerpo; los ids creados se guardan con `pm.collectionVariables.set`. Los recursos creados se eliminan al final de su carpeta. La colección completa debe pasar en el Collection Runner de principio a fin, sobre una base recién iniciada (`dev`).
-- Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario). Para «de otro usuario» se usa `tokenMateo` (usuario semilla `mateo.rios@icesi.edu.co`): el ADMIN no sirve, porque no tiene permisos de finanzas.
+- Casos de error mínimos por feature: 400 (validación), 401/403 (sin token), 403 (sin permiso), 404 (inexistente o de otro usuario). Para «de otro usuario» se usa `tokenMateo` (usuario semilla `mateo.rios@example.com`): el ADMIN no sirve, porque no tiene permisos de finanzas.
 - Trabajo en equipo: workspace compartido de Postman, una carpeta por responsable; nadie edita a mano el JSON exportado.
-- Excepción autorizada por Juan José el2026-11-09 para M5/M6: generar carpetas4/5 y su login auxiliar con `src/test/postman/generate-debts-savings.cjs`, preservando objetos de carpetas ajenas, y validar la colección completa con Newman. No equivale a exportación desde un workspace; registrar resultados y comandos en el informe.
+- Excepción autorizada por Juan José el 2026-11-09 para M5/M6: generar sus carpetas con un script y validar la colección completa con Newman (aquel generador ya no está en el repositorio). `personal-edition` modificó la colección con `src/test/postman/apply-personal-edition.cjs`, idempotente. Ninguna de las dos equivale a exportar desde un workspace; registrar resultados y comandos en el informe.
 
 ## Git
 

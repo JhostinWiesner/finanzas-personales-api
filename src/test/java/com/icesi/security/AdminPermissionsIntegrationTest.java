@@ -62,8 +62,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Permisos del ADMIN: sin finanzas, con categorías globales y tipos de cuenta (CATALOG_ADMIN)")
 class AdminPermissionsIntegrationTest {
 
-    private static final String ADMIN_EMAIL = "admin.sistema@icesi.edu.co";
-    private static final String USER_EMAIL = "laura.perez@icesi.edu.co";
+    private static final String ADMIN_EMAIL = "admin@example.com";
+    private static final String USER_EMAIL = "laura.perez@example.com";
     private static final Set<String> FINANCE_AND_SAVINGS = Set.of("FINANCE_READ", "FINANCE_WRITE", "SAVINGS_MANAGE");
     private static final Pattern QUOTED = Pattern.compile("'([A-Z_]+)'");
 
@@ -253,11 +253,15 @@ class AdminPermissionsIntegrationTest {
     }
 
     @Test
-    @DisplayName("CA-04: un ADMIN que además tiene el rol USER usa las cuentas como cualquier USER")
+    @DisplayName("CA-04 / CA-31: un ADMIN que además tiene el rol USER usa las cuentas tras elegir su moneda")
     void adminWithUserRoleKeepsFinance() throws Exception {
         AccessAccount admin = seeded(ADMIN_EMAIL);
         accountService.assignRole(admin.getId(), "USER");
 
+        mockMvc.perform(request(HttpMethod.GET, "/rest/accounts", token(admin), null))
+                .andExpect(status().isConflict());
+        mockMvc.perform(request(HttpMethod.PUT, "/rest/me/settings", token(admin), "{\"currencyCode\":\"COP\"}"))
+                .andExpect(status().isOk());
         mockMvc.perform(request(HttpMethod.GET, "/rest/accounts", token(admin), null))
                 .andExpect(status().isOk());
     }

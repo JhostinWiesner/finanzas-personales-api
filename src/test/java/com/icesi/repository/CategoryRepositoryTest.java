@@ -34,8 +34,8 @@ class CategoryRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        owner = persistUser("dueno.categorias@icesi.edu.co");
-        otherUser = persistUser("otro.categorias@icesi.edu.co");
+        owner = persistUser("dueno.categorias@example.com");
+        otherUser = persistUser("otro.categorias@example.com");
         global = persistCategory(null, "Zapatos global", 'G');
         own = persistCategory(owner, "Becas propia", 'I');
         foreign = persistCategory(otherUser, "Ajena", 'G');

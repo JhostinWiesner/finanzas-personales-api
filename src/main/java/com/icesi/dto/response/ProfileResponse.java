@@ -10,8 +10,6 @@ public record ProfileResponse(
         String photo,
         LocalDate registrationDate,
         List<String> roles,
-        Long academicProgramId,
-        String academicProgramName,
         String currencyCode,
         String currencyName,
         String currencySymbol

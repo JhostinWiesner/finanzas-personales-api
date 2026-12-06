@@ -801,7 +801,7 @@ class BudgetServiceImplTest {
     }
 
     private AccessAccount buildOwner() {
-        return AccessAccount.builder().id(USER_ID).email("laura.perez@icesi.edu.co").build();
+        return AccessAccount.builder().id(USER_ID).email("laura.perez@example.com").build();
     }
 
     private Category buildCategory(char type) {

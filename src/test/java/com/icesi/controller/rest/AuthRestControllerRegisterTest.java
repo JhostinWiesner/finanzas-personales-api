@@ -43,14 +43,14 @@ class AuthRestControllerRegisterTest {
     private BusinessClock businessClock;
 
     private static String uniqueEmail() {
-        return "registro." + UUID.randomUUID().toString().substring(0, 8) + "@u.icesi.edu.co";
+        return "registro." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
     }
 
     private static String json(String email, String fullName, String password, String confirm,
-                               String programId, String currency) {
+                               String currency) {
         return "{\"email\":" + quote(email) + ",\"fullName\":" + quote(fullName)
                 + ",\"password\":" + quote(password) + ",\"confirmPassword\":" + quote(confirm)
-                + ",\"academicProgramId\":" + programId + ",\"currencyCode\":" + quote(currency) + "}";
+                + ",\"currencyCode\":" + quote(currency) + "}";
     }
 
     private static String quote(String value) {
@@ -58,7 +58,7 @@ class AuthRestControllerRegisterTest {
     }
 
     private static String valid(String email) {
-        return json(email, "Ana Nueva", PASSWORD, PASSWORD, null, null);
+        return json(email, "Ana Nueva", PASSWORD, PASSWORD, "COP");
     }
 
     private MockHttpServletRequestBuilder register(String body) {
@@ -96,48 +96,59 @@ class AuthRestControllerRegisterTest {
         AccessAccount saved = accountRepository.findByEmail(email).orElseThrow();
         assertEquals('A', saved.getStatus());
 
-        mockMvc.perform(login(email, PASSWORD))
+        String token = com.jayway.jsonpath.JsonPath.read(mockMvc.perform(login(email, PASSWORD))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String claims = new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(claims.contains("\"currency\":\"COP\""), claims);
     }
 
     @Test
-    @DisplayName("CA-03 / RN-05: sin currencyCode la moneda es COP y sin programa queda vacío (CA-05)")
-    void defaultCurrencyAndNoProgram() throws Exception {
-        mockMvc.perform(register(valid(uniqueEmail())))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.currencyCode").value("COP"))
-                .andExpect(jsonPath("$.currencyName").value("Peso colombiano"))
-                .andExpect(jsonPath("$.academicProgramId").value(nullValue()))
-                .andExpect(jsonPath("$.academicProgramName").value(nullValue()));
+    @DisplayName("CA-07 / RN-09: sin moneda o con ella vacía responde 400 en currencyCode y no crea la cuenta")
+    void currencyIsRequired() throws Exception {
+        String email = uniqueEmail();
+
+        for (String currency : new String[]{null, "", "   "}) {
+            mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, PASSWORD, currency)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.currencyCode").value("La moneda es obligatoria."));
+        }
+        assertFalse(accountRepository.existsByEmail(email));
     }
 
     @Test
-    @DisplayName("CA-04: con programa y moneda existentes el perfil los devuelve")
-    void programAndCurrency() throws Exception {
-        Long programId = firstProgramId();
-        mockMvc.perform(register(json(uniqueEmail(), "Ana Nueva", PASSWORD, PASSWORD, String.valueOf(programId), "USD")))
+    @DisplayName("CA-06 / CA-12 (personal-edition): guarda la moneda enviada e ignora un academicProgramId")
+    void currencyAndIgnoredProgram() throws Exception {
+        String body = valid(uniqueEmail()).replace("\"currencyCode\":\"COP\"", "\"academicProgramId\":1,\"currencyCode\":\"usd\"");
+
+        mockMvc.perform(register(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.academicProgramId").value(programId))
-                .andExpect(jsonPath("$.academicProgramName").isNotEmpty())
+                .andExpect(jsonPath("$.academicProgramId").doesNotExist())
                 .andExpect(jsonPath("$.currencyCode").value("USD"))
                 .andExpect(jsonPath("$.currencySymbol").value("US$"));
     }
 
-    @Autowired
-    private com.icesi.repository.IAcademicProgramRepository programRepository;
-
-    private Long firstProgramId() {
-        return programRepository.findAll().get(0).getId();
+    @Test
+    @DisplayName("CA-01 / RN-01: un correo de cualquier dominio se registra")
+    void anyDomain() throws Exception {
+        mockMvc.perform(register(valid("alguien@gmail.com")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("alguien@gmail.com"));
+        assertTrue(accountRepository.existsByEmail("alguien@gmail.com"));
     }
 
     @Test
-    @DisplayName("CA-07 / RN-03: un correo fuera del dominio institucional responde 400 con el mensaje del servicio")
-    void invalidDomain() throws Exception {
-        mockMvc.perform(register(valid("alguien@gmail.com")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("dominio @u.icesi.edu.co o @icesi.edu.co")));
-        assertFalse(accountRepository.existsByEmail("alguien@gmail.com"));
+    @DisplayName("CA-02: un correo sin formato válido responde 400 con el error en el campo email")
+    void invalidEmailFormat() throws Exception {
+        long before = accountRepository.count();
+
+        for (String email : new String[]{"ana@", "ana.gmail.com"}) {
+            mockMvc.perform(register(valid(email)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.email").value("El correo no tiene un formato válido."));
+        }
+        assertEquals(before, accountRepository.count());
     }
 
     @Test
@@ -145,10 +156,10 @@ class AuthRestControllerRegisterTest {
     void duplicateEmail() throws Exception {
         long before = accountRepository.count();
 
-        mockMvc.perform(register(valid("LAURA.PEREZ@icesi.edu.co")))
+        mockMvc.perform(register(valid("LAURA.PEREZ@example.com")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("ya se encuentra registrado")));
-        mockMvc.perform(register(valid("laura.perez@icesi.edu.co")))
+        mockMvc.perform(register(valid("laura.perez@example.com")))
                 .andExpect(status().isConflict());
 
         assertEquals(before, accountRepository.count());
@@ -159,7 +170,7 @@ class AuthRestControllerRegisterTest {
     void passwordMismatch() throws Exception {
         String email = uniqueEmail();
 
-        mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, "Otra12345", null, null)))
+        mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, "Otra12345", "COP")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Las contraseñas no coinciden."));
         assertFalse(accountRepository.existsByEmail(email));
@@ -170,25 +181,23 @@ class AuthRestControllerRegisterTest {
     void weakPassword() throws Exception {
         String email = uniqueEmail();
 
-        mockMvc.perform(register(json(email, "Ana Nueva", "abc", "abc", null, null)))
+        mockMvc.perform(register(json(email, "Ana Nueva", "abc", "abc", "COP")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("al menos 8 caracteres")));
         assertFalse(accountRepository.existsByEmail(email));
     }
 
     @Test
-    @DisplayName("CA-11 / RN-10: programa o moneda inexistentes responden 404 y no crean la cuenta")
-    void unknownProgramOrCurrency() throws Exception {
-        String email1 = uniqueEmail();
-        String email2 = uniqueEmail();
+    @DisplayName("CA-08: una moneda que no está en la lista responde 400 en currencyCode y no crea la cuenta")
+    void unsupportedCurrency() throws Exception {
+        String email = uniqueEmail();
 
-        mockMvc.perform(register(json(email1, "Ana Nueva", PASSWORD, PASSWORD, "99999", null)))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(register(json(email2, "Ana Nueva", PASSWORD, PASSWORD, null, "ZZZ")))
-                .andExpect(status().isNotFound());
-
-        assertFalse(accountRepository.existsByEmail(email1));
-        assertFalse(accountRepository.existsByEmail(email2));
+        for (String currency : new String[]{"XYZ", "DEM", "co", "COPX"}) {
+            mockMvc.perform(register(json(email, "Ana Nueva", PASSWORD, PASSWORD, currency)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.currencyCode").value("La moneda no es válida."));
+        }
+        assertFalse(accountRepository.existsByEmail(email));
     }
 
     @Test
@@ -199,9 +208,10 @@ class AuthRestControllerRegisterTest {
                 .andExpect(jsonPath("$.errors.email").value("El correo es obligatorio."))
                 .andExpect(jsonPath("$.errors.fullName").value("El nombre completo es obligatorio."))
                 .andExpect(jsonPath("$.errors.password").value("La contraseña es obligatoria."))
+                .andExpect(jsonPath("$.errors.currencyCode").value("La moneda es obligatoria."))
                 .andExpect(jsonPath("$.errors.confirmPassword")
                         .value("La confirmación de la contraseña es obligatoria."));
-        mockMvc.perform(register(json("   ", "  ", "", "", null, null)))
+        mockMvc.perform(register(json("   ", "  ", "", "", null)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.email").exists())
                 .andExpect(jsonPath("$.errors.fullName").exists());
@@ -220,7 +230,7 @@ class AuthRestControllerRegisterTest {
     void emailIsNormalized() throws Exception {
         String raw = uniqueEmail();
 
-        mockMvc.perform(register(valid("  " + raw.toUpperCase().replace("@U.ICESI.EDU.CO", "@u.icesi.edu.co") + " ")))
+        mockMvc.perform(register(valid("  " + raw.toUpperCase().replace("@EXAMPLE.COM", "@example.com") + " ")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(raw));
         assertTrue(accountRepository.existsByEmail(raw));

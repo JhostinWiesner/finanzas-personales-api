@@ -29,8 +29,8 @@ class DebtPaymentRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        owner = account("owner@icesi.edu.co");
-        other = account("other@icesi.edu.co");
+        owner = account("owner@example.com");
+        other = account("other@example.com");
         debt = debt(owner);
         emptyDebt = debt(owner);
         payment = payment(debt, "30000.00", LocalDate.of(2026, 11, 2));

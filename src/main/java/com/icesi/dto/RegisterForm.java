@@ -8,6 +8,5 @@ public class RegisterForm {
     private String fullName;
     private String password;
     private String confirmPassword;
-    private Long academicProgramId;
     private String currencyCode = "COP";
 }

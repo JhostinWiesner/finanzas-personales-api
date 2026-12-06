@@ -6,8 +6,7 @@ import com.icesi.exception.EntityNotFoundException;
 import com.icesi.exception.ValidationException;
 import com.icesi.model.AccessAccount;
 import com.icesi.service.IAccessAccountService;
-import com.icesi.service.IAcademicProgramService;
-import com.icesi.service.ICurrencyService;
+import com.icesi.util.CurrencyCatalog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,8 +25,6 @@ import java.util.Objects;
 public class AuthController {
 
     private final IAccessAccountService accessAccountService;
-    private final IAcademicProgramService academicProgramService;
-    private final ICurrencyService currencyService;
 
     @GetMapping("/login")
     public String showLoginPage(
@@ -49,8 +46,7 @@ public class AuthController {
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", new RegisterForm());
         }
-        model.addAttribute("academicPrograms", academicProgramService.findAll());
-        model.addAttribute("currencies", currencyService.findAll());
+        model.addAttribute("currencies", CurrencyCatalog.all());
         return "auth/register";
     }
 
@@ -67,7 +63,7 @@ public class AuthController {
                     .build();
 
             accessAccountService.registerStudentOrStaff(
-                    account, form.getPassword(), form.getAcademicProgramId(), form.getCurrencyCode());
+                    account, form.getPassword(), form.getCurrencyCode());
 
             redirectAttributes.addFlashAttribute("successMessage", "Cuenta creada. Ya puedes iniciar sesión.");
             return "redirect:/mvc/auth/login";

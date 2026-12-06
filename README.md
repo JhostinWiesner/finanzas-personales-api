@@ -13,7 +13,8 @@ Backend for a personal finance platform, built with **Spring Boot 4** and **Java
 - **Debts** — owed and lent money, partial payments, automatic closing when settled, and a summary of overdue and upcoming debts.
 - **Savings plans** — individual or shared goals, invitations by email, contributions, withdrawals and progress with the monthly amount needed to reach the goal.
 - **Reports** — monthly summary, expenses by category, income vs. expenses by month and savings evolution.
-- **Users and access** — self-registration, profile and preferences, roles and fine-grained permissions managed from the admin panel.
+- **Base currency** — each user keeps their finances in one ISO 4217 currency, chosen once; shared savings plans require the same currency.
+- **Users and access** — self-registration with any email, profile, roles and fine-grained permissions managed from the admin panel.
 
 ## Tech stack
 
@@ -70,7 +71,7 @@ security (JWT) ───┘        └─▶ service/result (computed data: bala
 ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
 
-The default `dev` profile uses an in-memory H2 database: tables are created on startup and `data.sql` loads sample data, which resets on every restart.
+The default `dev` profile uses an in-memory H2 database: tables are created on startup and `data.sql` loads demo data, which resets on every restart. Demo dates are computed from today (in `America/Bogota`), so the app always opens with twelve months of recent activity.
 
 | What | URL |
 |------|-----|
@@ -85,11 +86,11 @@ All use the password `password123`.
 
 | Email | Purpose |
 |-------|---------|
-| `laura.perez@icesi.edu.co` | User with sample accounts, transactions, budgets, a debt and a shared savings plan |
-| `mateo.rios@icesi.edu.co` | Second user: plan participant and "someone else's data" for 404 checks |
-| `admin.sistema@icesi.edu.co` | Administrator: admin panel and catalogs |
-| `sin.permisos@icesi.edu.co` | Active account without permissions (403 checks) |
-| `camilo.inactivo@icesi.edu.co` | Inactive account (rejected login) |
+| `laura.perez@example.com` | Main demo user: a year of history, budgets in every alert level, debts, recurring payments and savings plans |
+| `mateo.rios@example.com` | Second user: plan participant with a pending invitation, and "someone else's data" for 404 checks |
+| `admin@example.com` | Administrator: admin panel, account types and global categories |
+| `sin.permisos@example.com` | Active account without permissions (403 checks) |
+| `camilo.inactivo@example.com` | Inactive account (rejected login) |
 
 ### Try it with curl
 
@@ -97,7 +98,7 @@ All use the password `password123`.
 BASE=http://localhost:8080/finanzas-personales
 TOKEN=$(curl -s -X POST $BASE/rest/public/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"laura.perez@icesi.edu.co","password":"password123"}' \
+  -d '{"email":"laura.perez@example.com","password":"password123"}' \
   | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
 
 curl -s $BASE/rest/accounts/balance -H "Authorization: Bearer $TOKEN"
@@ -110,7 +111,7 @@ export DB_USER=postgres DB_PASSWORD=postgres JWT_SECRET="$(openssl rand -base64 
 ./mvnw spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=prod
 ```
 
-In `prod`, Hibernate updates the schema but `data.sql` is not loaded automatically.
+In `prod`, Hibernate updates the schema but `data.sql` is not loaded automatically. `ddl-auto=update` never drops columns or constraints, so a database created before the base currency replaced the currency catalog must be recreated.
 
 ## API overview
 
@@ -118,8 +119,9 @@ All paths are prefixed with `/finanzas-personales`. Swagger documents every oper
 
 | Module | Endpoints |
 |--------|-----------|
-| Auth | `POST /rest/public/auth/login`, `POST /rest/public/auth/register` |
-| Profile | `GET`/`PUT /rest/me`, `PUT /rest/me/settings`, `PUT /rest/me/password` |
+| Auth | `POST /rest/public/auth/login`, `POST /rest/public/auth/register` (requires `currencyCode`) |
+| Currencies | `GET /rest/public/currencies` (computed from the JDK, no table) |
+| Profile | `GET`/`PUT /rest/me`, `PUT /rest/me/settings` (choose a pending currency, once), `PUT /rest/me/password` |
 | Accounts | `/rest/accounts`, `/rest/accounts/{id}/balance`, `/rest/accounts/balance` |
 | Categories | `/rest/categories` |
 | Transactions | `/rest/transactions` (paginated: `page`, `size`, `sort`; filters: `accountId`, `categoryId`, `type`, `from`, `to`) |
@@ -128,7 +130,7 @@ All paths are prefixed with `/finanzas-personales`. Swagger documents every oper
 | Debts | `/rest/debts`, `/rest/debts/summary`, `/rest/debts/{debtId}/payments` |
 | Savings plans | `/rest/savings-plans` with `progress`, `participants`, `contributions` and `invitations` |
 | Reports | `/rest/reports/monthly-summary`, `/expenses-by-category`, `/income-vs-expenses`, `/savings-evolution` |
-| Catalogs | Public reads under `/rest/public/...`; writes restricted to administrators |
+| Account types | `/rest/account-types`; writes restricted to administrators |
 
 | Status | When |
 |--------|------|
@@ -136,7 +138,7 @@ All paths are prefixed with `/finanzas-personales`. Swagger documents every oper
 | 401 | Missing, invalid or expired token; wrong credentials on login |
 | 403 | Authenticated but missing the required permission |
 | 404 | Resource doesn't exist or belongs to another user |
-| 409 | Duplicate, or a record with dependent data |
+| 409 | Duplicate, a record with dependent data, a base currency that is pending or already set, or a plan invitation across currencies |
 
 ## Testing
 

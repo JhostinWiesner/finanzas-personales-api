@@ -1,5 +1,6 @@
 package com.icesi.controller.rest;
 
+import com.icesi.security.RequiresBaseCurrency;
 import com.icesi.dto.request.BudgetRequest;
 import com.icesi.dto.request.BudgetUpdateRequest;
 import com.icesi.dto.request.ConfirmBudgetSuggestionRequest;
@@ -42,6 +43,7 @@ import java.util.List;
 @Tag(name = "Presupuestos", description = "Topes mensuales por categoría de gasto, su ejecución con nivel de alerta y la sugerencia del mes anterior")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
+@RequiresBaseCurrency
 @RequestMapping("/rest/budgets")
 @RequiredArgsConstructor
 public class BudgetRestController {
