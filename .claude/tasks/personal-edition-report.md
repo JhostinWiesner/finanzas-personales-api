@@ -50,4 +50,5 @@
 
 | Tarea | Commit | Archivos | Pruebas | Desviaciones |
 |-------|--------|----------|---------|--------------|
-| T01 — Registro con cualquier correo válido | sin commit (lo hace Jhostin) | `EmailPolicy` (nuevo), `AccessAccountServiceImpl`, `RegisterRequest`, `AuthRestController` | `EmailPolicyTest` (nueva); casos de cualquier dominio y formato inválido en `AccessAccountServiceImplTest`, `AuthRestControllerRegisterTest`, `AuthControllerRegisterTest` y `UserControllerTest`, que reemplazan a los de rechazo por dominio. `clean test`: 2093, 0 fallos | Ninguna |
+| T01 — Registro con cualquier correo válido | `e6a9ab2` | `EmailPolicy` (nuevo), `AccessAccountServiceImpl`, `RegisterRequest`, `AuthRestController` | `EmailPolicyTest` (nueva); casos de cualquier dominio y formato inválido en `AccessAccountServiceImplTest`, `AuthRestControllerRegisterTest`, `AuthControllerRegisterTest` y `UserControllerTest`, que reemplazan a los de rechazo por dominio. `clean test`: 2093, 0 fallos | Ninguna |
+| T02 — Lista de monedas del JDK (`CurrencyCatalog`) | (este commit) | `util/CurrencyCatalog`, `SupportedCurrency`, `SupportedCurrencyValidator` (nuevos) | `CurrencyCatalogTest` (nueva). `clean test`: 2106, 0 fallos | `Locale.of` no existe en Java 17: se usan `Locale.forLanguageTag` y `Locale.Builder` |
