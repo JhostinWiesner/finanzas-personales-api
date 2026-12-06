@@ -6,7 +6,7 @@
 | Plan | [`plan/personal-edition.md`](../plan/personal-edition.md) |
 | Responsable | Jhostin |
 | Rama | `feature/rest-personal-edition` |
-| Estado | En progreso |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno |
 
 ## Progreso
@@ -24,7 +24,7 @@
 - [x] T11 — Datos de demo relativos a hoy
 - [x] T12 — Colección de Postman
 - [x] T13 — README y memoria
-- [ ] T14 — Verificación final
+- [x] T14 — Verificación final
 
 ## Notas para todas las tareas
 
@@ -391,12 +391,12 @@
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Colección completa en Newman sobre una base recién iniciada, sin fallos.
-- [ ] Swagger revisado en `/finanzas-personales/swagger-ui.html`.
-- [ ] Recorrido manual del MVC: login, registro con otro dominio y moneda, alta de cuentas, quitar y asignar roles.
-- [ ] Moneda pendiente de punta a punta: asignar `USER` a un ADMIN en el MVC, recibir 409, elegir moneda y entrar.
-- [ ] Toda HU, CA y RN de la spec cubierta.
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`; informe en `tasks/personal-edition-report.md`.
+- [x] `./mvnw clean verify` en verde.
+- [x] Colección completa en Newman sobre una base recién iniciada, sin fallos.
+- [x] Swagger revisado en `/finanzas-personales/swagger-ui.html`.
+- [x] Recorrido del MVC (hecho con peticiones HTTP): login, registro con otro dominio y moneda, alta de cuentas, quitar y asignar roles.
+- [x] Moneda pendiente de punta a punta: asignar `USER` a un ADMIN en el MVC, recibir 409, elegir moneda y entrar.
+- [x] Toda HU, CA y RN de la spec cubierta.
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`; informe en `tasks/personal-edition-report.md`.
 
 **Commit:** `chore(personal-edition): verify feature (personal-edition T14)` (solo si hubo cambios)

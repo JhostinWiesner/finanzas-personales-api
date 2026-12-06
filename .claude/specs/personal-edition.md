@@ -5,7 +5,7 @@
 | Slug | `personal-edition` |
 | Módulo | M1 (cuentas de acceso, perfil, catálogos), bloqueo en M2–M7, invitaciones de M6 y datos semilla |
 | Responsable | Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-12-05 |
 | Fuentes | `.claude/memory/prd.md`, `.claude/memory/architecture.md`, `.claude/memory/conventions.md`, specs `user-profile`, `review-accounts`, `auth-jwt`, `mvc-admin-accounts`; decisiones de Jhostin en la conversación del 2026-12-05 |
 

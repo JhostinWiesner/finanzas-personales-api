@@ -62,4 +62,44 @@
 | T10 — Textos visibles del MVC | `e6176ae` | Plantillas `auth/login`, `auth/register`, `usuarios/create` y `usuarios/update` | Sin pruebas nuevas: ningún caso buscaba esos textos. `clean test`: 1991, 0 fallos | Ninguna |
 | T11 — Datos de demo relativos a hoy | `02c74d8` | `data.sql` reescrito con `@TODAY` en la zona de negocio | `DemoSeedIntegrationTest` (nueva, con base propia); correos de 45 clases de prueba a `@example.com`. `clean test`: 1999, 0 fallos | H2 acepta `SET @TODAY` con `AT TIME ZONE`. Saldos iniciales de Laura subidos a 1.500.000 y 2.500.000 para que ninguno quede negativo; se agregan las categorías globales `Vivienda` y `Entretenimiento` |
 | T12 — Colección de Postman | `8c8ce70` | `apply-personal-edition.cjs` (nuevo) y la colección | Newman sobre app recién iniciada: 340 requests, 886 aserciones, 0 fallos; el script es idempotente. `clean test`: 1999, 0 fallos | La carpeta `6 - Reportes` también dependía de meses fijos de 2026 y de montos de la semilla anterior: sus casos 1–4, 16 y 17 pasan a meses relativos |
-| T13 — README y memoria | (este commit) | `README.md`, `architecture.md`, `conventions.md`, `AGENTS.md` | Sin pruebas nuevas (documentación). `clean verify`. `clean test`: 1999, 0 fallos | El generador de Postman que citaba `conventions.md` no existe: se corrigió la nota |
+| T13 — README y memoria | `b620be5` | `README.md`, `architecture.md`, `conventions.md`, `AGENTS.md` | Sin pruebas nuevas (documentación). `clean verify`. `clean test`: 1999, 0 fallos | El generador de Postman que citaba `conventions.md` no existe: se corrigió la nota |
+| T14 — Verificación final | commit de cierre | Estados e informe | `clean verify`, Newman y recorrido por HTTP | El recorrido del MVC se hizo con peticiones HTTP, no en un navegador |
+
+## 3. Resultado
+
+| Verificación | Resultado |
+|--------------|-----------|
+| `./mvnw clean verify` | OK: 1999 pruebas, 0 fallos |
+| Cobertura (JaCoCo, global) | 95,0 % de líneas, 86,8 % de ramas; `CurrencyCatalog`, `EmailPolicy`, `PlanCurrencyPolicy` y el bloqueo sin líneas sin cubrir |
+| Postman con Newman, app recién iniciada | 340 requests, 886 aserciones, 0 fallos (`npx newman@6 run … --env-var baseUrl=http://localhost:8081/finanzas-personales`) |
+| Swagger | 84 operaciones, sin rutas de catálogos eliminados, con el 409 de moneda pendiente; la interfaz carga |
+| MVC (peticiones HTTP sobre la app levantada) | Registro con otro dominio y moneda, login del administrador, pantallas de usuarios, altas USER y ADMIN: correcto |
+| Moneda pendiente de punta a punta | ADMIN sin moneda: 403; con `USER`: 409; elige `COP`: 200 con el mismo token; quitar y reasignar `USER` conserva la moneda |
+
+El número de pruebas baja respecto del inicio (2093 tras T01) porque se eliminaron las clases que solo probaban los catálogos de programas y monedas y `TextPolicy`.
+
+## 4. Trazabilidad final
+
+| HU / RN | Endpoint(s) o pantalla | Prueba(s) | Postman |
+|---------|------------------------|-----------|---------|
+| HU-01, RN-01 | Registro (API y MVC), alta ADMIN | `EmailPolicyTest`, `AuthRestControllerRegisterTest`, `AuthControllerRegisterTest`, `UserControllerTest` | `7 - Perfil` 3, 17 |
+| HU-02, RN-02 a RN-04, RN-08, RN-09 | Lista de monedas, registro, `/rest/me`, login, preferencias | `CurrencyCatalogTest`, `ProfileRestControllerTest`, `ProfileMapperTest`, `JwtServiceTest` | `0 - Login`, `7 - Perfil` 1, 22, 22b, 27, 27b |
+| HU-03, RN-05, RN-13 | Rutas eliminadas, textos | `PublicCatalogRestControllerTest`, `DemoSeedIntegrationTest`, `OpenApiDocsIntegrationTest` | `7 - Perfil` |
+| HU-04, RN-06, RN-07 | `data.sql` | `DemoSeedIntegrationTest` | `3 - Presupuestos`, `6 - Reportes` |
+| HU-05, RN-10, RN-11 | `PUT /rest/me/settings`, rutas financieras | `BaseCurrencyGateIntegrationTest`, `BaseCurrencyCoverageTest`, `UserSettingsServiceImplTest`, `AccessAccountServiceImplTest` | El estado pendiente requiere el MVC: solo en pruebas |
+| HU-06, RN-12 | Invitaciones | `PlanCurrencyPolicyTest`, `PlanParticipantServiceImplTest`, `PlanParticipantRestControllerTest` | `5 - Planes de ahorro`, moneda distinta |
+
+## 5. Hallazgos y pendientes
+
+- **Frontend:** el repositorio web todavía usa programas académicos, los catálogos de monedas y el registro sin moneda obligatoria; necesita su propio `personal-edition` antes de usarse contra esta API.
+- CA-16 en el día 1 del mes se cumple por construcción (las fechas del mes se acotan a hoy), pero la prueba solo corre con la fecha real.
+- Los montos siguen con 2 decimales aunque la moneda use 0 o 3.
+- `docs/modelo_relacional.pdf` quedó desactualizado.
+- La lista de monedas depende de la versión del JDK que ejecute la aplicación.
+- La colección de Postman se modificó con script; no equivale a una exportación desde un workspace.
+- Quedan URL de ejemplo con el dominio de la universidad en `AccessAccountServiceImplTest` (no son visibles para quien usa la app).
+
+## 6. Cambios en la memoria
+
+- `architecture.md` y `conventions.md`: catálogos eliminados; moneda base, `CurrencyCatalog`, `EmailPolicy`, `PlanCurrencyPolicy`, `@RequiresBaseCurrency`, claim `currency` y script de Postman.
+- `prd.md` y `docs/modelo_datos.md`: actualizados junto con la spec.

@@ -108,7 +108,7 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `personal-edition` | [spec](.claude/specs/personal-edition.md) | [plan](.claude/plan/personal-edition.md) | [tareas](.claude/tasks/personal-edition.md) | Spec `Clarificada` (13 decisiones, 36 CA); plan `Aprobado`; T01–T13 de 14 verificadas (1999 pruebas en verde con `clean test`). Informe: [personal-edition-report](.claude/tasks/personal-edition-report.md). |
+| `personal-edition` | [spec](.claude/specs/personal-edition.md) | [plan](.claude/plan/personal-edition.md) | [tareas](.claude/tasks/personal-edition.md) | Implementado: T01–T14 verificados (1999 pruebas en verde con `clean verify`; colección completa en Newman: 340 requests, 886 aserciones, 0 fallos). Registro con cualquier correo, moneda base fija, sin catálogos de programas ni monedas y datos de demo relativos a hoy. El frontend aún no consume estos cambios. Informe: [personal-edition-report](.claude/tasks/personal-edition-report.md). |
 
 ### MVC — Jhostin
 

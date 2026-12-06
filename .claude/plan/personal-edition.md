@@ -6,7 +6,7 @@
 | Spec | [`specs/personal-edition.md`](../specs/personal-edition.md) |
 | Responsable | Jhostin |
 | Rama | `feature/rest-personal-edition` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-12-05 |
 
 ## 1. Resumen y trazabilidad
