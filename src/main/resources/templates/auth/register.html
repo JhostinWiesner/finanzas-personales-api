@@ -8,16 +8,15 @@
             <div class="text-center mb-4">
                 <i class="bi bi-person-plus fs-1 text-primary"></i>
                 <h1 class="h4 auth-brand mt-2 mb-1">Crear cuenta</h1>
-                <p class="text-body-secondary small mb-0">Solo para la comunidad Icesi</p>
             </div>
 
             <div th:replace="~{fragments/layout :: flash}"></div>
 
             <form th:action="@{/mvc/auth/register}" th:object="${form}" method="post">
                 <div class="mb-3">
-                    <label for="email" class="form-label">Correo institucional</label>
+                    <label for="email" class="form-label">Correo</label>
                     <input type="email" th:field="*{email}" class="form-control"
-                           placeholder="nombre@u.icesi.edu.co" required>
+                           placeholder="nombre@example.com" required>
                 </div>
                 <div class="mb-3">
                     <label for="fullName" class="form-label">Nombre completo</label>

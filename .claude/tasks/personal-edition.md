@@ -20,7 +20,7 @@
 - [x] T07 — Moneda en `SecurityUser` y claim `currency`
 - [x] T08 — Bloqueo de las finanzas sin moneda
 - [x] T09 — Swagger: 409 de moneda pendiente y textos
-- [ ] T10 — Textos visibles del MVC
+- [x] T10 — Textos visibles del MVC
 - [ ] T11 — Datos de demo relativos a hoy
 - [ ] T12 — Colección de Postman
 - [ ] T13 — README y memoria

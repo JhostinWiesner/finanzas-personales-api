@@ -21,7 +21,7 @@
                     <input type="text" th:field="*{fullName}" class="form-control" maxlength="150" required>
                 </div>
                 <div class="mb-3">
-                    <label for="email" class="form-label">Correo institucional</label>
+                    <label for="email" class="form-label">Correo</label>
                     <input type="email" th:field="*{email}" class="form-control" maxlength="150" required
                            th:readonly="${isSelf}">
                     <div class="form-text" th:if="${isSelf}">
