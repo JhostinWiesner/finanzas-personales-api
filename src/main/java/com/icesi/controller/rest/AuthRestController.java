@@ -51,7 +51,7 @@ public class AuthRestController {
     @Operation(summary = "Registrar una cuenta nueva (rol USER)")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Cuenta creada; devuelve el perfil (no inicia sesión)", content = @Content(schema = @Schema(implementation = ProfileResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Correo fuera del dominio institucional, contraseñas que no coinciden, contraseña débil o campos inválidos"),
+            @ApiResponse(responseCode = "400", description = "Correo con formato inválido, contraseñas que no coinciden, contraseña débil o campos inválidos"),
             @ApiResponse(responseCode = "404", description = "Programa académico o moneda inexistente"),
             @ApiResponse(responseCode = "409", description = "El correo ya está registrado")
     })

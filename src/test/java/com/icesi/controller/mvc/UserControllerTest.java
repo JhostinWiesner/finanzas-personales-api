@@ -412,10 +412,19 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("CA-04 / RN-04: un correo fuera de los dominios institucionales se rechaza")
-    void createRejectsInvalidDomain() throws Exception {
-        assertCreateRejected(createRequest("alguien@gmail.com", "Alguien", "Clave12345", "Clave12345", "USER"),
-                "dominio");
+    @DisplayName("CA-04 / RN-01: el administrador crea una cuenta con un correo de cualquier dominio")
+    void createAcceptsAnyDomain() throws Exception {
+        mockMvc.perform(createRequest("alguien@gmail.com", "Alguien", "Clave12345", "Clave12345", "USER"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(USERS));
+        assertTrue(accountRepository.existsByEmail("alguien@gmail.com"));
+    }
+
+    @Test
+    @DisplayName("CA-02 / CA-04: un correo sin formato válido se rechaza al crear")
+    void createRejectsInvalidEmail() throws Exception {
+        assertCreateRejected(createRequest("alguien.gmail.com", "Alguien", "Clave12345", "Clave12345", "USER"),
+                "formato válido");
     }
 
     @Test
@@ -547,11 +556,11 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("CA-17 / RN-04: un correo fuera de dominio o ya usado por otra cuenta se rechaza y nada cambia")
+    @DisplayName("CA-17: un correo sin formato válido o ya usado por otra cuenta se rechaza y nada cambia")
     void updateRejectsInvalidOrDuplicateEmail() throws Exception {
         Long id = idOf("laura.perez@icesi.edu.co");
 
-        assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "laura@gmail.com", ""), "dominio");
+        assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "laura.gmail.com", ""), "formato válido");
         assertUpdateRejected(id, updateRequest(id, "Laura Nueva", "mateo.rios@icesi.edu.co", ""), "ya se encuentra en uso");
 
         AccessAccount unchanged = accountRepository.findById(id).orElseThrow();

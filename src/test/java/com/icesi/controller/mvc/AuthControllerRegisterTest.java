@@ -55,6 +55,25 @@ class AuthControllerRegisterTest {
     }
 
     @Test
+    @Transactional
+    @DisplayName("CA-04 / RN-01: el registro del MVC acepta un correo de cualquier dominio")
+    void anyDomainIsAccepted() throws Exception {
+        mockMvc.perform(register("mvc.nuevo@gmail.com", "Clave12345", "Clave12345"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/mvc/auth/login"));
+        assertTrue(accountRepository.existsByEmail("mvc.nuevo@gmail.com"));
+    }
+
+    @Test
+    @DisplayName("CA-02 / CA-04: un correo sin formato válido vuelve al formulario con el mensaje")
+    void invalidEmailRedirectsBackToForm() throws Exception {
+        mockMvc.perform(register("mvc.sin.arroba", "Clave12345", "Clave12345"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(REGISTER))
+                .andExpect(flash().attribute("errorMessage", "El correo no tiene un formato válido."));
+    }
+
+    @Test
     @DisplayName("CA-42: contraseñas distintas siguen volviendo al formulario con su mensaje")
     void passwordMismatchRedirectsBackToForm() throws Exception {
         mockMvc.perform(register("mvc.mismatch@u.icesi.edu.co", "Clave12345", "Otra12345"))

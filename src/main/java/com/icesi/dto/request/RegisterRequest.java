@@ -1,10 +1,12 @@
 package com.icesi.dto.request;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
         @NotBlank(message = "El correo es obligatorio.")
+        @Email(message = "El correo no tiene un formato válido.")
         @Size(max = 150, message = "El correo no puede superar 150 caracteres.") String email,
         @NotBlank(message = "El nombre completo es obligatorio.")
         @Size(max = 150, message = "El nombre no puede superar 150 caracteres.") String fullName,
@@ -14,6 +16,11 @@ public record RegisterRequest(
         Long academicProgramId,
         @Size(max = 3, message = "El código de la moneda debe tener 3 caracteres.") String currencyCode
 ) {
+
+    /** El correo se acepta con espacios en los extremos: se recortan antes de validar su formato. */
+    public RegisterRequest {
+        email = email == null ? null : email.trim();
+    }
 
     public boolean passwordsMatch() {
         return password != null && password.equals(confirmPassword);

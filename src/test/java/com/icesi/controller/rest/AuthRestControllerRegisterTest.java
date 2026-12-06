@@ -132,12 +132,25 @@ class AuthRestControllerRegisterTest {
     }
 
     @Test
-    @DisplayName("CA-07 / RN-03: un correo fuera del dominio institucional responde 400 con el mensaje del servicio")
-    void invalidDomain() throws Exception {
+    @DisplayName("CA-01 / RN-01: un correo de cualquier dominio se registra")
+    void anyDomain() throws Exception {
         mockMvc.perform(register(valid("alguien@gmail.com")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("dominio @u.icesi.edu.co o @icesi.edu.co")));
-        assertFalse(accountRepository.existsByEmail("alguien@gmail.com"));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("alguien@gmail.com"));
+        assertTrue(accountRepository.existsByEmail("alguien@gmail.com"));
+    }
+
+    @Test
+    @DisplayName("CA-02: un correo sin formato válido responde 400 con el error en el campo email")
+    void invalidEmailFormat() throws Exception {
+        long before = accountRepository.count();
+
+        for (String email : new String[]{"ana@", "ana.gmail.com"}) {
+            mockMvc.perform(register(valid(email)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.email").value("El correo no tiene un formato válido."));
+        }
+        assertEquals(before, accountRepository.count());
     }
 
     @Test

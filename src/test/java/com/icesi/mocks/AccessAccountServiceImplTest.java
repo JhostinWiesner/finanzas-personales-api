@@ -200,16 +200,33 @@ class AccessAccountServiceImplTest {
         }
 
         @Test
-        @DisplayName("Falla si el correo no pertenece al dominio institucional de Icesi")
-        void testRegisterInvalidEmailDomain() {
+        @DisplayName("CA-01 / RN-01: registra un correo de cualquier dominio")
+        void testRegisterAnyEmailDomain() {
             AccessAccount input = AccessAccount.builder()
-                    .email("usuario@gmail.com")
+                    .email("Usuario@Gmail.com")
+                    .fullName("Juan Perez")
+                    .build();
+            when(roleRepository.findByName("USER")).thenReturn(Optional.of(usuarioRole));
+            when(accessAccountRepository.save(any(AccessAccount.class))).thenAnswer(i -> i.getArgument(0));
+            when(passwordEncoder.encode("Password123!")).thenReturn("hash-bcrypt");
+
+            AccessAccount result = service.registerStudentOrStaff(input, "Password123!", null, "COP");
+
+            assertEquals("usuario@gmail.com", result.getEmail());
+        }
+
+        @Test
+        @DisplayName("CA-02: falla si el correo no tiene un formato válido, sin guardar nada")
+        void testRegisterInvalidEmailFormat() {
+            AccessAccount input = AccessAccount.builder()
+                    .email("usuario@")
                     .fullName("Juan Perez")
                     .build();
 
             ValidationException ex = assertThrows(ValidationException.class,
-                    () -> service.registerStudentOrStaff(input, "Password123!", 1L, "COP"));
-            assertTrue(ex.getMessage().contains("dominio @u.icesi.edu.co o @icesi.edu.co"));
+                    () -> service.registerStudentOrStaff(input, "Password123!", null, "COP"));
+            assertEquals("El correo no tiene un formato válido.", ex.getMessage());
+            verify(accessAccountRepository, never()).save(any(AccessAccount.class));
         }
 
         @Test

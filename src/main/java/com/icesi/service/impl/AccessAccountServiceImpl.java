@@ -15,6 +15,7 @@ import com.icesi.service.IAccessAccountService;
 import com.icesi.service.IAcademicProgramService;
 import com.icesi.service.ICurrencyService;
 import com.icesi.util.BusinessClock;
+import com.icesi.util.EmailPolicy;
 import com.icesi.util.PasswordPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -377,13 +378,7 @@ public class AccessAccountServiceImpl implements IAccessAccountService {
     }
 
     void validateEmail(String email) {
-        if (email == null || email.trim().isEmpty()) {
-            throw new ValidationException("El correo electronico es obligatorio.");
-        }
-        String lower = email.trim().toLowerCase();
-        if (!lower.contains("@") || !(lower.endsWith("@u.icesi.edu.co") || lower.endsWith("@icesi.edu.co"))) {
-            throw new ValidationException("El correo institucional debe pertenecer al dominio @u.icesi.edu.co o @icesi.edu.co.");
-        }
+        EmailPolicy.requireValid(email);
     }
 
     void enforceAtLeastOneRole(AccessAccount account) {

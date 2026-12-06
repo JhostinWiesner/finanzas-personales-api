@@ -1,0 +1,53 @@
+# Informe de implementación: Edición personal
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `personal-edition` |
+| Rama | `feature/rest-personal-edition` |
+| Fecha de inicio | 2026-12-05 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `ConflictException`, `ValidationException`, `EntityNotFoundException` | `exception/` | 409 de moneda pendiente, ya definida o distinta; 400 y 404 |
+| `RestExceptionHandler`, `MvcExceptionHandler` | `exception/` | No necesitan cambios |
+| `PasswordPolicy` | `util/` | Patrón de utilidad estática para `EmailPolicy` y `CurrencyCatalog` |
+| `OwnershipLookup` | `service/` | Patrón de componente concreto para `PlanCurrencyPolicy` |
+| `BusinessClock` | `util/` | Fechas en las pruebas del seed |
+| `TestAccounts`, `TestSecurityUsers`, `TestTokens`, `RestControllerMockTestBase` | `src/test/` | Fixtures a extender con preferencias de moneda |
+| `OpenApiConfig.problemDetailCustomizer` | `config/` | Pone `ProblemDetail` en el 409 que agregue T09 |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `AccessAccountServiceImpl.validateEmail` | `service/impl/` | Delegar en `EmailPolicy`; ya lo usan el registro, el alta ADMIN y la edición |
+| `SecurityUser`, `JwtService` | `security/` | Código de moneda y claim (T07) |
+| `UserSettings`, `IUserSettingsService` | `model/`, `service/` | Moneda como texto y elección única (T04, T05) |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| `EmailPolicy` | La única validación de correo era la de dominios dentro del servicio |
+| `CurrencyCatalog`, `@SupportedCurrency` | La lista de monedas salía de la tabla que desaparece |
+| `PlanCurrencyPolicy` | Punto único de compatibilidad (RN-12) |
+| `@RequiresBaseCurrency`, interceptor y `Advisor` | No hay ningún bloqueo transversal posterior a `@PreAuthorize` |
+
+### Contradicciones entre el código y la memoria
+
+- `conventions.md`, `prd.md` y `modelo_datos.md` ya describen lo decidido para este feature; el código lo alcanzará tarea por tarea.
+- `conventions.md` cita `src/test/postman/generate-debts-savings.cjs`, que no está en el repositorio (se corrige en T13).
+
+### Impacto en el plan
+
+- Ninguno.
+
+## 2. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas | Desviaciones |
+|-------|--------|----------|---------|--------------|
+| T01 — Registro con cualquier correo válido | sin commit (lo hace Jhostin) | `EmailPolicy` (nuevo), `AccessAccountServiceImpl`, `RegisterRequest`, `AuthRestController` | `EmailPolicyTest` (nueva); casos de cualquier dominio y formato inválido en `AccessAccountServiceImplTest`, `AuthRestControllerRegisterTest`, `AuthControllerRegisterTest` y `UserControllerTest`, que reemplazan a los de rechazo por dominio. `clean test`: 2093, 0 fallos | Ninguna |
