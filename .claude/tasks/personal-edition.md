@@ -22,7 +22,7 @@
 - [x] T09 — Swagger: 409 de moneda pendiente y textos
 - [x] T10 — Textos visibles del MVC
 - [x] T11 — Datos de demo relativos a hoy
-- [ ] T12 — Colección de Postman
+- [x] T12 — Colección de Postman
 - [ ] T13 — README y memoria
 - [ ] T14 — Verificación final
 
