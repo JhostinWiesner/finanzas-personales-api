@@ -30,9 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Pruebas del descriptor OpenAPI y de la interfaz de documentación.
  *
- * <p>La tabla {@link #expected()} lista las operaciones anotadas: las 93 de diecisiete controladores (las 33 de A,
- * las 24 de movimientos, recurrentes, presupuestos y reportes de B y las 36 de deudas, abonos, planes,
- * participantes y aportes de C).
+ * <p>La tabla {@link #expected()} lista las operaciones anotadas: las 84 de quince controladores.
  * Si se incorpora otro controlador REST, debe anotarse y añadir sus operaciones a esta tabla, sus etiquetas
  * y los totales de {@link #documentedOperationsAreAllThoseOfTheAnnotatedControllers}.
  */
@@ -157,77 +155,88 @@ class OpenApiDocsIntegrationTest {
         ops.add(op("POST", "/rest/categories", true, "201", "400", "401", "403", "409"));
         ops.add(op("PUT", "/rest/categories/{id}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("DELETE", "/rest/categories/{id}", true, "204", "400", "401", "403", "404", "409"));
-        ops.add(op("GET", "/rest/accounts", true, "200", "400", "401", "403"));
-        ops.add(op("GET", "/rest/accounts/balance", true, "200", "401", "403"));
-        ops.add(op("GET", "/rest/accounts/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/accounts", true, "201", "400", "401", "403", "404"));
-        ops.add(op("PUT", "/rest/accounts/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/accounts", true, "200", "400", "401", "403", "409"));
+        ops.add(op("GET", "/rest/accounts/balance", true, "200", "401", "403", "409"));
+        ops.add(op("GET", "/rest/accounts/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/accounts", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/accounts/{id}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("DELETE", "/rest/accounts/{id}", true, "204", "400", "401", "403", "404", "409"));
-        ops.add(op("GET", "/rest/accounts/{id}/balance", true, "200", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/transactions", true, "200", "400", "401", "403"));
-        ops.add(op("GET", "/rest/transactions/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/transactions", true, "201", "400", "401", "403", "404"));
-        ops.add(op("PUT", "/rest/transactions/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("DELETE", "/rest/transactions/{id}", true, "204", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/recurring-transactions", true, "200", "400", "401", "403"));
-        ops.add(op("GET", "/rest/recurring-transactions/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/recurring-transactions", true, "201", "400", "401", "403", "404"));
-        ops.add(op("PUT", "/rest/recurring-transactions/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/accounts/{id}/balance", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/transactions", true, "200", "400", "401", "403", "409"));
+        ops.add(op("GET", "/rest/transactions/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/transactions", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/transactions/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/transactions/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/recurring-transactions", true, "200", "400", "401", "403", "409"));
+        ops.add(op("GET", "/rest/recurring-transactions/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/recurring-transactions", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/recurring-transactions/{id}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("DELETE", "/rest/recurring-transactions/{id}", true, "204", "400", "401", "403", "404", "409"));
         ops.add(op("POST", "/rest/recurring-transactions/{id}/confirm", true, "201", "400", "401", "403", "404", "409"));
-        ops.add(op("GET", "/rest/budgets", true, "200", "400", "401", "403"));
-        ops.add(op("GET", "/rest/budgets/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/budgets", true, "200", "400", "401", "403", "409"));
+        ops.add(op("GET", "/rest/budgets/{id}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("POST", "/rest/budgets", true, "201", "400", "401", "403", "404", "409"));
-        ops.add(op("PUT", "/rest/budgets/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("DELETE", "/rest/budgets/{id}", true, "204", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/budgets/{id}/execution", true, "200", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/budgets/execution", true, "200", "400", "401", "403"));
-        ops.add(op("GET", "/rest/budgets/suggestions", true, "200", "400", "401", "403"));
+        ops.add(op("PUT", "/rest/budgets/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/budgets/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/budgets/{id}/execution", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/budgets/execution", true, "200", "400", "401", "403", "409"));
+        ops.add(op("GET", "/rest/budgets/suggestions", true, "200", "400", "401", "403", "409"));
         ops.add(op("POST", "/rest/budgets/suggestions/confirm", true, "201", "400", "401", "403", "404", "409"));
-        ops.add(op("GET", "/rest/reports/monthly-summary", true, "200", "401", "403"));
-        ops.add(op("GET", "/rest/reports/expenses-by-category", true, "200", "400", "401", "403"));
-        ops.add(op("GET", "/rest/reports/income-vs-expenses", true, "200", "400", "401", "403"));
-        ops.add(op("GET", "/rest/reports/savings-evolution", true, "200", "400", "401", "403"));
+        ops.add(op("GET", "/rest/reports/monthly-summary", true, "200", "401", "403", "409"));
+        ops.add(op("GET", "/rest/reports/expenses-by-category", true, "200", "400", "401", "403", "409"));
+        ops.add(op("GET", "/rest/reports/income-vs-expenses", true, "200", "400", "401", "403", "409"));
+        ops.add(op("GET", "/rest/reports/savings-evolution", true, "200", "400", "401", "403", "409"));
         // M5: deudas y abonos de deudas
-        ops.add(op("GET", "/rest/debts/summary", true, "200", "401", "403", "404"));
-        ops.add(op("GET", "/rest/debts", true, "200", "401", "403"));
-        ops.add(op("GET", "/rest/debts/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/debts", true, "201", "400", "401", "403", "404"));
-        ops.add(op("PUT", "/rest/debts/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/debts/summary", true, "200", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/debts", true, "200", "401", "403", "409"));
+        ops.add(op("GET", "/rest/debts/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/debts", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/debts/{id}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("DELETE", "/rest/debts/{id}", true, "204", "400", "401", "403", "404", "409"));
-        ops.add(op("GET", "/rest/debts/{id}/balance", true, "200", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/debts/{debtId}/payments", true, "200", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/debts/{debtId}/payments/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/debts/{debtId}/payments", true, "201", "400", "401", "403", "404"));
-        ops.add(op("PUT", "/rest/debts/{debtId}/payments/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("DELETE", "/rest/debts/{debtId}/payments/{id}", true, "204", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/debts/{id}/balance", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/debts/{debtId}/payments", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/debts/{debtId}/payments/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/debts/{debtId}/payments", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/debts/{debtId}/payments/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/debts/{debtId}/payments/{id}", true, "204", "400", "401", "403", "404", "409"));
         // M6: planes de ahorro, participantes y aportes
-        ops.add(op("GET", "/rest/savings-plans", true, "200", "401", "403"));
-        ops.add(op("GET", "/rest/savings-plans/{planId}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/savings-plans", true, "201", "400", "401", "403", "404"));
-        ops.add(op("PUT", "/rest/savings-plans/{planId}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/savings-plans", true, "200", "401", "403", "409"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/savings-plans", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/savings-plans/{planId}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("DELETE", "/rest/savings-plans/{planId}", true, "204", "400", "401", "403", "404", "409"));
-        ops.add(op("GET", "/rest/savings-plans/{planId}/progress", true, "200", "400", "401", "403", "404"));
-        ops.add(op("PATCH", "/rest/savings-plans/{planId}/close", true, "200", "400", "401", "403", "404"));
-        ops.add(op("PATCH", "/rest/savings-plans/{planId}/archive", true, "200", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/savings-plans/invitations", true, "200", "401", "403"));
-        ops.add(op("GET", "/rest/savings-plans/{planId}/participants", true, "200", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/savings-plans/{planId}/participants/{id}", true, "200", "400", "401", "403", "404"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/progress", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/close", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/archive", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/savings-plans/invitations", true, "200", "401", "403", "409"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/participants", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/participants/{id}", true, "200", "400", "401", "403", "404", "409"));
         ops.add(op("POST", "/rest/savings-plans/{planId}/participants", true, "200", "201", "400", "401", "403", "404", "409"));
-        ops.add(op("PUT", "/rest/savings-plans/{planId}/participants/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/accept", true, "200", "400", "401", "403", "404"));
-        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/reject", true, "200", "400", "401", "403", "404"));
-        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/withdraw", true, "200", "400", "401", "403", "404"));
-        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/{id}/withdraw", true, "200", "400", "401", "403", "404"));
-        ops.add(op("DELETE", "/rest/savings-plans/{planId}/participants/{id}", true, "204", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/savings-plans/{planId}/contributions", true, "200", "400", "401", "403", "404"));
-        ops.add(op("GET", "/rest/savings-plans/{planId}/contributions/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("POST", "/rest/savings-plans/{planId}/contributions", true, "201", "400", "401", "403", "404"));
-        ops.add(op("PUT", "/rest/savings-plans/{planId}/contributions/{id}", true, "200", "400", "401", "403", "404"));
-        ops.add(op("PATCH", "/rest/savings-plans/{planId}/contributions/{id}/withdraw", true, "200", "400", "401", "403", "404"));
-        ops.add(op("DELETE", "/rest/savings-plans/{planId}/contributions/{id}", true, "204", "400", "401", "403", "404"));
+        ops.add(op("PUT", "/rest/savings-plans/{planId}/participants/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/accept", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/reject", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/me/withdraw", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/participants/{id}/withdraw", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/savings-plans/{planId}/participants/{id}", true, "204", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/contributions", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("GET", "/rest/savings-plans/{planId}/contributions/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("POST", "/rest/savings-plans/{planId}/contributions", true, "201", "400", "401", "403", "404", "409"));
+        ops.add(op("PUT", "/rest/savings-plans/{planId}/contributions/{id}", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("PATCH", "/rest/savings-plans/{planId}/contributions/{id}/withdraw", true, "200", "400", "401", "403", "404", "409"));
+        ops.add(op("DELETE", "/rest/savings-plans/{planId}/contributions/{id}", true, "204", "400", "401", "403", "404", "409"));
         // </expected-rows>
         return ops;
+    }
+
+    @Test
+    @DisplayName("CA-27 (personal-edition): el 409 de una operación financiera explica la moneda pendiente")
+    @SuppressWarnings("unchecked")
+    void pendingCurrencyIsDocumented() throws Exception {
+        for (Op operation : new Op[]{op("GET", "/rest/accounts", true), op("POST", "/rest/savings-plans/{planId}/participants", true)}) {
+            Map<String, Object> conflict = (Map<String, Object>) responsesOf(operation).get("409");
+            assertTrue(((String) conflict.get("description")).contains("moneda base"), operation.toString());
+        }
+        assertFalse(responsesOf(op("GET", "/rest/categories", true)).containsKey("409"));
     }
 
     static Stream<Op> expectedOperations() {
@@ -254,15 +263,15 @@ class OpenApiDocsIntegrationTest {
         return (Map<String, Object>) operationOf(op).get("responses");
     }
 
-    /** Etiquetas (una por controlador anotado: doce de A y B, cinco de C) con las que debe aparecer cada grupo en la interfaz. */
+    /** Etiquetas (una por controlador anotado) con las que debe aparecer cada grupo en la interfaz. */
     private static final Set<String> EXPECTED_TAGS = Set.of(
             "Autenticación", "Catálogos públicos", "Perfil propio", "Tipos de cuenta",
-            "Cuentas financieras", "Categorías",  
+            "Cuentas financieras", "Categorías",
             "Movimientos", "Movimientos recurrentes", "Presupuestos", "Reportes",
             "Deudas", "Abonos de deudas", "Planes de ahorro", "Participantes de planes", "Aportes de planes");
 
     @Test
-    @DisplayName("CA-01 / CA-03 / CA-32: las 93 operaciones de los diecisiete controladores anotados están en el descriptor (87 protegidas y 6 públicas)")
+    @DisplayName("CA-01 / CA-03 / CA-32: las 84 operaciones de los quince controladores anotados están en el descriptor (81 protegidas y 3 públicas)")
     void documentedOperationsAreAllThoseOfTheAnnotatedControllers() throws Exception {
         List<Op> operations = expected();
         assertEquals(84, operations.size(), "operaciones esperadas");
@@ -275,9 +284,9 @@ class OpenApiDocsIntegrationTest {
     }
 
     @Test
-    @DisplayName("CA-04 / CA-37: el descriptor declara las diecisiete etiquetas, cada una con descripción en español")
+    @DisplayName("CA-04 / CA-37: el descriptor declara las quince etiquetas, cada una con descripción en español")
     @SuppressWarnings("unchecked")
-    void describesTheSeventeenControllerGroups() throws Exception {
+    void describesTheFifteenControllerGroups() throws Exception {
         List<Map<String, Object>> tags = (List<Map<String, Object>>) descriptor().get("tags");
 
         assertEquals(EXPECTED_TAGS, tags.stream().map(tag -> (String) tag.get("name")).collect(java.util.stream.Collectors.toSet()));

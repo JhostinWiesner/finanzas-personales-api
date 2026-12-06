@@ -1,5 +1,6 @@
 package com.icesi.config;
 
+import com.icesi.security.RequiresBaseCurrency;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.converter.ResolvedSchema;
 import io.swagger.v3.oas.models.Components;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.ProblemDetail;
@@ -23,6 +25,7 @@ public class OpenApiConfig {
 
     public static final String BEARER_AUTH = "bearerAuth";
 
+    private static final String PENDING_CURRENCY = "La cuenta todavía no ha elegido su moneda base";
     private static final String PROBLEM_JSON = "application/problem+json";
     private static final String PROBLEM_SCHEMA = "ProblemDetail";
     /** Errores que la API responde con cuerpo {@code ProblemDetail}; el 401 no se toca (ver {@link #problemDetailCustomizer}). */
@@ -33,7 +36,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Finanzas Personales API")
-                        .description("API REST de Finanzas Personales (Universidad Icesi). "
+                        .description("API REST de Finanzas Personales. "
                                 + "Los endpoints protegidos exigen un token JWT: se obtiene en "
                                 + "`POST /rest/public/auth/login` y se envía en el encabezado "
                                 + "`Authorization: Bearer <token>`. Los errores usan el formato `ProblemDetail` (RFC 9457).")
@@ -43,6 +46,26 @@ public class OpenApiConfig {
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")));
+    }
+
+    /**
+     * Las operaciones financieras ({@link RequiresBaseCurrency}) responden 409 mientras la cuenta no tenga moneda
+     * base. Se documenta aquí para no repetirlo en cada método; si ya tenían un 409, se completa su descripción.
+     */
+    @Bean
+    public OperationCustomizer pendingCurrencyCustomizer() {
+        return (operation, handlerMethod) -> {
+            if (!handlerMethod.getBeanType().isAnnotationPresent(RequiresBaseCurrency.class)) {
+                return operation;
+            }
+            ApiResponse conflict = operation.getResponses().get("409");
+            if (conflict == null) {
+                operation.getResponses().addApiResponse("409", new ApiResponse().description(PENDING_CURRENCY));
+            } else {
+                conflict.setDescription(conflict.getDescription() + ". " + PENDING_CURRENCY);
+            }
+            return operation;
+        };
     }
 
     /**
