@@ -1,4 +1,4 @@
-# Finanzas Personales — API
+# Squared² — API
 
 Backend for a personal finance platform, built with **Spring Boot 4** and **Java 17**. It has two faces in a single application:
 
@@ -14,7 +14,7 @@ Backend for a personal finance platform, built with **Spring Boot 4** and **Java
 - **Savings plans** — individual or shared goals, invitations by email, contributions, withdrawals and progress with the monthly amount needed to reach the goal.
 - **Reports** — monthly summary, expenses by category, income vs. expenses by month and savings evolution.
 - **Base currency** — each user keeps their finances in one ISO 4217 currency, chosen once; shared savings plans require the same currency.
-- **Users and access** — self-registration with any email, profile, roles and fine-grained permissions managed from the admin panel.
+- **Users and access** — self-registration with any email (through the API only), profile, roles and fine-grained permissions managed from the admin panel.
 
 ## Tech stack
 
@@ -43,7 +43,7 @@ security (JWT) ───┘        └─▶ service/result (computed data: bala
 | Order | Paths | Behavior |
 |-------|-------|----------|
 | 1 | `/rest/**` | Stateless, no CSRF, CORS enabled. `/rest/public/**` is open; everything else needs a valid `Bearer` token. Unauthenticated requests get 401 with no body. |
-| 2 | `/mvc/**` | Session-based form login with CSRF. `/mvc/admin/**` requires the `ADMIN` role. |
+| 2 | `/mvc/**` | Session-based form login with CSRF. Everything except the login page requires the `ADMIN` role, checked on every request: an account that is deactivated, deleted, loses the role or changes its password loses its open session. |
 | 3 | Everything else | Static resources, Swagger and the H2 console are public; anything else is denied. |
 
 ### Design decisions
@@ -77,7 +77,7 @@ The default `dev` profile uses an in-memory H2 database: tables are created on s
 |------|-----|
 | REST API | `http://localhost:8080/finanzas-personales/rest/...` |
 | Swagger UI | `http://localhost:8080/finanzas-personales/swagger-ui.html` |
-| Admin panel | `http://localhost:8080/finanzas-personales/mvc/auth/login` |
+| Admin panel (administrators only) | `http://localhost:8080/finanzas-personales/mvc/auth/login` |
 | H2 console | `http://localhost:8080/finanzas-personales/h2-console` (JDBC URL `jdbc:h2:mem:finanzas_personales`, user `admin`, empty password) |
 
 ### Demo accounts

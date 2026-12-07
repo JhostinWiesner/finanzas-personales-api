@@ -17,7 +17,7 @@
 - [x] T04 — Revisar la cuenta en cada petición
 - [x] T05 — Marca Squared² en el MVC [P]
 - [x] T06 — Marca Squared² en Swagger [P]
-- [ ] T07 — README y memoria
+- [x] T07 — README y memoria
 - [ ] T08 — Verificación final
 
 Orden: T01 y T02 son independientes entre sí; T03 va después de T02; T04 necesita T01 y T03. T05 (después de T02) y T06 no dependen del resto.
