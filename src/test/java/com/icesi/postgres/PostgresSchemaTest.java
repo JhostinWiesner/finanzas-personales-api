@@ -55,7 +55,7 @@ class PostgresSchemaTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("CA-02 / RN-03 / RN-04: contiene exactamente los catálogos y ningún dato de demo")
+    @DisplayName("CA-02 / CA-36 / RN-03 / RN-04: solo catálogos y la cuenta inicial, sin datos de demo")
     void containsOnlyTheCatalogs() {
         assertEquals(List.of("ADMIN", "USER"), strings("SELECT name FROM roles ORDER BY id"));
         assertEquals(List.of("ADMIN:CATALOG_ADMIN", "ADMIN:PERMISSIONS_WRITE", "ADMIN:ROLES_READ",
@@ -69,7 +69,13 @@ class PostgresSchemaTest extends PostgresTestBase {
         assertEquals(List.of("Alimentación:G", "Transporte:G", "Nómina / Salario:I", "Vivienda:G",
                         "Entretenimiento:G"),
                 strings("SELECT name || ':' || type FROM categories WHERE access_account_id IS NULL ORDER BY id"));
-        for (String table : List.of("access_accounts", "financial_accounts", "transactions",
+        // La única cuenta es la inicial, creada al arrancar con las variables ADMIN_*.
+        assertEquals(List.of(ADMIN_EMAIL + ":ADMIN:COP", ADMIN_EMAIL + ":USER:COP"),
+                strings("SELECT a.email || ':' || r.name || ':' || s.currency_code FROM access_accounts a "
+                        + "JOIN access_account_roles ar ON ar.access_account_id = a.id "
+                        + "JOIN roles r ON r.id = ar.role_id "
+                        + "JOIN user_settings s ON s.access_account_id = a.id ORDER BY 1"));
+        for (String table : List.of("financial_accounts", "transactions",
                 "recurring_transactions", "budgets", "debts", "savings_plans")) {
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class), table);
         }

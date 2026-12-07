@@ -18,7 +18,7 @@ Los mensajes de commit son la propuesta por tarea; el agente solo commitea si la
 - [x] T03 — Pruebas de esquema y consultas sobre PostgreSQL
 - [x] T04 — Consultas para la cuenta inicial
 - [x] T05 — Servicio de la cuenta inicial
-- [ ] T06 — Crear la cuenta inicial al arrancar
+- [x] T06 — Crear la cuenta inicial al arrancar
 - [ ] T07 — Consola H2 solo en `dev` [P]
 - [ ] T08 — Health check con Actuator
 - [ ] T09 — Recorrido completo sobre PostgreSQL
