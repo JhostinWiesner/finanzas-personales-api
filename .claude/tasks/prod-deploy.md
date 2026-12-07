@@ -25,7 +25,7 @@ Los mensajes de commit son la propuesta por tarea; el agente solo commitea si la
 - [x] T10 — Postman: ids de la semilla y salud
 - [x] T11 — Imagen Docker para 512 MB
 - [x] T12 — README: despliegue y perfiles [P]
-- [ ] T13 — Memoria del proyecto [P]
+- [x] T13 — Memoria del proyecto [P]
 - [ ] T14 — Verificación final
 
 ---

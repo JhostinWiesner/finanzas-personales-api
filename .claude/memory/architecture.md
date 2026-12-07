@@ -27,7 +27,9 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 - Spring Boot 4 usa **Jackson 3** (paquetes `tools.jackson.*`); las anotaciones siguen en `com.fasterxml.jackson.annotation`.
 - MapStruct 1.6.3 (`mapstruct`; `mapstruct-processor` y `lombok-mapstruct-binding` en `annotationProcessorPaths`) y jjwt 0.12.6 (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`). WAR con `<finalName>finanzas-personales</finalName>`. `jjwt-jackson` funciona con Jackson 3 (verificado en `auth-jwt`).
 - `springdoc-openapi-starter-webmvc-ui` **3.2.0** (la 2.x no funciona con Boot 4; la 3.0.x es para Boot 4.0). Documentación Swagger de `/rest/**`, con las reglas de anotación en `conventions.md`.
-- Perfiles: `dev` por defecto (H2 en memoria, `create-drop`, carga `data.sql`); `prod` (PostgreSQL, `ddl-auto=update`, sin datos semilla).
+- `prod-deploy` agrega `spring-boot-starter-flyway` + `flyway-database-postgresql`, `spring-boot-starter-actuator` y, para pruebas, `testcontainers-postgresql` y `testcontainers-junit-jupiter`.
+- **Base de datos:** Flyway es el único dueño del esquema y los catálogos en ambos perfiles (`db/migration`: `V1` esquema, `V2` catálogos) e Hibernate solo valida (`ddl-auto=validate`).
+- Perfiles: `dev` por defecto (H2 en memoria con `MODE=PostgreSQL`; `FlywayDevConfig` hace `clean` + `migrate` en cada arranque y `data.sql` carga solo la demo; no usar `defer-datasource-initialization`, que con Flyway crea una dependencia circular, ni `DATABASE_TO_LOWER`, que rompe `SYSTEM_RANGE`); `prod` (PostgreSQL, sin demo; `ProdEnvironmentCheck` detiene el arranque sin `DB_URL`, `DB_USER`, `DB_PASSWORD` o `JWT_SECRET`).
 - `server.servlet.context-path=/finanzas-personales`, `spring.jpa.open-in-view=true`.
 
 ## Capas y paquetes (base `com.icesi`)
@@ -44,7 +46,7 @@ Los dos mundos comparten **modelo, repositorios, servicios, `SecurityUser` y `Cu
 | `dto/request`, `dto/response` | Records de la API; `LoginRequest` y `TokenResponse` (`auth-jwt`); `RegisterRequest`, `ProfileUpdateRequest`, `SettingsRequest`, `ChangePasswordRequest`, `ProfileResponse`, y `CurrencyResponse` (`user-profile`); `ConsolidatedBalanceResponse` (`review-accounts`). | auth-jwt, user-profile, review-accounts, M2, M3, M5 y M6. |
 | `mapper` | Mappers MapStruct (`entityToDto`, `dtoToEntity`). | M3, M5 y M6, sin relaciones de entrada ni datos sensibles de salida. M7: `ReportMapper` (`toResponse` de records de `service/result` a responses, con listas anidadas). `ProfileMapper` calcula nombre y símbolo de la moneda con `CurrencyCatalog`, devuelve los roles como lista de nombres y nunca expone contraseña ni hash. `BalanceMapper` (`toResponse` de `AccountBalance` y de `ConsolidatedBalance`, con lista anidada). |
 | `security` | `SecurityUser` (con la moneda base), `CustomUserDetailsService`; `IJwtService`, `JwtService`, `JwtAuthenticationFilter`; `@RequiresBaseCurrency` y `BaseCurrencyInterceptor` (`personal-edition`); `AdminSessionFilter` y `NotAdminAccountException` (`mvc-admin-only`). | Completo. |
-| `config` | `WebSecurityConfig`; `SpringDataWebConfig` (`@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` y un customizer de `Pageable`: máximo 100, 20 por defecto); `OpenApiConfig` (información de la API, esquema `bearerAuth` y personalizador que deja `ProblemDetail` en los errores); `ClockConfig` (bean `Clock` del sistema en UTC; la zona de negocio la aplica `BusinessClock`); `BaseCurrencyConfig` (`Advisor` que aplica el bloqueo por moneda pendiente justo después de `@PreAuthorize`); `CorsConfig` (`rest-cors`: bean `restCorsConfigurationSource`, solo para `/rest/**`, con los orígenes de `app.cors.allowed-origins`). | Parcial. |
+| `config` | `WebSecurityConfig`; `FlywayDevConfig`, `ProdEnvironmentCheck` e `InitialAccountInitializer` (`prod-deploy`); `SpringDataWebConfig` (`@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` y un customizer de `Pageable`: máximo 100, 20 por defecto); `OpenApiConfig` (información de la API, esquema `bearerAuth` y personalizador que deja `ProblemDetail` en los errores); `ClockConfig` (bean `Clock` del sistema en UTC; la zona de negocio la aplica `BusinessClock`); `BaseCurrencyConfig` (`Advisor` que aplica el bloqueo por moneda pendiente justo después de `@PreAuthorize`); `CorsConfig` (`rest-cors`: bean `restCorsConfigurationSource`, solo para `/rest/**`, con los orígenes de `app.cors.allowed-origins`). | Parcial. |
 | `exception` | `EntityNotFoundException`, `ValidationException`, `ConflictException`, `MvcExceptionHandler` (MVC), `RestExceptionHandler` (API). | Existente. |
 | `util` | `PasswordPolicy`; `EmailPolicy` (formato de `@Email` y largo, sin restricción de dominio); `CurrencyCatalog` (**única fuente de las monedas válidas**: las que el JDK asigna a un país ISO, sin códigos `X`) y su restricción `@SupportedCurrency`; `BusinessClock` (componente que es la **única fuente de «hoy» y «mes en curso»**, siempre en la zona fija `America/Bogota`, `BusinessClock.ZONE`); `PeriodPolicy` (validación de mes 1–12 y año de 4 dígitos con sus mensajes, y resolución del periodo con el mes o año en curso a partir de `BusinessClock`). Todo servicio que reciba `month`/`year` opcionales la usa en vez de repetir la validación. `IdPolicy` (`requirePositive`: id nulo, cero o negativo → 400 `El identificador debe ser un número positivo.`) es la única implementación de la validación de id positivo. | Existente. `PeriodPolicy` la usan `budgets` y `reports`. |
 
@@ -62,7 +64,7 @@ Responsabilidades:
 |-------|---------|----------|--------|
 | `@Order(1)` | `/rest/**` | API REST: stateless, sin CSRF, CORS (`rest-cors`), `/rest/public/**` público, filtro JWT, 401 sin cuerpo. | Existente (`auth-jwt`; CORS desde `rest-cors`). |
 | `@Order(2)` | `/mvc/**` | Panel MVC, solo `ADMIN`: `formLogin` en `/mvc/auth/login` (parámetro `email`), logout POST, todo lo demás `hasRole("ADMIN")` y `AdminSessionFilter`. | Existente (`mvc-admin-only`). No tocar sin un feature que lo pida. |
-| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/h2-console/**`, `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html` → `permitAll`; lo demás `denyAll`. | Existente. La documentación es pública en todos los perfiles. |
+| `@Order(3)` | resto | Estáticos, `/`, `/error`, `/actuator/health` (ruta exacta), `/v3/api-docs/**`, `/swagger-ui/**` y `/swagger-ui.html` → `permitAll`; `/h2-console/**` solo si `spring.h2.console.enabled` (dev); lo demás `denyAll`. | Existente. La documentación es pública en todos los perfiles. |
 
 ### Cadena del panel MVC (`mvc-admin-only`)
 
@@ -83,11 +85,16 @@ Responsabilidades:
 
 ### Autorización
 
-`SecurityUser` copia como autoridades `ROLE_<rol>` y los nombres de los permisos. `@EnableMethodSecurity` ya está activo. El rol `ADMIN` no tiene los permisos de finanzas ni de ahorro, solo `CATALOG_ADMIN` para categorías globales y tipos de cuenta (`backend-admin-permissions`; en `prod`, donde `data.sql` no corre, lo aplica el script `docs/migracion_permisos_admin.sql`). La matriz de permisos por endpoint está en [`conventions.md`](conventions.md#autorización). `/rest/me/**` (perfil propio) usa `isAuthenticated()` en vez de permisos: opera solo sobre la cuenta del token.
+`SecurityUser` copia como autoridades `ROLE_<rol>` y los nombres de los permisos. `@EnableMethodSecurity` ya está activo. El rol `ADMIN` no tiene los permisos de finanzas ni de ahorro, solo `CATALOG_ADMIN` para categorías globales y tipos de cuenta (`backend-admin-permissions`; `V2` ya trae este estado y `docs/migracion_permisos_admin.sql` queda como histórico para bases anteriores a Flyway). La matriz de permisos por endpoint está en [`conventions.md`](conventions.md#autorización). `/rest/me/**` (perfil propio) usa `isAuthenticated()` en vez de permisos: opera solo sobre la cuenta del token.
 
 ### Perfil propio y registro (`user-profile`)
 
 Reutilizan los servicios del M1 sin duplicar lógica: `IAccessAccountService` (`registerStudentOrStaff`, `findById`, `updateProfile`, `changePassword`) e `IUserSettingsService.chooseCurrency`. Un correo ya registrado lanza `ConflictException` (409 en la API). El único autorregistro es el de la API (`mvc-admin-only`). `updateProfile` reemplaza nombre y foto (una foto nula o en blanco la quita) y nunca toca el correo, que es el `sub` del JWT. **Moneda base (`personal-edition`):** `user_settings.currency_code` se fija al registrarse o, si la cuenta recibió después acceso a las finanzas, una sola vez con `PUT /rest/me/settings`. Quitar el rol `USER` no borra las preferencias y asignarlo no las crea. Sin preferencias, `GET /rest/me` devuelve la moneda en `null` y los controladores financieros, anotados con `@RequiresBaseCurrency`, responden 409. La confirmación de contraseña la comprueba el controlador (`passwordsMatch()` del record), no el servicio.
+
+### Cuenta inicial y salud (`prod-deploy`)
+
+- `InitialAccountInitializer` (`SmartInitializingSingleton`, se ejecuta **antes** de abrir el puerto) llama a `IInitialAccountService.ensureInitialAccount` con `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` y `ADMIN_CURRENCY`. Solo si no existe ningún `ADMIN` (uno inactivo también cuenta) crea una cuenta con los roles `ADMIN` y `USER`. Nunca modifica una cuenta existente, ni siquiera si ya usa `ADMIN_EMAIL`, y los datos inválidos solo dejan un aviso.
+- `GET /actuator/health` es el único endpoint de Actuator; responde solo `{"status":"UP"}` y **no** consulta la base, para que Neon pueda suspenderse.
 
 ### Pertenencia de datos
 
@@ -133,13 +140,15 @@ finanzas-personales/
 ├── src/main/resources/
 │   ├── application.properties     # incluye app.jwt.secret y app.jwt.expiration-ms
 │   ├── application-dev.properties, application-prod.properties
-│   ├── data.sql                   # Semilla de dev
+│   ├── db/migration/              # Flyway: esquema y catálogos (dev y prod)
+│   ├── data.sql                   # Solo la demo de dev
 │   ├── static/css/app.css
 │   └── templates/                 # Thymeleaf (MVC)
 ├── src/test/java/com/icesi/
 │   ├── mocks/                     # Unitarias de servicios (Mockito)
 │   ├── mapper/                    # Unitarias de mappers
 │   ├── repository/                # Integración de consultas propias, agregados y concurrencia (H2)
+│   ├── postgres/                  # Perfil prod sobre PostgreSQL (Testcontainers); se omiten sin Docker
 │   ├── controller/rest/           # Integración de controladores REST (MockMvc + JWT)
 │   ├── security/                  # JWT, filtro, login; helpers TestAccounts, TestTokens y TestSecurityUsers (usuario autenticado con rol y permisos para MockMvc)
 │   └── exception/  util/
@@ -148,11 +157,10 @@ finanzas-personales/
 
 ## Despliegue
 
-- Tomcat **11** (Servlet 6.1; el 10.1 no sirve para Boot 4) en `computacion@192.168.131.26`, puerto **8082**.
-- El WAR se llama `finanzas-personales.war` (define el context path): `<finalName>finanzas-personales</finalName>` en el `pom.xml`.
-- En Tomcat, definir `JWT_SECRET` (Base64, ≥ 256 bits) en `bin/setenv.sh`; si no, se usa la clave de desarrollo de `application.properties`.
-- Perfil `dev` vía `bin/setenv.sh`: `JAVA_OPTS="$JAVA_OPTS -Dspring.profiles.active=dev"`. H2 pierde los datos al reiniciar Tomcat.
-- URL base de la API desplegada: `http://192.168.131.26:8082/finanzas-personales/rest`.
+- **Producción (`prod-deploy`):** contenedor Docker en Render (plan gratis) y PostgreSQL 17 en Neon (conexión directa, sin pooler). `Dockerfile` en dos etapas, perfil `prod` fijado en la imagen, `JAVA_TOOL_OPTIONS` para 512 MB, `.dockerignore` por lista blanca. Detrás del proxy HTTPS se usa `server.forward-headers-strategy=framework`. Health check: `/finanzas-personales/actuator/health`. Pasos y variables en el README.
+- Medido con 512 MB: pico de 357 MiB; con 0,1 CPU el arranque tarda unos 4 minutos.
+- El WAR se llama `finanzas-personales.war` (define el context path) y también corre en Tomcat 11.
+- Histórico (Taller 4): Tomcat 11 del laboratorio, `computacion@192.168.131.26`, puerto 8082, con perfil `dev` en `bin/setenv.sh`.
 
 ## Revisión M5/M6 — 2026-11-09
 
