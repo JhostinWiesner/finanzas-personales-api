@@ -72,6 +72,15 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("CA-23 / RN-08: el cierre por cambios en la cuenta se avisa sin detallar el motivo")
+    void expiredSessionMessage() throws Exception {
+        mockMvc.perform(get(LOGIN).param("expired", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "Tu sesión se cerró porque tu cuenta cambió. Inicia sesión de nuevo.")));
+    }
+
+    @Test
     @DisplayName("CA-28 / RN-09: el enlace usa la URL configurada")
     void configuredUrlReachesTheModel() {
         assertEquals("https://app.example.com/", new AuthController("https://app.example.com/").webAppUrl());

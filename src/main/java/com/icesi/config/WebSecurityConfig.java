@@ -1,5 +1,6 @@
 package com.icesi.config;
 
+import com.icesi.security.AdminSessionFilter;
 import com.icesi.security.CustomUserDetailsService;
 import com.icesi.security.IJwtService;
 import com.icesi.security.JwtAuthenticationFilter;
@@ -25,6 +26,7 @@ import org.springframework.security.web.authentication.DelegatingAuthenticationF
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import java.util.LinkedHashMap;
@@ -78,6 +80,8 @@ public class WebSecurityConfig {
                         .deleteCookies("JSESSIONID")
                         .permitAll())
                 .exceptionHandling(ex -> ex.accessDeniedPage("/mvc/auth/access-denied"))
+                // Como el filtro JWT, no es un bean. Va despues del CSRF y antes de cualquier accion.
+                .addFilterBefore(new AdminSessionFilter(userDetailsService), LogoutFilter.class)
                 .build();
     }
 

@@ -30,6 +30,7 @@ public class AuthController {
             @RequestParam(required = false) String error,
             @RequestParam(required = false) String logout,
             @RequestParam(required = false) String notAdmin,
+            @RequestParam(required = false) String expired,
             Model model) {
 
         if (error != null) {
@@ -37,6 +38,9 @@ public class AuthController {
         }
         if (notAdmin != null) {
             model.addAttribute("errorMessage", "El panel es solo para administradores.");
+        }
+        if (expired != null) {
+            model.addAttribute("infoMessage", "Tu sesión se cerró porque tu cuenta cambió. Inicia sesión de nuevo.");
         }
         if (logout != null) {
             model.addAttribute("infoMessage", "Has cerrado sesión correctamente.");
