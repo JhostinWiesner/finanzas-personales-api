@@ -115,6 +115,7 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
 | `mvc-admin-accounts` | [spec](.claude/specs/mvc-admin-accounts.md) | [plan](.claude/plan/mvc-admin-accounts.md) | [tareas](.claude/tasks/mvc-admin-accounts.md) | Implementado: T01–T09 verificados (1958 pruebas en verde con `clean verify`); crear, listar con filtros, editar y restablecer contraseña en `/mvc/admin/users`, y `MvcExceptionHandler` conserva la query string. Revisión visual manual y cierre de entrega pendientes. Informe: [mvc-admin-accounts-report](.claude/tasks/mvc-admin-accounts-report.md). |
+| `mvc-admin-only` | [spec](.claude/specs/mvc-admin-only.md) | [plan](.claude/plan/mvc-admin-only.md) | [tareas](.claude/tasks/mvc-admin-only.md) | Implementado: T01–T08 verificados (2024 pruebas en verde con `clean verify`; colección completa en Newman: 340 requests, 886 aserciones, 0 fallos). Panel MVC solo para `ADMIN` con la cuenta comprobada en cada petición, registro solo en la API y marca Squared². Revisión visual manual y cierre de entrega pendientes. Informe: [mvc-admin-only-report](.claude/tasks/mvc-admin-only-report.md). |
 
 Los seis documentos base se prepararon juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 

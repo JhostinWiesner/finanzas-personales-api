@@ -35,8 +35,8 @@ public class OpenApiConfig {
     public OpenAPI openApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Finanzas Personales API")
-                        .description("API REST de Finanzas Personales. "
+                        .title("Squared² API")
+                        .description("API REST de Squared². "
                                 + "Los endpoints protegidos exigen un token JWT: se obtiene en "
                                 + "`POST /rest/public/auth/login` y se envía en el encabezado "
                                 + "`Authorization: Bearer <token>`. Los errores usan el formato `ProblemDetail` (RFC 9457).")

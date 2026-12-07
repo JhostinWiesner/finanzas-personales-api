@@ -1,22 +1,35 @@
 package com.icesi.config;
 
+import com.icesi.security.AdminSessionFilter;
 import com.icesi.security.CustomUserDetailsService;
 import com.icesi.security.IJwtService;
 import com.icesi.security.JwtAuthenticationFilter;
+import com.icesi.security.NotAdminAccountException;
+import com.icesi.security.SecurityUser;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.DelegatingAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
+
+import java.util.LinkedHashMap;
 
 @Configuration
 @EnableMethodSecurity
@@ -44,18 +57,19 @@ public class WebSecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain securityMVCFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityMVCFilterChain(HttpSecurity http,
+            CustomUserDetailsService userDetailsService, PasswordEncoder passwordEncoder) throws Exception {
         return http
                 .securityMatcher("/mvc/**")
+                .authenticationManager(adminOnlyAuthenticationManager(userDetailsService, passwordEncoder))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/mvc/auth/login", "/mvc/auth/register").permitAll()
-                        .requestMatchers("/mvc/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .requestMatchers("/mvc/auth/login").permitAll()
+                        .anyRequest().hasRole("ADMIN"))
                 .formLogin(form -> form
                         .loginPage("/mvc/auth/login")
                         .loginProcessingUrl("/mvc/auth/login")
                         .defaultSuccessUrl("/mvc", true)
-                        .failureUrl("/mvc/auth/login?error=true")
+                        .failureHandler(panelFailureHandler())
                         .usernameParameter("email")
                         .passwordParameter("password")
                         .permitAll())
@@ -66,7 +80,35 @@ public class WebSecurityConfig {
                         .deleteCookies("JSESSIONID")
                         .permitAll())
                 .exceptionHandling(ex -> ex.accessDeniedPage("/mvc/auth/access-denied"))
+                // Como el filtro JWT, no es un bean. Va despues del CSRF y antes de cualquier accion.
+                .addFilterBefore(new AdminSessionFilter(userDetailsService), LogoutFilter.class)
                 .build();
+    }
+
+    /**
+     * Gestor propio del panel, sin padre y sin ser bean: si fuera un proveedor más, un rechazo podría reintentarse con
+     * el gestor global. La comprobación del rol corre después de validar la contraseña y el estado de la cuenta, así
+     * que solo quien tiene las credenciales correctas sabe que la cuenta no es de administrador.
+     */
+    private static AuthenticationManager adminOnlyAuthenticationManager(
+            CustomUserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        provider.setPostAuthenticationChecks(user -> {
+            if (!((SecurityUser) user).isAdmin()) {
+                throw new NotAdminAccountException();
+            }
+        });
+        return new ProviderManager(provider);
+    }
+
+    private static AuthenticationFailureHandler panelFailureHandler() {
+        LinkedHashMap<Class<? extends AuthenticationException>, AuthenticationFailureHandler> handlers =
+                new LinkedHashMap<>();
+        handlers.put(NotAdminAccountException.class,
+                new SimpleUrlAuthenticationFailureHandler("/mvc/auth/login?notAdmin=true"));
+        return new DelegatingAuthenticationFailureHandler(handlers,
+                new SimpleUrlAuthenticationFailureHandler("/mvc/auth/login?error=true"));
     }
 
     @Bean

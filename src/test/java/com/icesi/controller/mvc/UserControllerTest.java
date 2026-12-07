@@ -5,7 +5,7 @@ import com.icesi.model.AccessAccount;
 import com.icesi.model.Role;
 import com.icesi.repository.IAccessAccountRepository;
 import com.icesi.repository.IRoleRepository;
-import com.icesi.security.TestSecurityUsers;
+import com.icesi.security.SecurityUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -55,6 +56,7 @@ class UserControllerTest {
 
     private static final String USERS = "/mvc/admin/users";
     private static final Long ADMIN_ID = 1L;
+    private static final String EXPIRED_LOGIN = "/mvc/auth/login?expired=true";
 
     @Autowired
     private MockMvc mockMvc;
@@ -67,12 +69,24 @@ class UserControllerTest {
 
     private Role userRole;
 
-    private final RequestPostProcessor admin =
-            TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ", "USER_WRITE");
+    private RequestPostProcessor admin;
 
     @BeforeEach
     void setUp() {
         userRole = roleRepository.findByName("USER").orElseThrow();
+        admin = principal("admin@example.com");
+    }
+
+    // El panel revisa la cuenta en cada petición: el usuario autenticado tiene que ser uno persistido.
+    private RequestPostProcessor principal(String email) {
+        return user(new SecurityUser(accountRepository.findByEmail(email).orElseThrow()));
+    }
+
+    /** El administrador semilla tras quitarle un permiso al rol ADMIN; la transacción de la prueba lo deshace. */
+    private RequestPostProcessor adminWithout(String permission) {
+        roleRepository.findByName("ADMIN").orElseThrow().getPermissions()
+                .removeIf(granted -> permission.equals(granted.getName()));
+        return principal("admin@example.com");
     }
 
     private AccessAccount save(String email, String fullName, char status) {
@@ -189,7 +203,7 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-14 / RN-01: sin USER_READ el listado responde acceso denegado")
     void listRequiresUserRead() throws Exception {
-        mockMvc.perform(get(USERS).with(TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_WRITE")))
+        mockMvc.perform(get(USERS).with(adminWithout("USER_READ")))
                 .andExpect(status().isForbidden())
                 .andExpect(forwardedUrl("/mvc/auth/access-denied"));
     }
@@ -197,9 +211,8 @@ class UserControllerTest {
     @Test
     @DisplayName("CA-06 / RN-01: una cuenta con rol USER no entra a /mvc/admin/users")
     void listRejectsPlainUsers() throws Exception {
-        mockMvc.perform(get(USERS).with(TestSecurityUsers.asUser(2L, "USER", "FINANCE_READ")))
-                .andExpect(status().isForbidden())
-                .andExpect(forwardedUrl("/mvc/auth/access-denied"));
+        mockMvc.perform(get(USERS).with(principal("laura.perez@example.com")))
+                .andExpect(redirectedUrl(EXPIRED_LOGIN));
     }
 
     // ---------- HU-05 / HU-06: activar, desactivar, eliminar y autoprotecciones ----------
@@ -302,7 +315,7 @@ class UserControllerTest {
     @DisplayName("RN-01: sin USER_WRITE no se puede desactivar ni eliminar y nada cambia")
     void writeActionsRequireUserWrite() throws Exception {
         Long id = idOf("laura.perez@example.com");
-        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
+        RequestPostProcessor readOnly = adminWithout("USER_WRITE");
 
         mockMvc.perform(post(USERS + "/" + id + "/deactivate").with(readOnly).with(csrf()))
                 .andExpect(status().isForbidden());
@@ -459,15 +472,15 @@ class UserControllerTest {
     @DisplayName("CA-06 / RN-01: sin USER_WRITE o con rol USER no se abre el formulario ni se crea nada")
     void createRequiresUserWrite() throws Exception {
         long before = accountRepository.count();
-        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
-        RequestPostProcessor plainUser = TestSecurityUsers.asUser(2L, "USER", "FINANCE_READ");
+        RequestPostProcessor readOnly = adminWithout("USER_WRITE");
+        RequestPostProcessor plainUser = principal("laura.perez@example.com");
 
         mockMvc.perform(get(NEW_FORM).with(readOnly)).andExpect(status().isForbidden());
-        mockMvc.perform(get(NEW_FORM).with(plainUser)).andExpect(status().isForbidden());
+        mockMvc.perform(get(NEW_FORM).with(plainUser)).andExpect(redirectedUrl(EXPIRED_LOGIN));
         mockMvc.perform(createRequest("sin.permiso@example.com", "Sin Permiso", "Clave12345", "Clave12345", "USER")
                 .with(readOnly)).andExpect(status().isForbidden());
         mockMvc.perform(createRequest("rol.usuario@example.com", "Rol Usuario", "Clave12345", "Clave12345", "ADMIN")
-                .with(plainUser)).andExpect(status().isForbidden());
+                .with(plainUser)).andExpect(redirectedUrl(EXPIRED_LOGIN));
 
         assertEquals(before, accountRepository.count());
     }
@@ -625,7 +638,7 @@ class UserControllerTest {
     @DisplayName("CA-21 / RN-01: sin USER_WRITE no se abre ni se envía la edición; sin CSRF tampoco")
     void updateRequiresUserWriteAndCsrf() throws Exception {
         Long id = idOf("laura.perez@example.com");
-        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
+        RequestPostProcessor readOnly = adminWithout("USER_WRITE");
 
         mockMvc.perform(get(USERS + "/" + id + "/edit").with(readOnly)).andExpect(status().isForbidden());
         mockMvc.perform(updateRequest(id, "Intruso", "laura.perez@example.com", "").with(readOnly))
@@ -776,7 +789,7 @@ class UserControllerTest {
     void resetRequiresUserWriteAndCsrf() throws Exception {
         Long id = idOf("laura.perez@example.com");
         String before = hashOf(id);
-        RequestPostProcessor readOnly = TestSecurityUsers.asUser(ADMIN_ID, "ADMIN", "USER_READ");
+        RequestPostProcessor readOnly = adminWithout("USER_WRITE");
 
         mockMvc.perform(get(USERS + "/" + id + "/password").with(readOnly)).andExpect(status().isForbidden());
         mockMvc.perform(resetRequest(id, "NuevaClave123", "NuevaClave123").with(readOnly))

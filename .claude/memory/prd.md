@@ -9,7 +9,7 @@ Plataforma web para que cualquier persona registre sus ingresos y gastos, presup
 | Rol | Quién es | Qué hace |
 |-----|----------|----------|
 | `USER` | Cualquier persona con un correo válido. Lleva sus finanzas en una moneda base que elige una sola vez; sin moneda no puede usar las funciones financieras. | Gestiona **solo sus propios** datos financieros y los planes de ahorro en los que participa (compartidos solo entre personas con la misma moneda). |
-| `ADMIN` | Administrador del sistema. | Gestiona usuarios, roles y permisos (MVC) y los catálogos globales (tipos de cuenta financiera, categorías predefinidas). No usa las funciones de finanzas personales. |
+| `ADMIN` | Administrador del sistema. | Gestiona usuarios, roles y permisos (MVC) y los catálogos globales (tipos de cuenta financiera, categorías predefinidas). No usa las funciones de finanzas personales. Es el único rol que puede iniciar sesión en el panel MVC (`mvc-admin-only`). |
 
 Permisos existentes (`data.sql`): `USER_READ`, `USER_WRITE`, `FINANCE_READ`, `FINANCE_WRITE`, `SAVINGS_MANAGE`, `ROLES_READ`, `ROLES_WRITE`, `PERMISSIONS_WRITE`. `USER` tiene `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE`. `ADMIN` tiene `USER_READ`, `USER_WRITE`, `ROLES_READ`, `ROLES_WRITE` y `PERMISSIONS_WRITE`. `CATALOG_ADMIN` lo agrega `backend-admin-permissions` (en `prod`, con `docs/migracion_permisos_admin.sql`).
 
@@ -45,11 +45,11 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 
 **Fuera del alcance**
 
-- La administración de usuarios, roles y permisos (`/mvc/admin/**`): se queda en el MVC y **no** se expone por la API. El perfil propio, las preferencias y el autorregistro sí van en la API (feature `user-profile`); el MVC conserva su propio login y registro.
+- La administración de usuarios, roles y permisos (`/mvc/admin/**`): se queda en el MVC y **no** se expone por la API. El perfil propio, las preferencias y el autorregistro sí van en la API (feature `user-profile`); el MVC conserva su propio login, solo para `ADMIN`; su registro lo elimina `mvc-admin-only`.
 - El frontend en React (otro taller). CORS habilitado en `rest-cors`.
 - Cambios al modelo de datos que no pida una spec aprobada.
 
-**Decidido** (clarificación de `auth-jwt`, 2026-11-05): el autorregistro (`POST /rest/public/auth/register`), el perfil propio (`/rest/me`: nombre, contraseña, moneda, programa académico) y las preferencias (`/rest/me/settings`) van en la API, en el feature `user-profile`. Habrá dos logins y dos registros: el del MVC y el de la API.
+**Decidido** (clarificación de `auth-jwt`, 2026-11-05): el autorregistro (`POST /rest/public/auth/register`), el perfil propio (`/rest/me`: nombre, contraseña, moneda, programa académico) y las preferencias (`/rest/me/settings`) van en la API, en el feature `user-profile`. ~~Habrá dos logins y dos registros: el del MVC y el de la API.~~ Reemplazada el 2026-12-07 por `mvc-admin-only` (decisión de Jhostin): dos logins (MVC, solo `ADMIN`, y API) y un único registro, el de la API.
 
 **Decidido por el equipo** (revisión contra el enunciado, 2026-11-09), no reabrir:
 
@@ -76,6 +76,7 @@ El modelo completo, sus decisiones y las reglas de negocio que no refuerza la ba
 | `refactor-ownership-lookup` | Refactor sin cambio de contrato: una sola implementación de «cuenta propia», «categoría visible» e «id positivo», hoy copiadas en 10 servicios. | A — Jhostin (toca código de B y C; coordinar) | `review-transactions-budgets`, `review-debts-savings` (editan los mismos servicios) |
 | `refactor-test-contexts` | Refactor solo de pruebas: reducir el tiempo de la suite reutilizando contextos de Spring en las pruebas de controlador y en tres `@SpringBootTest` sin MockMvc, sin perder casos ni cobertura. | A — Jhostin | — |
 | `mvc-admin-accounts` | MVC (Thymeleaf, no API): crear cuentas con rol inicial USER o ADMIN (RF1, RF6); listado con búsqueda y filtros por rol y estado; editar nombre, correo y foto; restablecer la contraseña de otra cuenta (RF7); corrección de `MvcExceptionHandler` para conservar la query string del Referer. | A — Jhostin | `user-profile` |
+| `mvc-admin-only` | Panel MVC solo para `ADMIN`: rechazo en el login sin dejar sesión y cuenta comprobada en cada petición (desactivada, eliminada, sin `ADMIN` o con la contraseña cambiada, se cierra la sesión); elimina `/mvc/auth/register`; marca Squared² en el MVC, Swagger y README; enlace a la app web con `APP_WEB_URL`. | A — Jhostin | `personal-edition`, `mvc-admin-accounts`, `rest-docs` |
 | `backend-admin-permissions` | El rol `ADMIN` deja de tener `FINANCE_READ`, `FINANCE_WRITE` y `SAVINGS_MANAGE` y recibe el permiso nuevo `CATALOG_ADMIN` (leer categorías y tipos de cuenta, y administrar categorías globales); un ADMIN sin rol `USER` recibe 403 en cuentas, movimientos, presupuestos, deudas, ahorro y reportes. Incluye el script SQL para bases `prod`. | A — Jhostin | `accounts-categories`, `user-profile` |
 | `rest-cors` | CORS solo en la cadena `@Order(1)` (`/rest/**`) para que el frontend en React consuma la API: orígenes desde `app.cors.allowed-origins` (lista separada por comas, `http://localhost:5173` por defecto), métodos GET/POST/PUT/PATCH/DELETE/OPTIONS, headers `Authorization` y `Content-Type`, sin credenciales; el preflight de un origen permitido responde 200 sin token. No cambia el MVC ni la `@Order(3)`. | A — Jhostin | `rest-foundation`, `auth-jwt` |
 | `rest-docs` | Swagger: dependencia springdoc 3.2.0, `OpenApiConfig` con `bearerAuth`, `permitAll` de sus rutas en la cadena `@Order(3)`, anotaciones en los controladores de A (Auth, PublicCatalog, Profile, AccountType, FinancialAccount, Category, Currency y AcademicProgram) y la guía de anotación en `conventions.md`. Los controladores de B y C los anotan ellos en `review-transactions-budgets` y `review-debts-savings`. | A — Jhostin | `review-accounts` |
