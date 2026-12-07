@@ -1,0 +1,52 @@
+# Informe de implementación: Despliegue en producción (Render + Neon)
+
+| Campo | Valor |
+|-------|-------|
+| Slug | `prod-deploy` |
+| Rama | `feature/prod-deploy` |
+| Fecha de inicio | 2026-12-07 |
+
+## 1. Análisis de reutilización
+
+### Se reutiliza tal cual
+
+| Elemento | Ubicación | Para qué |
+|----------|-----------|----------|
+| `createAdminAccount`, `assignRole` | `service/impl/AccessAccountServiceImpl` | Crear la cuenta inicial con `ADMIN` y `USER` |
+| `chooseCurrency` | `service/impl/UserSettingsServiceImpl` | Moneda de la cuenta inicial |
+| `EmailPolicy`, `PasswordPolicy`, `CurrencyCatalog` | `util/` | Validar las variables `ADMIN_*` |
+| Validación de la clave | `security/JwtService` | `JWT_SECRET` con formato inválido |
+| `DemoSeedIntegrationTest` | `test/.../repository` | Comprobar la semilla recortada |
+| `apply-personal-edition.cjs` | `src/test/postman/` | Patrón del script de Postman |
+
+### Se extiende
+
+| Elemento | Ubicación | Cambio necesario |
+|----------|-----------|------------------|
+| `IAccessAccountRepository` | `repository/` | Tres consultas de existencia |
+| `WebSecurityConfig` (cadena `@Order(3)`) | `config/` | Salud pública y consola H2 condicionada |
+| `application*.properties`, `data.sql`, `pom.xml` | — | Flyway, perfiles y dependencias |
+
+### Se crea nuevo (y por qué no existía nada reutilizable)
+
+| Elemento | Motivo |
+|----------|--------|
+| Migraciones `V1` y `V2` | No había migraciones |
+| `FlywayDevConfig`, `ProdEnvironmentCheck`, `InitialAccountInitializer` | No había configuración de arranque |
+| `IInitialAccountService` | Ningún servicio resuelve la primera cuenta |
+| `test/.../postgres/` | No había pruebas sobre PostgreSQL |
+| `Dockerfile`, `.dockerignore` | No había imagen |
+
+### Contradicciones entre el código y la memoria
+
+- La skill pide la rama `feature/rest-<feature>`; el plan aprobado usa `feature/prod-deploy`. Se sigue el plan.
+- `mvnw` está en git sin permiso de ejecución (`100644`); el Dockerfile lo resuelve.
+
+### Impacto en el plan
+
+- Ninguno.
+
+## 2. Bitácora
+
+| Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
+|-------|--------|----------|-------------------|--------------|
