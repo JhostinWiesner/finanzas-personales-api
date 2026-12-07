@@ -27,7 +27,7 @@ class DocsSecurityRegressionTest {
     @DisplayName("CA-14: el login del MVC con credenciales válidas sigue entrando a /mvc")
     void mvcLoginStillWorks() throws Exception {
         mockMvc.perform(post("/mvc/auth/login").with(csrf())
-                        .param("email", "laura.perez@example.com")
+                        .param("email", "admin@example.com")
                         .param("password", "password123"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/mvc"));

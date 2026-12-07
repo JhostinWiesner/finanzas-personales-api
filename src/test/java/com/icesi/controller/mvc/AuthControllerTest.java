@@ -63,6 +63,15 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("CA-03: el rechazo por falta de rol explica que el panel es solo para administradores")
+    void notAdminMessage() throws Exception {
+        mockMvc.perform(get(LOGIN).param("notAdmin", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("El panel es solo para administradores.")))
+                .andExpect(content().string(containsString("Ir a la aplicación web")));
+    }
+
+    @Test
     @DisplayName("CA-28 / RN-09: el enlace usa la URL configurada")
     void configuredUrlReachesTheModel() {
         assertEquals("https://app.example.com/", new AuthController("https://app.example.com/").webAppUrl());

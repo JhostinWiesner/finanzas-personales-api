@@ -37,6 +37,11 @@ public class SecurityUser implements UserDetails {
         });
     }
 
+    /** Único criterio de acceso al panel MVC: el rol, no un permiso suelto. */
+    public boolean isAdmin() {
+        return authorities.contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;

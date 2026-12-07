@@ -29,10 +29,14 @@ public class AuthController {
     public String showLoginPage(
             @RequestParam(required = false) String error,
             @RequestParam(required = false) String logout,
+            @RequestParam(required = false) String notAdmin,
             Model model) {
 
         if (error != null) {
             model.addAttribute("errorMessage", "Correo o contraseña incorrectos, o la cuenta está inactiva.");
+        }
+        if (notAdmin != null) {
+            model.addAttribute("errorMessage", "El panel es solo para administradores.");
         }
         if (logout != null) {
             model.addAttribute("infoMessage", "Has cerrado sesión correctamente.");
