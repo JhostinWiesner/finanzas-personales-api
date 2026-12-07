@@ -81,6 +81,26 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("CA-14 / CA-15: el login lleva la marca Squared² y dice que es el panel de administración")
+    void loginShowsTheBrand() throws Exception {
+        mockMvc.perform(get(LOGIN))
+                .andExpect(content().string(containsString("<title>Iniciar sesión · Squared²</title>")))
+                .andExpect(content().string(containsString("Squared<sup>²</sup>")))
+                .andExpect(content().string(containsString("Panel de administración")))
+                .andExpect(content().string(not(containsString("Finanzas Personales"))));
+    }
+
+    @Test
+    @DisplayName("CA-14 / CA-15: las pantallas del panel llevan la marca en el título y la barra")
+    void panelShowsTheBrand() throws Exception {
+        mockMvc.perform(get("/mvc").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<title>Inicio · Squared²</title>")))
+                .andExpect(content().string(containsString("Squared<sup>²</sup>")))
+                .andExpect(content().string(not(containsString("Finanzas Personales"))));
+    }
+
+    @Test
     @DisplayName("CA-28 / RN-09: el enlace usa la URL configurada")
     void configuredUrlReachesTheModel() {
         assertEquals("https://app.example.com/", new AuthController("https://app.example.com/").webAppUrl());

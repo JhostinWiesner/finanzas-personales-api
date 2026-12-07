@@ -15,7 +15,7 @@
 - [x] T02 — Eliminar el registro del MVC y enlazar la app web
 - [x] T03 — Login del panel solo para `ADMIN`
 - [x] T04 — Revisar la cuenta en cada petición
-- [ ] T05 — Marca Squared² en el MVC [P]
+- [x] T05 — Marca Squared² en el MVC [P]
 - [ ] T06 — Marca Squared² en Swagger [P]
 - [ ] T07 — README y memoria
 - [ ] T08 — Verificación final
