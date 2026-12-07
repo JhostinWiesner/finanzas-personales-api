@@ -12,7 +12,7 @@
 ## Progreso
 
 - [x] T01 — Cargar una cuenta con sus permisos por id
-- [ ] T02 — Eliminar el registro del MVC y enlazar la app web
+- [x] T02 — Eliminar el registro del MVC y enlazar la app web
 - [ ] T03 — Login del panel solo para `ADMIN`
 - [ ] T04 — Revisar la cuenta en cada petición
 - [ ] T05 — Marca Squared² en el MVC [P]

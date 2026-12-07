@@ -48,7 +48,7 @@ public class WebSecurityConfig {
         return http
                 .securityMatcher("/mvc/**")
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/mvc/auth/login", "/mvc/auth/register").permitAll()
+                        .requestMatchers("/mvc/auth/login").permitAll()
                         .requestMatchers("/mvc/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
