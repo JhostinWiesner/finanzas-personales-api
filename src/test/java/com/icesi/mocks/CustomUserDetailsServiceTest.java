@@ -13,13 +13,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -71,5 +74,25 @@ class CustomUserDetailsServiceTest {
 
         assertThrows(UsernameNotFoundException.class,
                 () -> customUserDetailsService.loadUserByUsername("nadie@example.com"));
+    }
+
+    @Test
+    @DisplayName("RN-06: loadById devuelve el usuario con sus roles y permisos vigentes")
+    void loadsByIdWithAuthorities() {
+        when(accessAccountRepository.findWithAuthoritiesById(1L)).thenReturn(Optional.of(account()));
+
+        SecurityUser user = customUserDetailsService.loadById(1L).orElseThrow();
+
+        assertEquals(1L, user.getId());
+        assertEquals(Set.of("ROLE_ADMIN", "USER_READ"), user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority).collect(Collectors.toSet()));
+    }
+
+    @Test
+    @DisplayName("RN-06: loadById devuelve vacío si la cuenta ya no existe")
+    void loadByIdIsEmptyWhenAccountDoesNotExist() {
+        when(accessAccountRepository.findWithAuthoritiesById(99L)).thenReturn(Optional.empty());
+
+        assertFalse(customUserDetailsService.loadById(99L).isPresent());
     }
 }

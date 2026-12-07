@@ -6,12 +6,12 @@
 | Plan | [`plan/mvc-admin-only.md`](../plan/mvc-admin-only.md) |
 | Responsable | Jhostin |
 | Rama | `feature/mvc-admin-only` |
-| Estado | Pendiente |
+| Estado | En progreso |
 | Bloqueos externos | Ninguno |
 
 ## Progreso
 
-- [ ] T01 — Cargar una cuenta con sus permisos por id
+- [x] T01 — Cargar una cuenta con sus permisos por id
 - [ ] T02 — Eliminar el registro del MVC y enlazar la app web
 - [ ] T03 — Login del panel solo para `ADMIN`
 - [ ] T04 — Revisar la cuenta en cada petición
