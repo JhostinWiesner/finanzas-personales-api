@@ -14,6 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
@@ -48,5 +49,21 @@ class AccessAccountAuthoritiesRepositoryTest {
         } finally {
             statistics.setStatisticsEnabled(wasEnabled);
         }
+    }
+
+    @Test
+    @DisplayName("prod-deploy RN-05: sabe si hay alguna cuenta ADMIN y si alguna está activa")
+    void tellsWhetherAnAdminExists() {
+        assertTrue(repository.existsByRoles_Name("ADMIN"));
+        assertTrue(repository.existsByRoles_NameAndStatus("ADMIN", 'A'));
+        assertFalse(repository.existsByRoles_NameAndStatus("ADMIN", 'I'));
+        assertFalse(repository.existsByRoles_Name("NO_SUCH_ROLE"));
+    }
+
+    @Test
+    @DisplayName("prod-deploy CA-33: encuentra el correo aunque cambien las mayúsculas")
+    void findsTheEmailIgnoringCase() {
+        assertTrue(repository.existsByEmailIgnoreCase("Laura.PEREZ@Example.com"));
+        assertFalse(repository.existsByEmailIgnoreCase("nadie@example.com"));
     }
 }
