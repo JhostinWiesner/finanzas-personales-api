@@ -50,3 +50,4 @@
 
 | Tarea | Commit | Archivos | Pruebas agregadas | Desviaciones |
 |-------|--------|----------|-------------------|--------------|
+| T01 | `ade2638` | pom, V1, V2, FlywayDevConfig, properties, data.sql | 2 (2026 en verde) | Ninguna |

@@ -14,7 +14,7 @@ Los mensajes de commit son la propuesta por tarea; el agente solo commitea si la
 ## Progreso
 
 - [x] T01 — Flyway: V1, V2 y semilla de `dev` solo con la demo
-- [ ] T02 — Configuración por perfil y variables obligatorias en `prod`
+- [x] T02 — Configuración por perfil y variables obligatorias en `prod`
 - [ ] T03 — Pruebas de esquema y consultas sobre PostgreSQL
 - [ ] T04 — Consultas para la cuenta inicial
 - [ ] T05 — Servicio de la cuenta inicial
