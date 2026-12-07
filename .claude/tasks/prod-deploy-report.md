@@ -58,3 +58,4 @@
 | T06 | `8d4a85b` | InitialAccountInitializer, application.properties | 4 (2143 en verde) | Ninguna |
 | T07 | `f6d3ad3` | WebSecurityConfig | 1 (2144 en verde) | Ninguna |
 | T08 | `34c9808` | pom, application.properties, WebSecurityConfig | 10 (2154 en verde) | Ninguna |
+| T09 | `6ed513d` | PostgresJourneyTest | 3 (2157 en verde con Docker) | Ninguna |

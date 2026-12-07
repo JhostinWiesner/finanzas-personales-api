@@ -8,6 +8,36 @@
       "name": "0 - Login",
       "item": [
         {
+          "name": "Verificar: salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('solo informa el estado UP', () => pm.expect(pm.response.json()).to.eql({ status: 'UP' }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Login admin",
           "event": [
             {
@@ -15204,7 +15234,7 @@
     },
     {
       "key": "categoryIdOtroUsuario",
-      "value": "5",
+      "value": "7",
       "type": "string"
     },
     {
@@ -15240,7 +15270,7 @@
     },
     {
       "key": "seedGymCategoryId",
-      "value": "4",
+      "value": "6",
       "type": "string"
     },
     {
