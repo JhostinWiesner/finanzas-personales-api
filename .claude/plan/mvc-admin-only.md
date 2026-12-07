@@ -6,7 +6,7 @@
 | Spec | [`specs/mvc-admin-only.md`](../specs/mvc-admin-only.md) |
 | Responsable | Jhostin |
 | Rama | `feature/mvc-admin-only` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-12-07 |
 
 ## 1. Resumen y trazabilidad

@@ -6,7 +6,7 @@
 | Plan | [`plan/mvc-admin-only.md`](../plan/mvc-admin-only.md) |
 | Responsable | Jhostin |
 | Rama | `feature/mvc-admin-only` |
-| Estado | En progreso |
+| Estado | Implementado |
 | Bloqueos externos | Ninguno |
 
 ## Progreso
@@ -18,7 +18,7 @@
 - [x] T05 — Marca Squared² en el MVC [P]
 - [x] T06 — Marca Squared² en Swagger [P]
 - [x] T07 — README y memoria
-- [ ] T08 — Verificación final
+- [x] T08 — Verificación final
 
 Orden: T01 y T02 son independientes entre sí; T03 va después de T02; T04 necesita T01 y T03. T05 (después de T02) y T06 no dependen del resto.
 
@@ -227,12 +227,12 @@ Orden: T01 y T02 son independientes entre sí; T03 va después de T02; T04 neces
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde.
-- [ ] Colección completa de Postman con Newman sobre una base recién iniciada, sin fallos.
-- [ ] Swagger UI muestra «Squared² API».
-- [ ] Con la app arrancada: `admin` entra y `laura.perez` es rechazada; desactivar un segundo administrador cierra su sesión abierta; `APP_WEB_URL` cambia el enlace.
-- [ ] El log muestra una sola consulta del filtro por petición al panel.
-- [ ] Toda HU y RN de la spec está cubierta.
-- [ ] Informe en `.claude/tasks/mvc-admin-only-report.md`; estados de spec, plan y tasks → `Implementado`; fila de `AGENTS.md` actualizada.
+- [x] `./mvnw clean verify` en verde.
+- [x] Colección completa de Postman con Newman sobre una base recién iniciada, sin fallos.
+- [x] Swagger UI muestra «Squared² API».
+- [x] Con la app arrancada: `admin` entra y `laura.perez` es rechazada; desactivar un segundo administrador cierra su sesión abierta; `APP_WEB_URL` cambia el enlace.
+- [x] El log muestra una sola consulta del filtro por petición al panel.
+- [x] Toda HU y RN de la spec está cubierta.
+- [x] Informe en `.claude/tasks/mvc-admin-only-report.md`; estados de spec, plan y tasks → `Implementado`; fila de `AGENTS.md` actualizada.
 
 **Commit:** `chore(mvc-admin-only): verify feature (mvc-admin-only T08)`

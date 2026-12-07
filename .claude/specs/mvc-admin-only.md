@@ -5,7 +5,7 @@
 | Slug | `mvc-admin-only` |
 | Módulo | M1 (MVC), más textos de Swagger y README |
 | Responsable | Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-12-07 |
 | Fuentes | Petición de Jhostin del 2026-12-07; `.claude/memory/prd.md`, `architecture.md`; `docs/modelo_datos.md` §1 (RF6, RF8); specs `personal-edition`, `user-profile`, `rest-docs`; spec `brand-theme` del frontend (nombre «Squared²») |
 
