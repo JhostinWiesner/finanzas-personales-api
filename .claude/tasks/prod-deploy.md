@@ -23,7 +23,7 @@ Los mensajes de commit son la propuesta por tarea; el agente solo commitea si la
 - [x] T08 — Health check con Actuator
 - [x] T09 — Recorrido completo sobre PostgreSQL
 - [x] T10 — Postman: ids de la semilla y salud
-- [ ] T11 — Imagen Docker para 512 MB
+- [x] T11 — Imagen Docker para 512 MB
 - [ ] T12 — README: despliegue y perfiles [P]
 - [ ] T13 — Memoria del proyecto [P]
 - [ ] T14 — Verificación final
