@@ -56,7 +56,8 @@ class OpenApiConfigTest {
     void definesApiInfo() {
         var info = config.openApi().getInfo();
 
-        assertEquals("Finanzas Personales API", info.getTitle());
+        assertEquals("Squared² API", info.getTitle());
+        assertTrue(info.getDescription().contains("Squared²"));
         assertEquals("1.0.0", info.getVersion());
         assertTrue(info.getDescription().contains("token JWT"));
         assertTrue(info.getDescription().contains("/rest/public/auth/login"));

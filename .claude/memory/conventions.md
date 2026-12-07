@@ -212,7 +212,7 @@ public class AccountTypeRestController {
 - GET devuelve la plantilla; todo POST redirige (PRG) con flash `successMessage` o `errorMessage`. El GET de un formulario y su POST tienen URLs distintas: `GET /new` + `POST /` y `GET /{id}/edit` + `POST /{id}`.
 - Formularios con `th:action` (token CSRF), `th:object`/`th:field` y las plantillas con `fragments/layout`. `@PreAuthorize` con el permiso del recurso (`USER_READ` para leer, `USER_WRITE` para escribir) bajo `/mvc/admin/**`.
 - Los errores de negocio los atiende `MvcExceptionHandler`, que vuelve al Referer **con su query string**; un listado con filtros los reenvía como parámetros (solo los no vacíos) para conservarlos.
-- Las pruebas de controlador MVC usan MockMvc con `.with(user(new SecurityUser(...)))` (helper `TestSecurityUsers`) y `csrf()` en los POST.
+- Las pruebas de controlador MVC usan MockMvc con `.with(user(new SecurityUser(cuentaPersistida)))` y `csrf()` en los POST. Desde `mvc-admin-only` el panel revisa la cuenta en cada petición, así que un usuario ficticio (`TestSecurityUsers`, que sigue sirviendo para la API) pierde la sesión.
 
 ## Pruebas
 
