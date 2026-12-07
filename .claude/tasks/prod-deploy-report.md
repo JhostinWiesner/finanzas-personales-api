@@ -60,3 +60,4 @@
 | T08 | `34c9808` | pom, application.properties, WebSecurityConfig | 10 (2154 en verde) | Ninguna |
 | T09 | `6ed513d` | PostgresJourneyTest | 3 (2157 en verde con Docker) | Ninguna |
 | T10 | `e3ac2af` | apply-prod-deploy.cjs, colección | Newman 341 requests, 888 aserciones, 0 fallos | apply-personal-edition.cjs no restaura los ids |
+| T11 | `57d7baa` | Dockerfile, .dockerignore | Manual: imagen desde clon limpio, 512 MB, pico 357 MiB, sin OOM | Se agregó `-XX:TieredStopAtLevel=1` tras medir (arranque a 0,1 CPU: 505 s → 259 s) |
