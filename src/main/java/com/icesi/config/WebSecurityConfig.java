@@ -127,6 +127,8 @@ public class WebSecurityConfig {
                     if (h2ConsoleEnabled) {
                         auth.requestMatchers("/h2-console/**").permitAll();
                     }
+                    // Solo la ruta exacta: el resto de Actuator no se expone.
+                    auth.requestMatchers("/actuator/health").permitAll();
                     auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                             .anyRequest().denyAll();
                 })

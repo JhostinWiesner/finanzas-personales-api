@@ -56,3 +56,4 @@
 | T04 | `53a2ace` | IAccessAccountRepository | 2 (2120 en verde) | Ninguna |
 | T05 | `d3c4926` | interfaz, servicio, resultado | 19 (2139 en verde) | Ninguna |
 | T06 | `8d4a85b` | InitialAccountInitializer, application.properties | 4 (2143 en verde) | Ninguna |
+| T07 | `f6d3ad3` | WebSecurityConfig | 1 (2144 en verde) | Ninguna |

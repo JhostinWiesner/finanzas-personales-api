@@ -20,7 +20,7 @@ Los mensajes de commit son la propuesta por tarea; el agente solo commitea si la
 - [x] T05 — Servicio de la cuenta inicial
 - [x] T06 — Crear la cuenta inicial al arrancar
 - [x] T07 — Consola H2 solo en `dev` [P]
-- [ ] T08 — Health check con Actuator
+- [x] T08 — Health check con Actuator
 - [ ] T09 — Recorrido completo sobre PostgreSQL
 - [ ] T10 — Postman: ids de la semilla y salud
 - [ ] T11 — Imagen Docker para 512 MB
