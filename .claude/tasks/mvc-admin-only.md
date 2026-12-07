@@ -16,7 +16,7 @@
 - [x] T03 — Login del panel solo para `ADMIN`
 - [x] T04 — Revisar la cuenta en cada petición
 - [x] T05 — Marca Squared² en el MVC [P]
-- [ ] T06 — Marca Squared² en Swagger [P]
+- [x] T06 — Marca Squared² en Swagger [P]
 - [ ] T07 — README y memoria
 - [ ] T08 — Verificación final
 

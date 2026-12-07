@@ -94,7 +94,7 @@ class OpenApiDocsIntegrationTest {
     @DisplayName("RN-08: el descriptor trae título, versión y descripción de la API en español")
     void declaresApiInfo() throws Exception {
         mockMvc.perform(get(API_DOCS))
-                .andExpect(jsonPath("$.info.title").value("Finanzas Personales API"))
+                .andExpect(jsonPath("$.info.title").value("Squared² API"))
                 .andExpect(jsonPath("$.info.version").value("1.0.0"))
                 .andExpect(jsonPath("$.info.description").value(org.hamcrest.Matchers.containsString("token JWT")));
     }
