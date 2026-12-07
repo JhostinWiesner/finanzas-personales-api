@@ -7,6 +7,7 @@ import com.icesi.security.JwtAuthenticationFilter;
 import com.icesi.security.NotAdminAccountException;
 import com.icesi.security.SecurityUser;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.annotation.Configuration;
@@ -113,15 +114,22 @@ public class WebSecurityConfig {
 
     @Bean
     @Order(3)
-    public SecurityFilterChain fallbackFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain fallbackFilterChain(HttpSecurity http,
+            @Value("${spring.h2.console.enabled:false}") boolean h2ConsoleEnabled) throws Exception {
+        // La consola H2 solo existe en dev; con ella deshabilitada su ruta cae en denyAll como cualquier otra.
+        if (h2ConsoleEnabled) {
+            http.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
+                    .headers(h -> h.frameOptions(f -> f.sameOrigin()));
+        }
         return http
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/error", "/css/**", "/js/**", "/images/**").permitAll()
-                        .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .anyRequest().denyAll())
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
-                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/", "/error", "/css/**", "/js/**", "/images/**").permitAll();
+                    if (h2ConsoleEnabled) {
+                        auth.requestMatchers("/h2-console/**").permitAll();
+                    }
+                    auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                            .anyRequest().denyAll();
+                })
                 .build();
     }
 

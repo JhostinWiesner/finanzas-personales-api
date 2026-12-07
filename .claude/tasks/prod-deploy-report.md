@@ -55,3 +55,4 @@
 | T03 | `2bd359c` | pom, 3 clases en test/postgres | 82 (2115 en verde con Docker) | Una base por clase en vez de una compartida. Sin Docker se comprobó ejecutando en un contenedor sin acceso a Docker |
 | T04 | `53a2ace` | IAccessAccountRepository | 2 (2120 en verde) | Ninguna |
 | T05 | `d3c4926` | interfaz, servicio, resultado | 19 (2139 en verde) | Ninguna |
+| T06 | `8d4a85b` | InitialAccountInitializer, application.properties | 4 (2143 en verde) | Ninguna |
