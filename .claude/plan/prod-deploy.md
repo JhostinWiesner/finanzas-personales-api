@@ -6,7 +6,7 @@
 | Spec | [`specs/prod-deploy.md`](../specs/prod-deploy.md) |
 | Responsable | Jhostin |
 | Rama | `feature/prod-deploy` |
-| Estado | Aprobado |
+| Estado | Implementado |
 | Última actualización | 2026-12-07 |
 
 ## 1. Resumen y trazabilidad

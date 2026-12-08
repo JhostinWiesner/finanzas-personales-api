@@ -15,7 +15,7 @@ COPY --from=build /app/target/finanzas-personales.war app.war
 USER appuser
 # El perfil por defecto de la aplicación es dev (H2 y cuentas de demo): la imagen debe fijar prod.
 ENV SPRING_PROFILES_ACTIVE=prod
-# TieredStopAtLevel=1 reduce a la mitad el arranque con poca CPU, a cambio de menos rendimiento sostenido.
+# TieredStopAtLevel=1 acorta el arranque con poca CPU, a cambio de menos rendimiento sostenido.
 # Se puede sobrescribir al ejecutar el contenedor, sin reconstruir la imagen.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1"
 EXPOSE 8080

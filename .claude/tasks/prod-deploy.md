@@ -6,7 +6,7 @@
 | Plan | [`plan/prod-deploy.md`](../plan/prod-deploy.md) |
 | Responsable | Jhostin |
 | Rama | `feature/prod-deploy` |
-| Estado | En progreso |
+| Estado | Implementado |
 | Bloqueos externos | Docker Desktop encendido para T03, T09, T11 y T14 (sin él las pruebas de PostgreSQL se omiten y esas tareas no se pueden dar por verificadas) |
 
 Los mensajes de commit son la propuesta por tarea; el agente solo commitea si la persona lo autoriza para este feature.
@@ -26,7 +26,7 @@ Los mensajes de commit son la propuesta por tarea; el agente solo commitea si la
 - [x] T11 — Imagen Docker para 512 MB
 - [x] T12 — README: despliegue y perfiles [P]
 - [x] T13 — Memoria del proyecto [P]
-- [ ] T14 — Verificación final
+- [x] T14 — Verificación final
 
 ---
 
@@ -392,12 +392,12 @@ Va en un solo commit porque ninguna de sus partes arranca sin las otras.
 
 **Validación**
 
-- [ ] `./mvnw clean verify` en verde con Docker, sin pruebas omitidas.
-- [ ] Colección completa de Postman con Newman sobre `dev` recién iniciado, sin fallos.
-- [ ] Swagger sigue mostrando las mismas operaciones.
-- [ ] El login y las pantallas del MVC siguen funcionando.
-- [ ] Toda HU, CA y RN de la spec está cubierta; lo verificado a mano queda anotado.
-- [ ] Estados actualizados: spec, plan y tasks → `Implementado`.
+- [x] `./mvnw clean verify` en verde con Docker, sin pruebas omitidas.
+- [x] Colección completa de Postman con Newman sobre `dev` recién iniciado, sin fallos.
+- [x] Swagger sigue mostrando las mismas operaciones.
+- [x] El login y las pantallas del MVC siguen funcionando.
+- [x] Toda HU, CA y RN de la spec está cubierta; lo verificado a mano queda anotado.
+- [x] Estados actualizados: spec, plan y tasks → `Implementado`.
 
 **Commit:** `chore(prod-deploy): verify feature (prod-deploy T14)`
 

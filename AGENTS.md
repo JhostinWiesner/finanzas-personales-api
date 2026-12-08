@@ -121,7 +121,7 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 
 | Feature | Spec | Plan | Tareas | Estado actual |
 |---------|------|------|--------|----------------|
-| `prod-deploy` | [spec](.claude/specs/prod-deploy.md) | [plan](.claude/plan/prod-deploy.md) | [tareas](.claude/tasks/prod-deploy.md) | Spec `Clarificada` (11 decisiones, 39 CA), plan `Aprobado`, 14 tareas en ejecución. Informe: [prod-deploy-report](.claude/tasks/prod-deploy-report.md). |
+| `prod-deploy` | [spec](.claude/specs/prod-deploy.md) | [plan](.claude/plan/prod-deploy.md) | [tareas](.claude/tasks/prod-deploy.md) | Implementado: T01–T14 verificados (2157 pruebas en verde con `clean verify` y Docker; colección completa en Newman: 341 requests, 888 aserciones, 0 fallos). Flyway en `dev` y `prod`, cuenta inicial por variables, salud con Actuator, Dockerfile y guía de Render + Neon. Falta crear la base y el servicio reales. Informe: [prod-deploy-report](.claude/tasks/prod-deploy-report.md). |
 
 Los seis documentos base se prepararon juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 

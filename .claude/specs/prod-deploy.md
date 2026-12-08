@@ -5,7 +5,7 @@
 | Slug | `prod-deploy` |
 | Módulo | Transversal (configuración, base de datos y despliegue) |
 | Responsable | Jhostin |
-| Estado | Clarificada |
+| Estado | Implementado |
 | Última actualización | 2026-12-07 |
 | Fuentes | Petición de la persona, `.claude/memory/prd.md`, `.claude/memory/architecture.md`, `docs/modelo_datos.md`, configuración y semilla actuales (`application*.properties`, `data.sql`) |
 
