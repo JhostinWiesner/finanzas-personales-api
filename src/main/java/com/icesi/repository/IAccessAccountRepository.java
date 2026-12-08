@@ -20,6 +20,13 @@ public interface IAccessAccountRepository
 
     boolean existsByEmail(String email);
 
+    /** Para la cuenta inicial: el correo no se repite aunque cambien las mayúsculas. */
+    boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByRoles_Name(String roleName);
+
+    boolean existsByRoles_NameAndStatus(String roleName, Character status);
+
     List<AccessAccount> findByStatus(Character status);
 
     List<AccessAccount> findByRoles_Name(String roleName);

@@ -1,40 +1,5 @@
--- =============================================
--- ROLES
--- =============================================
-INSERT INTO roles (name) VALUES ('ADMIN');
-INSERT INTO roles (name) VALUES ('USER');
-
--- =============================================
--- PERMISOS
--- =============================================
-INSERT INTO permissions (name, description) VALUES ('USER_READ', 'Permiso para consultar cuentas de acceso y usuarios');
-INSERT INTO permissions (name, description) VALUES ('USER_WRITE', 'Permiso para gestionar usuarios y perfiles');
-INSERT INTO permissions (name, description) VALUES ('FINANCE_READ', 'Permiso para consultar cuentas financieras y movimientos');
-INSERT INTO permissions (name, description) VALUES ('FINANCE_WRITE', 'Permiso para crear y modificar finanzas');
-INSERT INTO permissions (name, description) VALUES ('SAVINGS_MANAGE', 'Permiso para gestionar planes de ahorro y aportes');
-INSERT INTO permissions (name, description) VALUES ('ROLES_READ', 'Permiso para consultar roles y permisos');
-INSERT INTO permissions (name, description) VALUES ('ROLES_WRITE', 'Permiso para crear, editar y eliminar roles y asignarlos a usuarios');
-INSERT INTO permissions (name, description) VALUES ('PERMISSIONS_WRITE', 'Permiso para crear, editar y eliminar permisos');
-INSERT INTO permissions (name, description) VALUES ('CATALOG_ADMIN', 'Permiso para administrar categorías globales y consultar los tipos de cuenta');
-
--- =============================================
--- ROLE_PERMISSIONS
--- =============================================
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (1, 1);
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (1, 2);
-
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (2, 3);
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (2, 4);
-INSERT INTO role_permissions (role_id, permission_id)
-VALUES (2, 5);
-
-INSERT INTO role_permissions (role_id, permission_id)
-SELECT r.id, p.id FROM roles r, permissions p
-WHERE r.name = 'ADMIN' AND p.name IN ('ROLES_READ', 'ROLES_WRITE', 'PERMISSIONS_WRITE', 'CATALOG_ADMIN');
+-- Datos de demo, solo para dev. Los catálogos (roles, permisos, tipos de cuenta y categorías globales)
+-- los crean las migraciones de Flyway (db/migration). Ids de categorías: globales 1-5, propias 6 y 7.
 
 -- =============================================
 -- FECHA BASE
@@ -85,13 +50,6 @@ INSERT INTO user_settings (access_account_id, currency_code)
 VALUES (3, 'COP');
 
 -- =============================================
--- TIPOS DE CUENTA FINANCIERA
--- =============================================
-INSERT INTO financial_account_types (name) VALUES ('Efectivo');
-INSERT INTO financial_account_types (name) VALUES ('Cuenta Bancaria');
-INSERT INTO financial_account_types (name) VALUES ('Billetera Digital');
-
--- =============================================
 -- CUENTAS FINANCIERAS
 -- =============================================
 INSERT INTO financial_accounts (access_account_id, financial_account_type_id, name, initial_balance, status)
@@ -106,13 +64,8 @@ VALUES (2, 1, 'Cuenta Archivada', 50000.00, 'R');
 -- =============================================
 -- CATEGORÍAS
 -- =============================================
-INSERT INTO categories (access_account_id, name, type) VALUES (NULL, 'Alimentación', 'G');
-INSERT INTO categories (access_account_id, name, type) VALUES (NULL, 'Transporte', 'G');
-INSERT INTO categories (access_account_id, name, type) VALUES (NULL, 'Nómina / Salario', 'I');
 INSERT INTO categories (access_account_id, name, type) VALUES (2, 'Gimnasio y Deporte', 'G');
 INSERT INTO categories (access_account_id, name, type) VALUES (3, 'Suscripciones Streaming', 'G');
-INSERT INTO categories (access_account_id, name, type) VALUES (NULL, 'Vivienda', 'G');
-INSERT INTO categories (access_account_id, name, type) VALUES (NULL, 'Entretenimiento', 'G');
 
 -- =============================================
 -- PRESUPUESTOS DEL MES EN CURSO
@@ -121,7 +74,7 @@ INSERT INTO categories (access_account_id, name, type) VALUES (NULL, 'Entretenim
 INSERT INTO budgets (access_account_id, category_id, budget_month, budget_year, cap_amount)
 VALUES (2, 1, EXTRACT(MONTH FROM @TODAY), EXTRACT(YEAR FROM @TODAY), 400000.00);
 INSERT INTO budgets (access_account_id, category_id, budget_month, budget_year, cap_amount)
-VALUES (2, 4, EXTRACT(MONTH FROM @TODAY), EXTRACT(YEAR FROM @TODAY), 80000.00);
+VALUES (2, 6, EXTRACT(MONTH FROM @TODAY), EXTRACT(YEAR FROM @TODAY), 80000.00);
 INSERT INTO budgets (access_account_id, category_id, budget_month, budget_year, cap_amount)
 VALUES (2, 2, EXTRACT(MONTH FROM @TODAY), EXTRACT(YEAR FROM @TODAY), 250000.00);
 
@@ -131,13 +84,13 @@ VALUES (2, 2, EXTRACT(MONTH FROM @TODAY), EXTRACT(YEAR FROM @TODAY), 250000.00);
 -- Gimnasio atrasado, internet por vencer esta semana y Spotify más adelante.
 INSERT INTO recurring_transactions
     (financial_account_id, category_id, name, description, amount, frequency, cutoff_date, next_date, status)
-VALUES (2, 4, 'Membresía Gimnasio', 'Pago mensual del gimnasio', 99000.00, 'M', DATEADD(MONTH, -1, DATEADD(DAY, -3, @TODAY)), DATEADD(DAY, -3, @TODAY), 'A');
+VALUES (2, 6, 'Membresía Gimnasio', 'Pago mensual del gimnasio', 99000.00, 'M', DATEADD(MONTH, -1, DATEADD(DAY, -3, @TODAY)), DATEADD(DAY, -3, @TODAY), 'A');
 INSERT INTO recurring_transactions
     (financial_account_id, category_id, name, description, amount, frequency, cutoff_date, next_date, status)
-VALUES (3, 5, 'Suscripción Spotify', 'Plan familiar mensual', 26900.00, 'M', DATEADD(MONTH, -1, DATEADD(DAY, 12, @TODAY)), DATEADD(DAY, 12, @TODAY), 'A');
+VALUES (3, 7, 'Suscripción Spotify', 'Plan familiar mensual', 26900.00, 'M', DATEADD(MONTH, -1, DATEADD(DAY, 12, @TODAY)), DATEADD(DAY, 12, @TODAY), 'A');
 INSERT INTO recurring_transactions
     (financial_account_id, category_id, name, description, amount, frequency, cutoff_date, next_date, status)
-VALUES (2, 6, 'Internet del hogar', 'Plan de fibra óptica', 85000.00, 'M', DATEADD(MONTH, -1, DATEADD(DAY, 4, @TODAY)), DATEADD(DAY, 4, @TODAY), 'A');
+VALUES (2, 4, 'Internet del hogar', 'Plan de fibra óptica', 85000.00, 'M', DATEADD(MONTH, -1, DATEADD(DAY, 4, @TODAY)), DATEADD(DAY, 4, @TODAY), 'A');
 
 -- =============================================
 -- MOVIMIENTOS DEL MES EN CURSO
@@ -146,17 +99,17 @@ VALUES (2, 6, 'Internet del hogar', 'Plan de fibra óptica', 85000.00, 'M', DATE
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 VALUES (1, 1, NULL, 35000.00, LEAST(DATEADD(DAY, 1, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Almuerzo', 'recibo01.jpg');
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-VALUES (2, 4, 1, 99000.00, LEAST(DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Mensualidad del gimnasio', NULL);
+VALUES (2, 6, 1, 99000.00, LEAST(DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Mensualidad del gimnasio', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 VALUES (2, 3, NULL, 3200000.00, LEAST(DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Salario', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-VALUES (2, 6, NULL, 900000.00, LEAST(DATEADD(DAY, 2, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Arriendo', NULL);
+VALUES (2, 4, NULL, 900000.00, LEAST(DATEADD(DAY, 2, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Arriendo', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 VALUES (2, 1, NULL, 305000.00, LEAST(DATEADD(DAY, 3, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Mercado', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 VALUES (2, 2, NULL, 90000.00, LEAST(DATEADD(DAY, 4, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Recarga de transporte', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-VALUES (2, 7, NULL, 60000.00, LEAST(DATEADD(DAY, 5, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Cine', NULL);
+VALUES (2, 5, NULL, 60000.00, LEAST(DATEADD(DAY, 5, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Cine', NULL);
 
 -- =============================================
 -- HISTORIA DE LOS 11 MESES ANTERIORES (X = meses atrás)
@@ -165,7 +118,7 @@ INSERT INTO transactions (financial_account_id, category_id, recurring_transacti
 SELECT 2, 3, NULL, 3200000.00, DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Salario', NULL
 FROM SYSTEM_RANGE(1, 11);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-SELECT 2, 6, NULL, 900000.00, DATEADD(DAY, 2, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Arriendo', NULL
+SELECT 2, 4, NULL, 900000.00, DATEADD(DAY, 2, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Arriendo', NULL
 FROM SYSTEM_RANGE(1, 11);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 SELECT 2, 1, NULL, 180000.00 + MOD(X * 3, 5) * 10000, DATEADD(DAY, 6, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Mercado', NULL
@@ -177,24 +130,24 @@ INSERT INTO transactions (financial_account_id, category_id, recurring_transacti
 SELECT 2, 2, NULL, 80000.00 + MOD(X, 5) * 8000, DATEADD(DAY, 9, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Recarga de transporte', NULL
 FROM SYSTEM_RANGE(1, 11);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-SELECT 2, 4, 1, 99000.00, DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Mensualidad del gimnasio', NULL
+SELECT 2, 6, 1, 99000.00, DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Mensualidad del gimnasio', NULL
 FROM SYSTEM_RANGE(1, 11);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-SELECT 2, 7, NULL, 70000.00 + MOD(X * 7, 6) * 12000, DATEADD(DAY, 20, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Salidas y entretenimiento', NULL
+SELECT 2, 5, NULL, 70000.00 + MOD(X * 7, 6) * 12000, DATEADD(DAY, 20, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Salidas y entretenimiento', NULL
 FROM SYSTEM_RANGE(1, 11);
 
 -- Mateo: tres meses
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 VALUES (3, 3, NULL, 2500000.00, LEAST(DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Salario', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-VALUES (3, 5, 2, 26900.00, LEAST(DATEADD(DAY, 1, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Spotify', NULL);
+VALUES (3, 7, 2, 26900.00, LEAST(DATEADD(DAY, 1, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Spotify', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 VALUES (3, 1, NULL, 210000.00, LEAST(DATEADD(DAY, 2, CAST(DATE_TRUNC(MONTH, @TODAY) AS DATE)), @TODAY), 'Mercado', NULL);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 SELECT 3, 3, NULL, 2500000.00, DATEADD(DAY, 0, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Salario', NULL
 FROM SYSTEM_RANGE(1, 2);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
-SELECT 3, 5, 2, 26900.00, DATEADD(DAY, 4, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Spotify', NULL
+SELECT 3, 7, 2, 26900.00, DATEADD(DAY, 4, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Spotify', NULL
 FROM SYSTEM_RANGE(1, 2);
 INSERT INTO transactions (financial_account_id, category_id, recurring_transaction_id, amount, date, description, receipt_image)
 SELECT 3, 1, NULL, 190000.00 + X * 12000, DATEADD(DAY, 11, CAST(DATE_TRUNC(MONTH, DATEADD(MONTH, -X, @TODAY)) AS DATE)), 'Mercado', NULL

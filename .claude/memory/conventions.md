@@ -40,6 +40,13 @@ La API expone los mismos códigos que el modelo; cada spec los documenta (y Swag
 | `PlanParticipant.status` | `invited`, `accepted`, `rejected`, `withdrawn` |
 | `PlanContribution.status` | `A` activo, `R` retirado |
 
+## Base de datos y migraciones (`prod-deploy`)
+
+- Todo cambio de esquema o de catálogo es una migración **nueva** en `src/main/resources/db/migration` (`V3__...`). Nunca se edita una que `prod` ya aplicó. El cambio de entidad y su migración van en el mismo commit: `ddl-auto=validate` detiene el arranque si no coinciden.
+- SQL válido a la vez en PostgreSQL y en H2 (`MODE=PostgreSQL`), con nombres explícitos en restricciones e índices.
+- Los catálogos van en migraciones, nunca en `data.sql`, que es solo la demo de `dev`.
+- Las consultas nuevas de un repositorio se ejecutan solas en `PostgresRepositoryQueriesTest`; si usan un tipo de parámetro nuevo, hay que agregar su valor de muestra. Correr la suite con Docker encendido antes de dar por buena una consulta o una migración.
+
 ## API REST
 
 ### Rutas
@@ -118,7 +125,7 @@ Las rutas inexistentes (404), el método no soportado (405) y el content-type no
 
 ### Autorización
 
-`@PreAuthorize` en **cada** método de controlador, con los permisos de `data.sql`. No se crean permisos nuevos sin una spec; el único agregado después del M1 es `CATALOG_ADMIN` (`backend-admin-permissions`).
+`@PreAuthorize` en **cada** método de controlador, con los permisos del catálogo (`db/migration`). No se crean permisos nuevos sin una spec; el único agregado después del M1 es `CATALOG_ADMIN` (`backend-admin-permissions`).
 
 El rol `ADMIN` **no** tiene `FINANCE_READ`, `FINANCE_WRITE` ni `SAVINGS_MANAGE` (`backend-admin-permissions`): solo `USER` los tiene, y un ADMIN que conserva el rol `USER` los hereda. `CATALOG_ADMIN` habilita únicamente leer categorías y tipos de cuenta y escribir categorías globales.
 

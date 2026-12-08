@@ -117,6 +117,12 @@ Guía para completar la carpeta compartida de Postman: [debts-postman](.claude/t
 | `mvc-admin-accounts` | [spec](.claude/specs/mvc-admin-accounts.md) | [plan](.claude/plan/mvc-admin-accounts.md) | [tareas](.claude/tasks/mvc-admin-accounts.md) | Implementado: T01–T09 verificados (1958 pruebas en verde con `clean verify`); crear, listar con filtros, editar y restablecer contraseña en `/mvc/admin/users`, y `MvcExceptionHandler` conserva la query string. Revisión visual manual y cierre de entrega pendientes. Informe: [mvc-admin-accounts-report](.claude/tasks/mvc-admin-accounts-report.md). |
 | `mvc-admin-only` | [spec](.claude/specs/mvc-admin-only.md) | [plan](.claude/plan/mvc-admin-only.md) | [tareas](.claude/tasks/mvc-admin-only.md) | Implementado: T01–T08 verificados (2024 pruebas en verde con `clean verify`; colección completa en Newman: 340 requests, 886 aserciones, 0 fallos). Panel MVC solo para `ADMIN` con la cuenta comprobada en cada petición, registro solo en la API y marca Squared². Revisión visual manual y cierre de entrega pendientes. Informe: [mvc-admin-only-report](.claude/tasks/mvc-admin-only-report.md). |
 
+### Despliegue — Jhostin
+
+| Feature | Spec | Plan | Tareas | Estado actual |
+|---------|------|------|--------|----------------|
+| `prod-deploy` | [spec](.claude/specs/prod-deploy.md) | [plan](.claude/plan/prod-deploy.md) | [tareas](.claude/tasks/prod-deploy.md) | Implementado: T01–T14 verificados (2157 pruebas en verde con `clean verify` y Docker; colección completa en Newman: 341 requests, 888 aserciones, 0 fallos). Flyway en `dev` y `prod`, cuenta inicial por variables, salud con Actuator, Dockerfile y guía de Render + Neon. Falta crear la base y el servicio reales. Informe: [prod-deploy-report](.claude/tasks/prod-deploy-report.md). |
+
 Los seis documentos base se prepararon juntos por petición de la persona como primer commit documental. Su existencia no salta los estados del flujo: no implementar antes de clarificar las specs, aprobar los planes y activar las tareas.
 
 `specify` → `clarify` → `plan` → `tasks` → `implement`
