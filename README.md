@@ -5,6 +5,10 @@ Backend for a personal finance platform, built with **Spring Boot 4** and **Java
 - A **REST API secured with JWT** that powers the React frontend ([finanzas-personales-web](https://github.com/JhostinWiesner/finanzas-personales-web)): accounts, categories, transactions, budgets, debts, savings plans, reports and user profile.
 - A **server-rendered admin panel** (Thymeleaf) to manage users, roles and permissions, with session-based login and CSRF protection.
 
+**Live demo:** [web app](https://squared-3tek.onrender.com/) (sign up with any email) · [Swagger UI](https://squared-api-t2hw.onrender.com/finanzas-personales/swagger-ui.html)
+
+> Deployed on Render's free plan with PostgreSQL on Neon. The service sleeps after 15 minutes without traffic, so the first request can take a few minutes while it starts. The admin panel is restricted to administrators.
+
 ## Features
 
 - **Accounts and categories** — balance per account and consolidated balance, archiving without losing history, global and personal categories.
