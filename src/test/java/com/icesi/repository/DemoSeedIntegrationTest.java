@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Comprueba la semilla de demo sobre una base propia, para que ninguna otra prueba la altere. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:demo-seed;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:demo-seed;DB_CLOSE_DELAY=-1;MODE=PostgreSQL")
 @Transactional
 @DisplayName("data.sql: datos de demo relativos a hoy")
 class DemoSeedIntegrationTest {
@@ -165,5 +165,42 @@ class DemoSeedIntegrationTest {
         assertFalse(sql.matches("(?s).*'\\d{4}-\\d{2}-\\d{2}'.*"));
         assertFalse(sql.toLowerCase().contains("icesi"));
         assertFalse(sql.toLowerCase().contains("académic"));
+    }
+
+    @Test
+    @DisplayName("CA-31 (prod-deploy): data.sql no inserta catálogos; los crean las migraciones")
+    void seedDoesNotInsertCatalogs() throws IOException {
+        String sql = new ClassPathResource("data.sql").getContentAsString(StandardCharsets.UTF_8);
+
+        for (String table : new String[]{"roles", "permissions", "role_permissions", "financial_account_types"}) {
+            assertFalse(sql.contains("INSERT INTO " + table + " "), table);
+        }
+        assertFalse(sql.matches("(?s).*INSERT INTO categories[^;]*VALUES \\(NULL.*"));
+    }
+
+    @Test
+    @DisplayName("CA-06 (prod-deploy): cinco categorías globales, las dos propias y cada gasto en su categoría")
+    void categoriesKeepTheirMeaning() {
+        assertEquals(List.of("Alimentación", "Transporte", "Nómina / Salario", "Vivienda", "Entretenimiento"),
+                jdbc.queryForList("SELECT name FROM categories WHERE access_account_id IS NULL ORDER BY id",
+                        String.class));
+        assertEquals(List.of("Gimnasio y Deporte", "Suscripciones Streaming"),
+                jdbc.queryForList("SELECT name FROM categories WHERE access_account_id IS NOT NULL ORDER BY id",
+                        String.class));
+        assertCategoryOf("Arriendo", "Vivienda");
+        assertCategoryOf("Mensualidad del gimnasio", "Gimnasio y Deporte");
+        assertCategoryOf("Salidas y entretenimiento", "Entretenimiento");
+        assertCategoryOf("Spotify", "Suscripciones Streaming");
+        assertCategoryOf("Salario", "Nómina / Salario");
+        assertEquals(List.of("Internet del hogar:Vivienda", "Membresía Gimnasio:Gimnasio y Deporte",
+                        "Suscripción Spotify:Suscripciones Streaming"),
+                jdbc.queryForList("SELECT r.name || ':' || c.name FROM recurring_transactions r "
+                        + "JOIN categories c ON c.id = r.category_id ORDER BY r.name", String.class));
+    }
+
+    private void assertCategoryOf(String description, String category) {
+        assertEquals(List.of(category), jdbc.queryForList("SELECT DISTINCT c.name FROM transactions t "
+                + "JOIN categories c ON c.id = t.category_id WHERE t.description = ?", String.class, description),
+                description);
     }
 }
